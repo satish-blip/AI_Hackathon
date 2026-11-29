@@ -1,0 +1,273 @@
+#!/usr/bin/env python3
+"""Zero-API-cost schema, token-budget, and Top-1 retrieval verifier for pre-work RAG skills.
+
+Runs purely on the Python 3 standard library so any contributor or CI runner can validate
+all skill Markdown blueprints without external dependencies or paid API keys.
+"""
+
+from __future__ import annotations
+
+import math
+import re
+import sys
+from collections import Counter
+from pathlib import Path
+from typing import Dict, List, Tuple
+
+SKILLS_DIR = Path(__file__).resolve().parent.parent / "skills"
+STAGE_DELIMITER = "<!-- STAGE_SPLIT -->"
+
+REQUIRED_YAML_KEYS = {
+    "skill_id",
+    "title",
+    "version",
+    "domain",
+    "output_artifacts",
+    "intent_summary",
+    "trigger_queries",
+    "negative_triggers",
+}
+
+# 24 unseen held-out actuarial test queries (4 per skill, deliberately testing Excel overlap)
+BENCHMARK_QUERIES: List[Tuple[str, str]] = [
+    # Skill 1: excel_governance_modeling
+    ("Build a clean Excel pricing sheet with Inputs, Calculations, and Outputs tabs and no PivotTables", "excel_governance_modeling"),
+    ("Create a formula-driven actuarial reserving workbook with color-coded inputs and reconciliation checks", "excel_governance_modeling"),
+    ("Set up an Exposure rating calculator in Excel following left-to-right governance without VBA", "excel_governance_modeling"),
+    ("Turn my pricing assumptions into an auditable Excel model with a formula implementation guide", "excel_governance_modeling"),
+    # Skill 2: consulting_ppt_builder
+    ("Make an executive slide deck for the underwriting committee matching our uploaded company PPT", "consulting_ppt_builder"),
+    ("Create a low-text infographic PowerPoint presentation with flowcharts and brand color override", "consulting_ppt_builder"),
+    ("Build a McKinsey-style consulting presentation summarizing our renewal pricing strategy", "consulting_ppt_builder"),
+    ("Design a storyboarded PPT deck with visual diagrams instead of bullet-heavy slides", "consulting_ppt_builder"),
+    # Skill 3: governed_web_app_builder
+    ("Build a single-page Streamlit web app to fit loss distributions and export a shared-seed Excel mirror", "governed_web_app_builder"),
+    ("Create an interactive browser pricing tool with Q-Q plots, info reading guides, and an audit trail", "governed_web_app_builder"),
+    ("Develop a stochastic simulation web application that pauses for actuarial sign-off on assumptions", "governed_web_app_builder"),
+    ("Make an interactive web UI where actuaries upload CSV loss data and adjust tail thresholds live", "governed_web_app_builder"),
+    # Skill 4: policy_document_analyzer
+    ("Read this property catastrophe slip PDF and extract the insurance tower, limits, and exclusions to Excel", "policy_document_analyzer"),
+    ("Analyze this commercial liability policy wording for coverages, amendments, and aggregate deductibles by peril", "policy_document_analyzer"),
+    ("Pull insured name, effective dates, signed share, premium, and regional sub-limits from this binder into Excel", "policy_document_analyzer"),
+    ("Review our reinsurance contract PDF for actuaries and tabulate exclusions and layer attachments", "policy_document_analyzer"),
+    # Skill 5: loss_run_extractor
+    ("Extract all claims from this carrier PDF loss run, tie out totals, and summarize losses by year and peril in Excel", "loss_run_extractor"),
+    ("Convert this multi-page claims bordereau into standardized English rows and list the top 10 largest losses", "loss_run_extractor"),
+    ("Pull paid, case reserve, and incurred claims from this file and verify Excel sums match the PDF totals", "loss_run_extractor"),
+    ("Summarize historical loss experience by location, peril, and accident year from these raw loss runs", "loss_run_extractor"),
+    # Skill 6: excel_rater_dependency_graph
+    ("Parse our motor Excel rater to visualize all rating factors and their full formula dependency graph", "excel_rater_dependency_graph"),
+    ("Show how changing one rating factor at a time affects final premium in our Excel rater holding others constant", "excel_rater_dependency_graph"),
+    ("Map lookup table relations, caps/collars, and ceteris paribus premium sensitivity from this rater workbook", "excel_rater_dependency_graph"),
+    ("Reverse-engineer this property Excel rater into an interactive DAG highlighting magic numbers and factor links", "excel_rater_dependency_graph"),
+]
+
+STOPWORDS = {
+    "a", "an", "and", "are", "as", "at", "be", "by", "for", "from", "how", "in",
+    "into", "is", "it", "my", "of", "on", "or", "our", "that", "the", "these",
+    "this", "to", "up", "with", "all", "make", "create", "build",
+}
+
+
+def estimate_bpe_tokens(text: str) -> int:
+    """Deterministic BPE token approximation (~1.33x words / ~4.2 chars per token on Markdown)."""
+    cleaned = re.sub(r"[-=]{3,}", "---", text)
+    word_est = int(round(len(cleaned.split()) * 1.33))
+    char_est = int(round(len(cleaned) / 4.2))
+    return max(word_est, char_est)
+
+
+def parse_simple_yaml(yaml_text: str) -> Dict[str, object]:
+    """Minimal stdlib YAML subset parser for skill frontmatter."""
+    data: Dict[str, object] = {}
+    lines = yaml_text.strip().splitlines()
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if not line.strip() or line.strip().startswith("#"):
+            i += 1
+            continue
+        m = re.match(r"^([a-zA-Z0-9_]+):\s*(.*)$", line)
+        if not m:
+            i += 1
+            continue
+        key, rest = m.group(1), m.group(2).strip()
+        if rest == ">":
+            folded: List[str] = []
+            i += 1
+            while i < len(lines) and (lines[i].startswith("  ") or not lines[i].strip()):
+                if lines[i].strip():
+                    folded.append(lines[i].strip())
+                i += 1
+            data[key] = " ".join(folded)
+        elif rest == "":
+            items: List[str] = []
+            i += 1
+            while i < len(lines) and (lines[i].startswith("  ") or not lines[i].strip()):
+                stripped = lines[i].strip()
+                if stripped.startswith("- "):
+                    items.append(stripped[2:].strip().strip('"').strip("'"))
+                i += 1
+            data[key] = items
+        elif rest.startswith("[") and rest.endswith("]"):
+            inner = rest[1:-1].strip()
+            data[key] = [x.strip().strip('"').strip("'") for x in inner.split(",") if x.strip()]
+            i += 1
+        else:
+            data[key] = rest.strip('"').strip("'")
+            i += 1
+    return data
+
+
+def normalize_stem(word: str) -> str:
+    w = word.lower()
+    for suffix in ("ing", "tion", "ions", "ed", "es", "s"):
+        if len(w) > len(suffix) + 3 and w.endswith(suffix):
+            return w[: -len(suffix)]
+    return w
+
+
+def tokenize_features(text: str) -> List[str]:
+    raw_words = [
+        normalize_stem(w)
+        for w in re.findall(r"[a-zA-Z0-9]+", text.lower())
+        if w.lower() not in STOPWORDS and len(w) > 1
+    ]
+    bigrams = [f"{raw_words[j]}_{raw_words[j + 1]}" for j in range(len(raw_words) - 1)]
+    return raw_words + bigrams
+
+
+def cosine_sim(vec_a: Dict[str, float], vec_b: Dict[str, float]) -> float:
+    dot = sum(v * vec_b.get(k, 0.0) for k, v in vec_a.items())
+    norm_a = math.sqrt(sum(v * v for v in vec_a.values()))
+    norm_b = math.sqrt(sum(v * v for v in vec_b.values()))
+    if norm_a == 0.0 or norm_b == 0.0:
+        return 0.0
+    return dot / (norm_a * norm_b)
+
+
+def main() -> int:
+    skill_files = sorted(SKILLS_DIR.glob("*.md"))
+    if not skill_files:
+        print(f"ERROR: No skill files found in {SKILLS_DIR}", file=sys.stderr)
+        return 1
+
+    skills: List[Dict[str, object]] = []
+    errors: List[str] = []
+
+    print("=" * 98)
+    print("ACTUARIAL SKILL LIBRARY — SCHEMA & LLM TOKEN BUDGET AUDIT ($0 LOCAL CHECK)")
+    print("=" * 98)
+    print(f"{'Skill File':<38} {'IdxHdr':>7} {'Stg1':>6} {'Stg2':>6} {'LLM_Tot':>8} {'Turn-1 Save':>12}")
+    print("-" * 98)
+
+    for path in skill_files:
+        raw = path.read_text(encoding="utf-8")
+        fm_match = re.match(r"^---\n(.*?)\n---\n(.*)$", raw, flags=re.DOTALL)
+        if not fm_match:
+            errors.append(f"{path.name}: Missing YAML frontmatter block (--- ... ---)")
+            continue
+        yaml_raw, body = fm_match.group(1), fm_match.group(2)
+        meta = parse_simple_yaml(yaml_raw)
+        missing = REQUIRED_YAML_KEYS - set(meta.keys())
+        if missing:
+            errors.append(f"{path.name}: Missing required YAML keys: {sorted(missing)}")
+
+        if STAGE_DELIMITER not in body:
+            errors.append(f"{path.name}: Missing '{STAGE_DELIMITER}' between Stage 1 and Stage 2")
+            continue
+
+        stage1, stage2 = body.split(STAGE_DELIMITER, 1)
+        if "## STAGE 1" not in stage1 or "## STAGE 2" not in stage2:
+            errors.append(f"{path.name}: Must include '## STAGE 1' and '## STAGE 2' headings")
+
+        hdr_tok = estimate_bpe_tokens(yaml_raw)
+        s1_tok = estimate_bpe_tokens(stage1)
+        s2_tok = estimate_bpe_tokens(stage2)
+        llm_tok = s1_tok + s2_tok
+        turn1_savings = 100.0 * (1.0 - (s1_tok / max(1, llm_tok)))
+
+        if hdr_tok > 400:
+            errors.append(f"{path.name}: Local YAML header ({hdr_tok} tok) exceeds 400-token index budget")
+        if s1_tok > 320:
+            errors.append(f"{path.name}: Stage 1 ({s1_tok} tok) exceeds 320-token Turn-1 budget")
+        if llm_tok > 1100:
+            errors.append(f"{path.name}: LLM runtime payload Stg1+Stg2 ({llm_tok} tok) exceeds 1,100-token budget")
+
+        print(f"{path.name:<38} {hdr_tok:>7} {s1_tok:>6} {s2_tok:>6} {llm_tok:>8} {turn1_savings:>10.1f}%")
+        skills.append({"path": path.name, "meta": meta, "stage1": stage1, "stage2": stage2})
+
+    print("-" * 98)
+
+    # Build local TF-IDF positive & negative retrieval vectors from Block 0 ONLY
+    pos_docs: Dict[str, List[str]] = {}
+    neg_docs: Dict[str, List[str]] = {}
+    df: Counter[str] = Counter()
+
+    for s in skills:
+        meta = s["meta"]  # type: ignore[assignment]
+        sid = str(meta["skill_id"])
+        pos_text = " ".join(
+            [
+                str(meta["title"]) * 2,
+                str(meta["domain"]),
+                str(meta["intent_summary"]) * 2,
+                " ".join(meta["trigger_queries"]),  # type: ignore[arg-type]
+            ]
+        )
+        neg_text = " ".join(meta["negative_triggers"])  # type: ignore[arg-type]
+        p_feats = tokenize_features(pos_text)
+        n_feats = tokenize_features(neg_text)
+        pos_docs[sid] = p_feats
+        neg_docs[sid] = n_feats
+        for term in set(p_feats + n_feats):
+            df[term] += 1
+
+    n_skills = len(skills)
+    idf = {term: math.log((1.0 + n_skills) / (1.0 + freq)) + 1.0 for term, freq in df.items()}
+
+    def to_tfidf(feats: List[str]) -> Dict[str, float]:
+        tf = Counter(feats)
+        return {t: (1.0 + math.log(c)) * idf.get(t, 1.5) for t, c in tf.items()}
+
+    pos_vecs = {sid: to_tfidf(feats) for sid, feats in pos_docs.items()}
+    neg_vecs = {sid: to_tfidf(feats) for sid, feats in neg_docs.items()}
+
+    print("\n24-QUERY DISAMBIGUATION & TOP-1 ROUTING BENCHMARK (BLOCK 0 HEADER ONLY)")
+    print("-" * 94)
+    passed = 0
+    for query, expected_sid in BENCHMARK_QUERIES:
+        q_vec = to_tfidf(tokenize_features(query))
+        scored: List[Tuple[float, str]] = []
+        for sid in pos_vecs:
+            score = cosine_sim(q_vec, pos_vecs[sid]) - 0.25 * cosine_sim(q_vec, neg_vecs[sid])
+            scored.append((score, sid))
+        scored.sort(reverse=True)
+        top_score, top_sid = scored[0]
+        runner_up_score, runner_up_sid = scored[1]
+        margin = top_score - runner_up_score
+        ok = top_sid == expected_sid
+        if ok:
+            passed += 1
+        else:
+            errors.append(
+                f"Routing mismatch for '{query}': got {top_sid} ({top_score:.3f}), expected {expected_sid}"
+            )
+        mark = "PASS" if ok else "FAIL"
+        print(f"[{mark}] -> {top_sid:<29} (margin +{margin:.3f} vs {runner_up_sid:<26}) | {query[:48]}...")
+
+    print("-" * 94)
+    print(f"Routing Accuracy: {passed}/{len(BENCHMARK_QUERIES)} ({100.0 * passed / len(BENCHMARK_QUERIES):.1f}%)")
+
+    if errors:
+        print("\nVALIDATION ERRORS:", file=sys.stderr)
+        for err in errors:
+            print(f"  - {err}", file=sys.stderr)
+        return 1
+
+    print("OVERALL STATUS: PASS (All schemas, token budgets, and Top-1 disambiguation checks verified)")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

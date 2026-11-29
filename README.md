@@ -35,6 +35,11 @@ AI_Hackathon/
 ├── LICENSE                                                                   # MIT License
 ├── 01-actuarial-skill-rag-assistant/
 │   ├── README.md                                                             # Project 1 architecture, GI skill specs & 4.5-hr build plan
+│   ├── pre-work/                                                             # 6 governed actuarial RAG skill blueprints + $0 verifier
+│   │   ├── README.md
+│   │   ├── SKILL_SCHEMA_SPEC.md
+│   │   ├── skills/ (01..06_*.md)
+│   │   └── scripts/verify_skills_and_tokens.py
 │   └── docs/
 │       └── Actuarial-Skill-Augmented-RAG-Assistant-Deck.pdf                  # 3-sheet visual architecture & pitch brief
 └── 02-governance-led-actuarial-pricing-tool/
@@ -49,6 +54,7 @@ AI_Hackathon/
 
 - **Project 1 — Actuarial Skill-Augmented RAG Assistant**
   - [Project Overview & Build Specification (`README.md`)](./01-actuarial-skill-rag-assistant/README.md)
+  - [Pre-Work: 6 Governed Actuarial RAG Skills (`pre-work/`)](./01-actuarial-skill-rag-assistant/pre-work/README.md)
   - [Visual Architecture & Pitch Brief (PDF)](./01-actuarial-skill-rag-assistant/docs/Actuarial-Skill-Augmented-RAG-Assistant-Deck.pdf)
 - **Project 2 — Governance-Led Actuarial Pricing Tool**
   - [Project Overview & Governance Architecture (`README.md`)](./02-governance-led-actuarial-pricing-tool/README.md)

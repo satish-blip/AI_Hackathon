@@ -67,6 +67,15 @@ flowchart LR
 
 ---
 
-## Files in This Folder
+## Files & Folders in Project 01
 
+- **[`pre-work/`](./pre-work/README.md)** — **Six Production-Grade Actuarial RAG Skill Blueprints (`v1.0`)**:
+  - [`SKILL_SCHEMA_SPEC.md`](./pre-work/SKILL_SCHEMA_SPEC.md) — Cost-effective 3-block RAG schema (`$0` local embeddings + 2-stage ~70% Turn-1 token savings)
+  - [`skills/01_excel_governance_modeling.md`](./pre-work/skills/01_excel_governance_modeling.md) — Governance-Driven Excel Modeling
+  - [`skills/02_consulting_ppt_builder.md`](./pre-work/skills/02_consulting_ppt_builder.md) — Consulting-Grade & Infographic PPT Builder
+  - [`skills/03_governed_web_app_builder.md`](./pre-work/skills/03_governed_web_app_builder.md) — Governance-Led Interactive Actuarial Web App Builder
+  - [`skills/04_policy_document_analyzer.md`](./pre-work/skills/04_policy_document_analyzer.md) — Actuarial Insurance Policy & Slip Document Analyzer
+  - [`skills/05_loss_run_extractor.md`](./pre-work/skills/05_loss_run_extractor.md) — Loss Run Extractor & Formula-Driven Summary
+  - [`skills/06_excel_rater_dependency_graph.md`](./pre-work/skills/06_excel_rater_dependency_graph.md) — Excel Rater Dependency Graph & *Ceteris Paribus* Sensitivity Mapper
+  - [`scripts/verify_skills_and_tokens.py`](./pre-work/scripts/verify_skills_and_tokens.py) — Zero-cost schema, token-budget & 24-query Top-1 routing verifier
 - [`docs/Actuarial-Skill-Augmented-RAG-Assistant-Deck.pdf`](./docs/Actuarial-Skill-Augmented-RAG-Assistant-Deck.pdf) — Full 3-sheet architectural brief, developer handoff spec, and pitch deck guide.
