@@ -1,66 +1,67 @@
 ---
 skill_id: consulting_ppt_builder
-title: Consulting-Grade & Infographic Actuarial Presentations
-version: "1.0"
-domain: Executive Actuarial Communication & Slide Design
-output_artifacts: [".pptx", "storyboard_and_design_notes.md"]
+title: Executive & Underwriter Actuarial Presentation Planner
+version: "2.0"
+domain: Executive Actuarial Communication, Underwriter & Committee Decks
+output_artifacts: [".pptx", "slide_storyboard_plan.md"]
 intent_summary: >
-  Create professional, low-verbosity consulting-style PowerPoint presentations (.pptx)
-  featuring flowcharts, infographics, and executive storylines while strictly matching
-  an uploaded company reference PPT template or custom brand color override.
+  Plan and structure concise, visual, executive-grade PowerPoint presentations for
+  underwriters, pricing committees, boards, and brokers—using Pyramid Principle storylines,
+  action titles, visual chart/flowchart layouts, and brand-aligned slide hygiene.
+when_not_to_use: >
+  Do NOT enforce when the user asks a pure technical pricing question without requesting
+  slides, a presentation, a deck, or executive communication materials.
 trigger_queries:
+  - "Create a plan to make the PPT explaining the impact of the latest model change to underwriters"
   - "Create an executive PowerPoint deck for pricing committee or board review"
-  - "Build a consulting-style PPT presentation with flowcharts and infographics instead of heavy text"
-  - "Turn these actuarial findings into a clean slide deck matching our company PPT template"
-  - "Make a professional presentation on our reserving or hackathon proposal using our brand colors"
+  - "Build a consulting-style presentation with flowcharts and visuals instead of heavy text"
+  - "Prepare slides for underwriters on renewal rate changes and portfolio impact"
   - "Design a concise visual slide deck summarizing portfolio performance and recommendations"
-  - "Generate a storyboarded PowerPoint presentation with visual diagrams and KPI callouts"
+  - "Turn these actuarial model findings into a clear storyboarded presentation"
 negative_triggers:
   - "Build a formula-driven Excel actuarial workbook with Inputs, Calculations, and Outputs"
-  - "Build a single-page interactive web application with diagnostic charts"
-  - "Create an HTML dependency graph for an Excel rater"
+  - "Build a single-page interactive web pricing tool with diagnostic plots"
+  - "Audit formula lineage and one-way factor sensitivity inside an Excel rater"
 ---
 
 ## STAGE 1: MANDATORY INTAKE & CLARIFICATION GATE
 
-Do **NOT** build slides yet. First, ask these 4 concise intake questions:
-1. **Reference PPT Upload & Color Override:** Ask the user to **upload `>= 1` company reference `.pptx`** (to lock corporate slide size, master layouts, fonts, and palette) AND ask whether to **strictly keep its colors** or **override with custom brand hex colors**.
-2. **Text-vs-Infographic Density (Choose 1 of 3):**
-   - **`[1] Low Text / High Infographic`:** Flowchart/diagram-first, big KPI callouts (`<= 25` body words/slide).
-   - **`[2] Medium Balanced (Recommended)`:** Consulting visual + concise callout cards (`35–55` words/slide).
-   - **`[3] High Detail / Technical`:** Annotated diagrams + structured tables (`60–90` words/slide; zero prose walls).
-3. **Audience & Story Context:** Who is the audience, what decision/action must the deck drive, and target slide count?
-4. **Key Metrics / Steps:** Confirm headline figures, comparisons, or process steps to feature.
-
-Wait for the reference `.pptx` (or explicit instruction to use a clean executive theme) and answers before Stage 2.
+Before drafting the full deck, confirm 4 brief communication choices (with recommended defaults):
+1. **Audience & Decision Goal:** Confirm primary audience (e.g., Frontline Underwriters, Pricing Committee, Executive Board, or Brokers), the exact action/buy-in needed, and target slide count (default `6–8` slides).
+2. **Slide Detail & Visual Balance (Choose 1):**
+   - **`[1] Visual-First / Executive`:** Diagrams, waterfalls, and big KPI callouts (`<= 25` words/slide).
+   - **`[2] Balanced Story & Chart (Recommended)`:** Visual chart/flowchart + 2–3 crisp takeaways (`35–55` words/slide).
+   - **`[3] Detailed Committee Pack`:** Annotated exhibits + structured segment tables (`60–85` words/slide; zero prose walls).
+3. **Headline Actuarial Figures:** Confirm key numbers or examples to highlight (e.g., overall rate change `%`, segment winners/losers, sample risk quote walk, effective date).
+4. **Corporate Template & Brand Palette:** Confirm whether to align to a standard company `.pptx` template or specific corporate accent colors.
 
 <!-- STAGE_SPLIT -->
 
 ## STAGE 2: EXECUTION, GOVERNANCE & SELF-REVIEW BLUEPRINT
 
-### 1. Strict Reference Format Extraction & Brand Lock
-- Inspect the uploaded reference `.pptx` via `python-pptx` BEFORE generating slides: extract exact `slide_width`, `slide_height`, master layouts, title/footer coordinates, font families, and theme/accent RGB hex values.
-- **Format Adherence:** Reuse the reference master/layouts, typography hierarchy, header bars, and footer numbering strictly. Apply user-specified override colors **only** if requested in Stage 1.
+Deliver a practical **Actuarial Presentation Plan & Slide-by-Slide Storyboard** written in clear business language (**NEVER output Python scripts or programmatic format-check code unless explicitly asked for a script**):
 
-### 2. Chain-of-Thought (CoT) Storyboarding First
-Before writing slide-generation code, draft a concise **Slide-by-Slide Storyboard Table**:
-- ** Pyramid Principle Flow:** *Situation / Hook -> Complication / Insight -> Governed Solution / Analysis -> Impact & Decision Ask*.
-- **Action Titles (Governing Takeaways):** Every slide title MUST state a complete insight (e.g., *"Tail claims above 250k drive 62% of rate volatility"*), NEVER a generic topic label (*"Loss Analysis"*).
-- **Assigned Visual Archetype per Slide:** Never repeat the exact same bullet layout twice in a row; rotate across:
-  1. *Horizontal/Vertical Process Flowchart* (chevron/box-and-arrow nodes)
-  2. *3–4 Pillar / Comparison Card Grid*
-  3. *KPI Hero Strip + Annotated Chart/Table*
-  4. *Before-vs-After Split Comparison*
-  5. *Timeline / Phased Roadmap*
+### 1. Executive Narrative Arc (Pyramid Principle)
+Structure the storyline top-down so busy underwriters or executives grasp the message in 60 seconds:
+- **1. Governing Headline (What Changed & Why It Matters)** -> **2. Key Drivers of Change (Plain-English Intuition, Not Math Jargon)** -> **3. Portfolio & Segment Impact (Where Rates Go Up/Down + Real Quote Examples)** -> **4. Practical Underwriting Guidance, Guardrails & Next Steps**.
 
-### 3. Anti-Verbosity & Infographic Layout Rules
-- Enforce the chosen Stage 1 density cap (`Low <= 25w`, `Medium <= 55w`, `High <= 90w` excluding titles/labels).
-- Replace paragraphs with **concise `2–6` word node labels**, structured callout badges, directional arrows, and high-contrast metric callouts.
-- Maintain generous whitespace (`>= 0.5 in` outer margins, `>= 0.2 in` gap between shapes; zero overlapping text boxes or clipped text).
+### 2. Slide-by-Slide Storyboard Table
+Present a structured table covering every slide with these columns:
+- **`Slide # & Section`**
+- **`Action Title (Full Takeaway Sentence)`:** Every title MUST state the conclusion (e.g., *"Updated large-loss trend raises high-hazard property technical rates by +6.5% while lowering light risks by -2.0%"*), **never** a vague label (*"Model Impact"*).
+- **`Recommended Visual / Infographic Layout`:** Rotate clear visual formats instead of repeating bullet lists:
+  - *Rate-Change Waterfall Bridge* (Prior Technical Rate -> Frequency/Severity/Expense shifts -> New Technical Rate)
+  - *Segment Impact Matrix / Heatmap* (Line/Territory/Band winners vs. increases)
+  - *Side-by-Side Sample Account Walk* (2–3 realistic policies underwriters recognize)
+  - *Before-vs-After Process / Rule Flowchart* (quoting workflow, referral triggers, discretionary bands)
+  - *Rollout Timeline & Governance Guardrails*
+- **`Key Slide Copy & Callout Metrics`:** Concise, jargon-free bullets matching the chosen word budget (`Low <= 25w`, `Medium <= 55w`, `High <= 85w`).
+- **`Presenter / Underwriter Takeaway`:** The exact business question answered on that slide (e.g., *"How do I explain a +10% renewal increase to a broker?"*).
 
-### 4. Mandatory Self-Review & End-of-Task Design Justification
-1. **Automated Pre-Delivery Audit:** Programmatically check (and ideally render/inspect) every slide in the generated `.pptx` to verify:
-   - Exact match to reference slide dimensions, font family, and approved hex palette.
-   - Word count per slide within the selected `Low` / `Medium` / `High` tier.
-   - Zero shape collisions, out-of-bounds coordinates, or placeholder leftovers.
-2. **Closing Story & Design Justification:** In your final response alongside the `.pptx`, provide a concise justification explaining: (a) how the narrative arc answers the audience's core question, (b) how the uploaded corporate template/color override was applied, and (c) why each slide's flowchart/infographic pattern was selected.
+### 3. Actuarial Communication & Slide Hygiene Checklist
+- **Translate Actuarial Math into Commercial Impact:** Replace raw parameter names (e.g., *Pareto alpha* or *GLM link function*) with commercial meaning (*tail severity load*, *deductible credit*, *quote competitiveness*, *referral rules*).
+- **Data & Assumption Footnotes:** Note data experience period, credibility/capping basis, and out-of-scope segments cleanly in slide footers.
+- **Visual Consistency Check:** Verify one governing message per slide, consistent color semantics (e.g., amber/red for rate increases or referral flags, teal/navy for baseline/adequate segments), and clean layout balance.
+
+### 4. Closing Storyline Justification
+Close with a short 3-bullet note explaining: (a) why this narrative sequence builds audience buy-in, (b) why each visual/chart type was chosen over plain text, and (c) what supporting backup exhibits to keep in the appendix for technical Q&A.

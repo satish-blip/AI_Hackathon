@@ -1,21 +1,25 @@
 #!/usr/bin/env python3
-"""Zero-API-Key Actuarial Skill-RAG Runtime Engine (rag_engine.py).
+"""Actuarial Skill-RAG Runtime Engine with Pre-Flight Skill-Need Router (rag_engine.py — v2.0).
 
-Evaluates any arbitrary live actuary query against the 7-skill index, enforces the
-τ = 0.32 Q&A confidence threshold, logs every query to logs/queries.jsonl, and returns:
-  - Method 1: Baseline Ungoverned Raw Prompt + Naive Full-Text Router diagnosis
-  - Method 2: Governed Two-Stage Skill-RAG (Common Orchestrator + Stage 1/2 + Copy-Ready Prompt)
-  - Reactive SVG state object driving the live visual pipeline diagram in View B
+Evaluates any live pricing/reserving actuary query in two explicit steps:
+  Step 1 ($0 Vector + Anchor Shortlist): Scores all 7 skills locally.
+  Step 2 (Pre-Flight Skill-Need Router): Decides BEFORE generation whether a skill blueprint
+    is actually needed:
+      - ENFORCE_SKILL   : User explicitly wants that skill's deliverable built/planned/extracted.
+      - REFERENCE_ONLY  : Topic overlaps a builder skill, but user wants to understand, learn,
+                          review, or sign off—borrows P&C concepts ONLY & suppresses templates.
+      - NO_SKILL_NEEDED : Conceptual/math/market question—answers directly as a P&C Actuary.
 """
 
 from __future__ import annotations
 
 import json
 import math
+import re
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 from ingest import INDEX_OUT_PATH, build_index, estimate_bpe_tokens, tokenize_features
 
@@ -23,60 +27,80 @@ LOG_PATH = Path(__file__).resolve().parent / "logs" / "queries.jsonl"
 
 UNGOVERNED_RISKS_BY_SKILL: Dict[str, List[str]] = {
     "excel_governance_modeling": [
-        "Hardcodes Python-computed numbers into cells instead of dynamic Excel formulas.",
-        "Mixes assumptions and outputs on one sheet without color coding or left-to-right lineage.",
-        "Often inserts PivotTables or VBA macros that silently fail to refresh when inputs change.",
-        "Omits a centralized 04_Checks tab and formula audit guide for complex layer/lookup logic.",
+        "Mixes hardcoded numbers and calculations on one sheet with no left-to-right lineage.",
+        "Recommends PivotTables or macros that silently fail to refresh when assumptions change.",
+        "Skips standard actuarial color coding and omits a centralized 04_Control_Checks sheet.",
+        "Provides no worked numerical spot-check for layer capping or trend formulas.",
     ],
     "consulting_ppt_builder": [
-        "Produces dense 150-word bullet walls instead of executive flowcharts and KPI callouts.",
-        "Ignores corporate slide master, margins, typography, and brand hex colors.",
-        "Never asks upfront whether the audience needs Low, Medium, or High text-vs-infographic density.",
-        "Uses generic topic headers ('Slide 3: Results') instead of action-oriented governing takeaways.",
+        "Produces wordy bullet-wall slides instead of executive waterfalls and visual storyboards.",
+        "Uses vague topic titles ('Slide 3: Impact') instead of complete takeaway Action Titles.",
+        "Fails to translate technical model parameters into commercial underwriter/broker takeaways.",
+        "Never confirms audience visual-density preference or corporate brand alignment upfront.",
     ],
     "governed_web_app_builder": [
-        "Silently guesses truncation rules, tail thresholds, and zero-claim handling without asking.",
-        "Fits parameters via a single black-box library call with no independent analytical cross-check.",
-        "Renders diagnostic plots with zero plain-English (i) reading guides for reviewers.",
-        "Provides no shared-seed, formula-driven Excel mirror to audit simulation outputs cell-for-cell.",
+        "Silently assumes censoring, trending, and tail-threshold rules without actuarial sign-off.",
+        "Relies on a single black-box fit with no independent Method-of-Moments / analytical check.",
+        "Shows Q-Q, Mean Excess, and Hill plots with no plain-English (i) reading guides.",
+        "Includes no shared-seed, live-formula Excel mirror to verify simulated outputs.",
     ],
     "policy_document_analyzer": [
-        "Dumps unstructured chat paragraphs instead of filterable Excel pricing tables.",
-        "Never asks whether the actuary needs Structure, Coverages, Exclusions, or All.",
-        "Misses peril x region aggregate deductibles, layer exhaustion checks, and implied ROL formulas.",
-        "Risks hallucinating silent coverage terms without page/clause citations or ambiguity flags.",
+        "Summarizes slips in loose paragraphs instead of Excel-ready schedule and tower tables.",
+        "Misses peril x region aggregate deductibles, exhaustion points, and implied ROL checks.",
+        "Never checks layer attachment continuity for gaps or overlaps across an excess tower.",
+        "Risks guessing silent policy terms instead of explicitly flagging unstated clauses.",
     ],
     "loss_run_extractor": [
-        "Skips PDF-to-Excel control total tie-outs—allowing dropped claim rows to pass unnoticed.",
-        "Writes static summary tables or unrefreshed PivotTables instead of 100% SUMIFS/COUNTIFS formulas.",
-        "Leaves cryptic carrier peril/status codes untranslated instead of standardized English.",
-        "Omits dynamic LARGE/INDEX/MATCH ranking for largest losses across years, perils, and locations.",
+        "Skips carrier-to-Excel control-total tie-outs, letting dropped claim rows slip through.",
+        "Suggests static summary tables or PivotTables instead of 100% live SUMIFS/COUNTIFS formulas.",
+        "Leaves cryptic carrier peril/status codes unstandardized.",
+        "Omits dynamic LARGE / INDEX / MATCH top-loss ranking and excess-layer capping helpers.",
     ],
     "excel_rater_dependency_graph": [
-        "Describes sheets superficially without tracing cross-sheet VLOOKUP / XLOOKUP / INDEX-MATCH chains.",
-        "Treats every rating factor as purely multiplicative—missing Minimum Premium floors & renewal caps.",
-        "Fails to flag hardcoded magic constants (e.g., *1.075) or orphan lookup tables buried in formulas.",
-        "Cannot isolate one-way (ceteris paribus) final-premium shifts holding all other inputs fixed.",
+        "Confuses 'rater' with machine-learning annotators instead of P&C insurance rating workbooks.",
+        "Treats every rating factor as purely multiplicative, missing Min Premium floors and renewal collars.",
+        "Fails to flag hardcoded magic constants (e.g., *1.075) or unused lookup tables.",
+        "Does not isolate one-way (ceteris paribus) premium changes holding all other factors fixed.",
     ],
     "actuarial_domain_qa": [
-        "Without the τ=0.32 Q&A gate, naive Top-1 RAG force-matches an Excel/Policy builder skill!",
-        "Wrongly asks the actuary to upload files or configure spreadsheet tabs for a conceptual question.",
-        "Answers generically without explicit actuarial formulas, credibility weights, or mini numerical checks.",
-        "Fails to state portfolio caveats (e.g., reserve strengthening, tail sample size, censoring).",
+        "Gives generic textbook definitions without P&C pricing/reserving portfolio context.",
+        "Omits standard actuarial notation or skips a quick numerical check to verify intuition.",
+        "Misses practical P&C pitfalls (on-leveling, reserve strengthening, thin excess data n < 10).",
     ],
 }
-
-
-import re
 
 SKILL_ANCHOR_PATTERNS: Dict[str, str] = {
     "consulting_ppt_builder": r"\b(ppt|pptx|powerpoint|slide|slides|deck|storyboard|infographic|presentation)\b",
     "loss_run_extractor": r"\b(loss\s+run|loss\s+runs|bordereau|bordereaux|claim\s+totals)\b",
     "policy_document_analyzer": r"\b(policy\s+wording|policy\s+document|slip|slips|binder|insurance\s+tower|exclusions|endorsements|wording)\b",
-    "excel_rater_dependency_graph": r"\b(rater|dependency\s+graph|ceteris\s+paribus|factor\s+relations)\b",
-    "governed_web_app_builder": r"\b(web\s+app|web\s+application|streamlit|browser\s+tool|single-page\s+web|interactive\s+web)\b",
-    "excel_governance_modeling": r"\b(excel\s+model|excel\s+pricing|excel\s+sheet|excel\s+calculator|excel\s+workbook|spreadsheet|no\s+pivottables|no\s+vba)\b",
+    "excel_rater_dependency_graph": r"\b(rater|rating\s+model|dependency\s+graph|dependency\s+flow|ceteris\s+paribus|factor\s+relations|territory\s+relativity)\b",
+    "governed_web_app_builder": r"\b(web\s+app|web\s+application|web\s+pricing\s+tool|interactive\s+web|interactive\s+tool|streamlit|browser\s+tool|single-page\s+web)\b",
+    "excel_governance_modeling": r"\b(excel\s+model|excel\s+pricing|excel\s+sheet|excel\s+template|excel\s+calculator|excel\s+workbook|excel\s+commercial|spreadsheet|no\s+pivottables|no\s+vba)\b",
 }
+
+# Advisory / learning / onboarding / governance sign-off patterns -> REFERENCE_ONLY or NO_SKILL_NEEDED
+ADVISORY_OR_UNDERSTAND_REGEX = re.compile(
+    r"("
+    r"\b(understand|understanding|undertsnad\w*|unserstand\w*|learn|learning|onboard\w*|get\s+up\s+to\s+speed|familiariz\w*)\b"
+    r"|\bhow\s+(can|should|do|would)\s+(i|we)\s+go\s+about\b"
+    r"|\b(what\s+(actuarial\s+)?(governance\s+)?checks\s+should\s+(i|we)\s+require|before\s+signing\s+off|sign[- ]off\s+checklist|release\s+to\s+production)\b"
+    r"|\b(how\s+do\s+(i|we)\s+calculate|what\s+is\s+the\s+difference\s+between|when\s+should\s+(i|we)\s+(use|prefer)|how\s+should\s+(i|we)\s+(choose|select|blend|structure\s+b[uü]hlmann)|how\s+do\s+hours\s+clauses|what\s+is\s+the\s+formula|explain\s+(the\s+difference|how|why)|why\s+does\s+chain[- ]ladder)\b"
+    r")",
+    re.IGNORECASE,
+)
+
+# Explicit deliverable build / extraction / storyboard request patterns -> ENFORCE_SKILL
+EXPLICIT_DELIVERABLE_REGEX = re.compile(
+    r"("
+    r"\b(make|create|build|prepare|design|draft|turn\s+.*into)\b.*\b(ppt|pptx|powerpoint|slides|slide\s+deck|deck|presentation|storyboard)\b"
+    r"|\b(build|create|set\s+up|make\s+a\s+plan\s+to\s+build|turn\s+.*into|convert\s+.*into)\b.*\b(excel|workbook|spreadsheet|calculator|pricing\s+model|pricing\s+sheet|template)\b"
+    r"|\b(build|create|develop|make|plan)\b.*\b(interactive\s+(web|browser|pricing)?\s*(app|application|tool|ui|simulator|dashboard)|web\s+(app|application|pricing\s+tool|tool|calculator)|streamlit)\b"
+    r"|\b(extract|pull|tabulate|analyze\s+(this|a|our)|read\s+this|review\s+(this|our)|summarize\s+(coverages|deductibles))\b.*\b(slip|slips|policy|wording|binder|contract|tower)\b"
+    r"|\b(extract|pull|convert|reconcile|standardize|summarize\s+historical\s+loss|check\s+if\s+our\s+bordereau)\b.*\b(loss\s+run|loss\s+runs|bordereau|bordereaux|claims)\b"
+    r"|\b(map|parse|reverse[- ]engineer|trace|visualize|catalog|show\s+(rating\s+factors|how\s+changing)|audit\s+our\s+excel)\b.*\b(rater|relativity|factor)\b"
+    r")",
+    re.IGNORECASE,
+)
 
 
 def anchor_boost_for_query(query: str, sid: str) -> float:
@@ -102,6 +126,124 @@ def asymmetric_sim(q_vec: Dict[str, float], doc_vec: Dict[str, float]) -> float:
     return dot / (na * (nb ** 0.55))
 
 
+def classify_skill_need_locally(
+    query: str,
+    scored_skills: List[Dict[str, object]],
+    routed_sid: str,
+    qa_sid: str = "actuarial_domain_qa",
+) -> Tuple[str, str, str]:
+    """Deterministic $0 Pre-Flight Skill-Need Router.
+
+    Returns (decision, target_skill_id, human_reason) where decision is one of:
+      - 'ENFORCE_SKILL'
+      - 'REFERENCE_ONLY'
+      - 'NO_SKILL_NEEDED'
+    """
+    q = (query or "").strip()
+    builder_candidates = [s for s in scored_skills if s["skill_id"] != qa_sid]
+    top_builder = builder_candidates[0]
+    top_b_sid = str(top_builder["skill_id"])
+    top_b_conf = float(top_builder["confidence"])  # type: ignore[arg-type]
+
+    has_advisory = bool(ADVISORY_OR_UNDERSTAND_REGEX.search(q))
+    has_deliverable = bool(EXPLICIT_DELIVERABLE_REGEX.search(q))
+    has_builder_anchor = anchor_boost_for_query(q, top_b_sid) > 0.0
+
+    # 1. Advisory / onboarding / sign-off question touching a specific builder domain (e.g. 'rater', 'rating model', 'slip') -> REFERENCE_ONLY
+    if has_advisory and not has_deliverable and (has_builder_anchor or top_b_conf >= 0.26):
+        return (
+            "REFERENCE_ONLY",
+            top_b_sid,
+            f"Question asks how to understand, review, or govern ({top_b_sid}) rather than build an output file — using P&C domain concepts only and suppressing HTML/Excel/PPT templates.",
+        )
+
+    # 2. Pure Q&A or low builder relevance without deliverable ask -> NO_SKILL_NEEDED
+    if routed_sid == qa_sid and not has_deliverable:
+        return (
+            "NO_SKILL_NEEDED",
+            qa_sid,
+            "Conceptual or methodological P&C actuarial question — answered directly without forcing any deliverable skill template.",
+        )
+
+    # 3. Weak topic match with no explicit build/extract request -> NO_SKILL_NEEDED
+    if not has_deliverable and top_b_conf < 0.42:
+        return (
+            "NO_SKILL_NEEDED",
+            qa_sid,
+            "No specific Excel, PPT, web tool, policy slip, or loss run deliverable requested — answering directly as a P&C Actuary.",
+        )
+
+    # 4. Clear deliverable build / storyboard / extraction intent -> ENFORCE_SKILL
+    return (
+        "ENFORCE_SKILL",
+        routed_sid,
+        f"Question explicitly requests the governed deliverable covered by {routed_sid}.",
+    )
+
+
+def build_rag_prompts(
+    common_prompt: str,
+    skills_by_id: Dict[str, Dict[str, object]],
+    query: str,
+    router_decision: str,
+    target_skill_id: str,
+    flow_mode: str = "direct_compare",
+    selected_option: Optional[str] = None,
+) -> Tuple[str, str, str]:
+    """Builds (active_route_label, system_instruction, user_prompt) for the Pre-Flight Router decision."""
+    qa_skill = skills_by_id["actuarial_domain_qa"]
+    sk = skills_by_id.get(target_skill_id, qa_skill)
+
+    if router_decision == "NO_SKILL_NEEDED":
+        active_route = "NO_SKILL_NEEDED (DIRECT_DOMAIN_QA)"
+        sys_prompt = (
+            f"{common_prompt}\n\n"
+            f"ROUTER_DECISION: NO_SKILL_NEEDED\n"
+            f"ACTIVE_ROUTE: DIRECT_DOMAIN_QA\n\n"
+            f"{qa_skill['stage2_markdown']}"
+        )
+        return active_route, sys_prompt, query
+
+    if router_decision == "REFERENCE_ONLY":
+        active_route = f"REFERENCE_ONLY ({sk['skill_id']})"
+        sys_prompt = (
+            f"{common_prompt}\n\n"
+            f"ROUTER_DECISION: REFERENCE_ONLY\n"
+            f"REFERENCE_DOMAIN_SKILL: {sk['skill_id']} ({sk['title']})\n\n"
+            f"## STRICT REFERENCE-ONLY INSTRUCTIONS (PREVENT TEMPLATE HIJACKING)\n"
+            f"1. Answer the actuary's EXACT question directly, practically, and thoroughly in plain P&C actuarial language.\n"
+            f"2. Do NOT pause for Stage-1 intake questions and do NOT ask the user to upload files.\n"
+            f"3. STRICTLY FORBIDDEN: Do NOT propose building an HTML web app, PowerPoint deck, or multi-tab Excel generator unless the user explicitly asked for one. Use the domain concepts below purely as P&C actuarial subject-matter expertise (e.g., exposure bases, base rates, lookup relativities, ILFs/deductibles, expense loadings, min-premium/collar kinks, reconciliation parity, and hardcoded constant checks).\n\n"
+            f"### Domain Reference Context ({sk['title']})\n"
+            f"{sk['stage2_markdown']}"
+        )
+        return active_route, sys_prompt, query
+
+    # ENFORCE_SKILL
+    if flow_mode == "two_turn":
+        active_route = "ENFORCE_SKILL -> STAGE_1_INTAKE_QA"
+        sys_prompt = (
+            f"{common_prompt}\n\n"
+            f"ROUTER_DECISION: ENFORCE_SKILL\n"
+            f"ACTIVE_ROUTE: STAGE_1_INTAKE_QA\n"
+            f"MATCHED_SKILL: {sk['skill_id']}\n\n"
+            f"{sk['stage1_markdown']}"
+        )
+        return active_route, sys_prompt, query
+
+    chosen = selected_option or (sk["ui_options"][0] if sk.get("ui_options") else "Recommended P&C Actuarial Defaults")  # type: ignore[index]
+    active_route = "ENFORCE_SKILL -> STAGE_2_BUILD"
+    sys_prompt = (
+        f"{common_prompt}\n\n"
+        f"ROUTER_DECISION: ENFORCE_SKILL\n"
+        f"ACTIVE_ROUTE: STAGE_2_BUILD (1-Turn Governed Blueprint Mode: Start with a compact 3-4 bullet 'Key Actuarial Scoping Choices Flagged for Sign-Off' box summarizing Stage-1 items with sensible defaults [{chosen}], then immediately deliver the complete, detailed Stage-2 Actuarial Plan/Storyboard/Tables/Formulas/Checks in plain actuarial language—NO Python or HTML code.)\n"
+        f"MATCHED_SKILL: {sk['skill_id']}\n\n"
+        f"{sk['stage1_markdown']}\n\n"
+        f"{sk['stage2_markdown']}"
+    )
+    return active_route, sys_prompt, query
+
+
 class SkillRAGEngine:
     def __init__(self) -> None:
         if not INDEX_OUT_PATH.exists():
@@ -118,13 +260,13 @@ class SkillRAGEngine:
     def evaluate_query(
         self,
         query: str,
-        stage: str = "stage1",
+        stage: str = "stage2",
         selected_option: Optional[str] = None,
         log_event: bool = True,
     ) -> Dict[str, object]:
         q_clean = (query or "").strip()
         if not q_clean:
-            q_clean = "Extract all claims from this carrier PDF loss run and verify Excel totals match."
+            q_clean = "Extract all claims from a carrier PDF loss run and reconcile the paid and incurred totals in Excel."
 
         q_vec_b0 = self._query_vec(q_clean, include_bigrams=True, idf_key="idf_block0")
         q_vec_naive = self._query_vec(q_clean, include_bigrams=False, idf_key="idf_naive")
@@ -159,50 +301,34 @@ class SkillRAGEngine:
             routed_sid = qa_sid
             triggered_fallback = True
 
-        is_qa = routed_sid == qa_sid
-        matched_skill = self.skills_by_id[routed_sid]
+        # Step 2: Pre-Flight Skill-Need Router Decision
+        router_decision, router_skill_id, router_reason = classify_skill_need_locally(
+            q_clean, scored, routed_sid, qa_sid=qa_sid
+        )
+
+        matched_skill = self.skills_by_id[router_skill_id]
         margin = round(float(top["confidence"]) - float(runner_up["confidence"]), 3)
+        is_qa = router_decision == "NO_SKILL_NEEDED"
 
-        # Determine active turn route
-        if is_qa:
-            active_route = "DIRECT_DOMAIN_QA"
-            effective_stage = "qa_direct"
-        elif stage == "stage2":
-            active_route = "STAGE_2_BUILD"
-            effective_stage = "stage2"
-        else:
-            active_route = "STAGE_1_INTAKE_QA"
-            effective_stage = "stage1"
+        flow_mode = "two_turn" if (stage == "stage1" and router_decision == "ENFORCE_SKILL") else "direct_compare"
+        active_route, sys_prompt, usr_prompt = build_rag_prompts(
+            common_prompt=self.index["common_orchestrator_prompt"],
+            skills_by_id=self.skills_by_id,
+            query=q_clean,
+            router_decision=router_decision,
+            target_skill_id=router_skill_id,
+            flow_mode=flow_mode,
+            selected_option=selected_option,
+        )
 
-        chosen_opt = selected_option or matched_skill["ui_options"][0]
-        common_prompt = self.index["common_orchestrator_prompt"]
+        assembled_prompt = f"{sys_prompt}\n\n## ACTUARY LIVE REQUEST\n{usr_prompt}"
+        injected_tok = estimate_bpe_tokens(assembled_prompt)
         common_tok = int(self.index["common_orchestrator_tokens"])
         s1_tok = int(matched_skill["tokens"]["stage1"])
         s2_tok = int(matched_skill["tokens"]["stage2"])
         full_skill_tok = common_tok + s1_tok + s2_tok
         full_lib_tok = int(self.index["full_library_stuffing_tokens"])
         q_tok = estimate_bpe_tokens(q_clean)
-
-        if effective_stage == "stage1":
-            injected_skill_block = matched_skill["stage1_markdown"]
-            injected_tok = common_tok + s1_tok + q_tok
-        elif effective_stage == "qa_direct":
-            injected_skill_block = matched_skill["stage2_markdown"]
-            injected_tok = common_tok + s2_tok + q_tok
-        else:
-            injected_skill_block = (
-                f"## CONFIRMED ACTUARY STAGE-1 DECISIONS\n- Selected Direction: {chosen_opt}\n\n"
-                + matched_skill["stage2_markdown"]
-            )
-            injected_tok = common_tok + s2_tok + q_tok + estimate_bpe_tokens(chosen_opt)
-
-        assembled_prompt = (
-            f"{common_prompt}\n\n"
-            f"ACTIVE_ROUTE: {active_route}\n"
-            f"MATCHED_SKILL: {routed_sid} (Confidence: {top['confidence']:.2f})\n\n"
-            f"{injected_skill_block}\n\n"
-            f"## ACTUARY LIVE REQUEST\n{q_clean}"
-        )
 
         save_vs_single = round(100.0 * (1.0 - (common_tok + s1_tok) / max(1, full_skill_tok)), 1)
         save_vs_library = round(100.0 * (1.0 - injected_tok / max(1, full_lib_tok + q_tok)), 1)
@@ -214,10 +340,10 @@ class SkillRAGEngine:
         log_entry = {
             "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "query": q_clean,
-            "matched_skill": routed_sid,
+            "router_decision": router_decision,
+            "matched_skill": router_skill_id,
             "top_raw_candidate": top["skill_id"],
             "confidence": top["confidence"],
-            "fallback_to_qa": triggered_fallback,
             "active_route": active_route,
             "injected_tokens": injected_tok,
             "saved_vs_library_pct": save_vs_library,
@@ -227,11 +353,20 @@ class SkillRAGEngine:
             with LOG_PATH.open("a", encoding="utf-8") as fh:
                 fh.write(json.dumps(log_entry) + "\n")
 
+        chosen_opt = selected_option or matched_skill["ui_options"][0]
+        effective_stage = (
+            "qa_direct"
+            if router_decision in ("NO_SKILL_NEEDED", "REFERENCE_ONLY")
+            else ("stage1" if flow_mode == "two_turn" else "stage2")
+        )
+
         return {
             "query": q_clean,
             "query_tokens": q_tok,
             "routing": {
-                "routed_skill_id": routed_sid,
+                "router_decision": router_decision,
+                "router_reason": router_reason,
+                "routed_skill_id": router_skill_id,
                 "routed_title": matched_skill["title"],
                 "domain": matched_skill["domain"],
                 "top_candidate_id": top["skill_id"],
@@ -256,16 +391,18 @@ class SkillRAGEngine:
             "method_1_baseline": {
                 "raw_prompt": q_clean,
                 "raw_tokens": q_tok,
-                "ungoverned_risks": UNGOVERNED_RISKS_BY_SKILL.get(routed_sid, []),
+                "ungoverned_risks": UNGOVERNED_RISKS_BY_SKILL.get(router_skill_id, []),
                 "naive_keyword_router": {
                     "top_skill_id": naive_top_sid,
                     "top_title": naive_top_title,
                     "score": naive_top_score,
                     "margin": naive_margin,
-                    "agrees_with_contrastive_rag": naive_top_sid == routed_sid,
+                    "agrees_with_contrastive_rag": naive_top_sid == router_skill_id,
                 },
             },
             "method_2_skill_rag": {
+                "router_decision": router_decision,
+                "router_reason": router_reason,
                 "active_route": active_route,
                 "effective_stage": effective_stage,
                 "intent_summary": matched_skill["intent_summary"],
@@ -273,6 +410,8 @@ class SkillRAGEngine:
                 "stage1_questions": matched_skill["stage1_questions"],
                 "ui_options": matched_skill["ui_options"],
                 "selected_option": chosen_opt,
+                "system_instruction": sys_prompt,
+                "user_prompt": usr_prompt,
                 "assembled_prompt": assembled_prompt,
                 "sample_artifact": matched_skill["sample_artifact"],
             },

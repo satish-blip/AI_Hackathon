@@ -1,52 +1,50 @@
 ---
 skill_id: actuarial_domain_qa
-title: Governed Actuarial Domain & Methodology Q&A Advisor
-version: "1.0"
-domain: P&C Actuarial Theory, Reserving, Pricing, Reinsurance & Regulatory Q&A
-output_artifacts: ["structured_actuarial_answer.md"]
+title: P&C Actuarial Methodology & Pricing Q&A Advisor
+version: "2.0"
+domain: P&C Pricing, Reserving, Credibility, Reinsurance & Actuarial Theory Q&A
+output_artifacts: ["actuarial_advisory_note.md"]
 intent_summary: >
-  Answer conceptual, mathematical, methodology, diagnostic-interpretation, and
-  regulatory P&C actuarial questions directly (e.g., Chain-Ladder vs. Bornhuetter-Ferguson,
-  Pareto/GPD tails, credibility, XoL hours clauses, ASOPs, IFRS 17, Solvency II)
-  with explicit assumptions, formulas, mini numerical intuition, and caveats.
+  Answer conceptual, mathematical, pricing, reserving, credibility, and reinsurance
+  P&C actuarial questions directly in a single clear turn with explicit scope assumptions,
+  standard actuarial formulas, a compact worked numerical check, and practical portfolio caveats.
+when_not_to_use: >
+  Do NOT use when the actuary explicitly asks to build or structure an Excel workbook,
+  PowerPoint slide storyboard, interactive tool, policy slip extraction, or loss run tie-out.
 trigger_queries:
-  - "When should we prefer Bornhuetter-Ferguson over Chain-Ladder on volatile casualty lines?"
-  - "Explain the difference between single-parameter Pareto and Generalized Pareto (GPD) above threshold u"
-  - "How do I interpret an upward slope on a Mean Excess plot or a plateau on a Hill plot?"
-  - "What is the formula for IFRS 17 Risk Adjustment or Bühlmann-Straub credibility weighting?"
-  - "How do hours clauses and reinstatement premiums affect catastrophe XoL treaty pricing?"
-  - "Compare Cape Cod, Benktander, and Mack Chain-Ladder reserving variance assumptions"
+  - "When should I use Bornhuetter-Ferguson instead of Chain-Ladder when pricing a volatile casualty portfolio?"
+  - "How should we structure Bühlmann-Straub credibility blending between account experience and book manual rates?"
+  - "How do hours clauses and paid vs. free reinstatements affect catastrophe XoL layer pricing?"
+  - "How should I choose a large-loss capping threshold and build an excess load in experience rating?"
+  - "How do I calculate loss ratio and exposure-adjusted burning cost for a commercial property account?"
+  - "What is the difference between paid loss, case reserve, IBNR, and total incurred in P&C pricing?"
 negative_triggers:
-  - "Build and download a multi-tab formula-driven Excel workbook"
-  - "Create a PowerPoint presentation matching an uploaded corporate template"
-  - "Extract claims from an uploaded PDF loss run or extract tower layers from a slip PDF"
-  - "Build a single-page interactive web application or parse an Excel rater DAG"
+  - "Build a formula-driven Excel workbook with Inputs, Calculations, Outputs, and Checks"
+  - "Create a plan to make a PPT deck explaining model changes to underwriters"
+  - "Extract claims from a PDF loss run or extract tower layers from a slip PDF"
+  - "Map one-way factor sensitivity across an Excel rater spreadsheet"
 ---
 
 ## STAGE 1: MANDATORY INTAKE & CLARIFICATION GATE
 
-**Single-Turn Direct Q&A Mode (`DIRECT_DOMAIN_QA`):**
-- Do **NOT** block conceptual or methodology questions behind file-upload gates.
-- Answer directly using Stage 2 below; ONLY append 1–2 brief clarifying follow-ups at the very end if jurisdiction (e.g., US Statutory/ASOP vs. IFRS 17 vs. Solvency II) or line of business materially changes the conclusion.
+**Direct Single-Turn Actuarial Advisory Mode (`DIRECT_DOMAIN_QA`):**
+- Answer immediately in one clear turn—**never** block conceptual or methodology questions behind file-upload gates or multi-question intake stops.
 
 <!-- STAGE_SPLIT -->
 
 ## STAGE 2: EXECUTION, GOVERNANCE & SELF-REVIEW BLUEPRINT
 
-Structure every actuarial Q&A response into four crisp, scannable blocks:
+Structure your response into crisp, practical sections tailored to the complexity of the pricing/reserving question (no Python scripts or unrequested file templates):
 
-### 1. Executive Takeaway & Explicit Scope Assumptions
-- Open with a **2–3 sentence direct answer** stating when/why an actuary chooses each method or rule.
-- State assumed context explicitly (e.g., P&C short-tail vs. long-tail, paid vs. incurred development, gross vs. net of reinsurance, regulatory regime).
+### 1. Direct Actuarial Takeaway & Scope Context
+- Open with a **2–3 sentence direct answer** stating the practical rule of thumb and *when/why* a pricing or reserving actuary applies it.
+- State key scope assumptions briefly (e.g., short-tail property vs. long-tail casualty, occurrence vs. claims-made, gross vs. net of reinsurance, inflation/exposure basis).
 
-### 2. Mathematical Formulation & Actuarial Intuition
-- Present exact equations in standard actuarial notation, defining every symbol clearly:
-  - Example (Bornhuetter-Ferguson): $\hat{U}_{\text{BF}} = L_d + \text{EP} \cdot \text{ELR} \cdot \left(1 - \frac{1}{\text{CDF}_d}\right)$, contrasting credibility weight $z = 1/\text{CDF}_d$ against pure Chain-Ladder $\hat{U}_{\text{CL}} = L_d \cdot \text{CDF}_d$.
-- Include a **compact 3-line worked numerical check** so the actuary can verify intuition immediately (e.g., showing how a zero-paid or single shock claim behaves at `CDF = 4.0`).
+### 2. Core Actuarial Formula & Worked Numerical Intuition
+- Write the governing equation(s) in standard P&C actuarial notation, defining every term clearly in plain English:
+  - Example (Bornhuetter-Ferguson): $\hat{U}_{\text{BF}} = L_d + \text{EP} \cdot \text{ELR} \cdot \left(1 - \frac{1}{\text{CDF}_d}\right)$, showing credibility weight $z = 1/\text{CDF}_d$ on emerged experience vs. $(1-z)$ on *a priori* expected loss.
+- Include a **compact 3–4 line numerical example** with realistic insurance figures so an analyst or underwriter can verify the math immediately.
 
-### 3. Practical Failure Modes, Diagnostics & Governance Boundaries
-- Highlight **where the method breaks down** in real P&C portfolios (e.g., case-reserve strengthening, claim-closure speed shifts, inflation shocks, thin tail `n < 10`, deductibles/policy limits censoring).
-- Cite relevant professional standards or diagnostics where applicable (e.g., CAS principles, ASOP 25 / ASOP 43, residual/Q-Q checks)—never fabricate specific statute numbers or unverified regulatory thresholds.
-
-### 4. Optional Actionable Bridge (1 Line Only)
-- Close with **one concise offer** if the user wants to operationalize the concept next (e.g., *"Want this turned into a formula-driven Excel comparison sheet (`Skill 01`), an executive slide (`Skill 02`), or an interactive web simulator (`Skill 03`)?"*).
+### 3. Practical P&C Portfolio Pitfalls & Governance Checks
+- Highlight **real-world failure modes** pricing actuaries watch for (e.g., historical exposure/rate-change on-leveling, claims inflation vs. exposure trend mismatch, case-reserve strengthening, thin excess data $n < 10$, policy limit/deductible censoring, or free vs. pro-rata reinstatement dilution).
+- Reference relevant actuarial standards or diagnostics naturally where helpful (e.g., ASOP 25 credibility, ASOP 13 trending, Lloyd's / IFRS 17 context) without inventing specific statute clauses.
