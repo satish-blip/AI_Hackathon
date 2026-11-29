@@ -4,18 +4,19 @@ This `pre-work/` directory contains our **7 Actuary-First `v2.0` RAG Skills**, *
 
 ---
 
-## 1. Quick Start — Open the Live Gemini Comparison Studio
+## 1. Quick Start — Open the Live Multi-Provider LLM Comparison Studio
 
-- **Open Live Web App (GitHub Pages):** **[Launch Actuarial Skill-RAG Live Proof Studio ↗](https://satish-blip.github.io/AI_Hackathon/01-actuarial-skill-rag-assistant/pre-work/app/standalone_studio.html?v=router-v2)** *(source at [`app/standalone_studio.html`](./app/standalone_studio.html))*.
+- **Open Live Web App (GitHub Pages):** **[Launch Actuarial Skill-RAG Live Proof Studio ↗](https://satish-blip.github.io/AI_Hackathon/01-actuarial-skill-rag-assistant/pre-work/app/standalone_studio.html?v=multiprovider)** *(source at [`app/standalone_studio.html`](./app/standalone_studio.html))*.
 
 ### Key Capabilities in `v2.0`
-1. **Pre-Flight Skill-Need Router (Prevents "When Skills Harm"):** Before generating a response, the router evaluates the exact question against candidate skills and `when_not_to_use` boundaries to choose one of three lanes:
+1. **Multi-Provider LLM Support (8 Providers + Custom Gateway):** Switch seamlessly between **Google Gemini, OpenAI (GPT / o-series), Anthropic (Claude), OpenRouter, Groq, Mistral AI, DeepSeek, and Azure OpenAI / Custom OpenAI-Compatible Gateways**, with per-provider `sessionStorage` key memory, live model sync, and custom model ID override.
+2. **Pre-Flight Skill-Need Router (Prevents "When Skills Harm"):** Before generating a response, the router evaluates the exact question against candidate skills and `when_not_to_use` boundaries to choose one of three lanes:
    - **`ENFORCE_SKILL`:** User explicitly wants that skill's deliverable planned, built, or extracted.
    - **`REFERENCE_ONLY`:** Question touches a skill topic (e.g., *"how can I go about understanding our new rater model"*), borrowing P&C domain concepts **without** forcing unrequested HTML/PPT/Excel templates.
    - **`NO_SKILL_NEEDED`:** Direct P&C pricing/reserving Q&A with standard actuarial formulas and worked numerical intuition.
-2. **Actuary-First `v2.0` Skills (Zero Unrequested Python/Code Bloat):** All 7 skills are written in plain P&C actuarial language—producing slide storyboards, sheet-by-sheet workbook layouts, Excel formulas, slip towers, and tie-out checks rather than dumping raw Python/HTML scripts.
-3. **Static `50% / 50%` Colored Scrollable UI:** Both boxes start blank at a locked `620px` height with internal scrolling—**Warm Amber** for *Without RAG (Raw Prompt)* vs. **Crisp Emerald/Teal** for *With Actuarial Skill-RAG*.
-4. **Built-In 15-Query Pricing Actuary Benchmark (`.xlsx`):** Click **📊 15-Query Actuary Benchmark (.xlsx)** in the Studio header (or run [`scripts/run_benchmark.py`](./scripts/run_benchmark.py)) to test 5 Analyst, 5 Mid-Level, and 5 Senior pricing queries live, score them blindly, and export [`benchmark/RAG_vs_Raw_Benchmark.xlsx`](./benchmark/RAG_vs_Raw_Benchmark.xlsx).
+3. **Actuary-First `v2.0` Skills (Zero Unrequested Python/Code Bloat):** All 7 skills are written in plain P&C actuarial language—producing slide storyboards, sheet-by-sheet workbook layouts, Excel formulas, slip towers, and tie-out checks rather than dumping raw Python/HTML scripts.
+4. **Static `50% / 50%` Colored Scrollable UI:** Both boxes start blank at a locked `620px` height with internal scrolling—**Warm Amber** for *Without RAG (Raw Prompt)* vs. **Crisp Emerald/Teal** for *With Actuarial Skill-RAG*.
+5. **Built-In 15-Query Pricing Actuary Benchmark (`.xlsx`):** Click **📊 15-Query Actuary Benchmark (.xlsx)** in the Studio header (or run [`scripts/run_benchmark.py`](./scripts/run_benchmark.py) with `--provider gemini|openai|anthropic|openrouter|groq|mistral|deepseek|custom`) to test 5 Analyst, 5 Mid-Level, and 5 Senior pricing queries live and export [`benchmark/RAG_vs_Raw_Benchmark.xlsx`](./benchmark/RAG_vs_Raw_Benchmark.xlsx).
 
 ---
 

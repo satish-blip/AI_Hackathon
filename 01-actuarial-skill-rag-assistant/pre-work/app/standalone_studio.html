@@ -1002,10 +1002,10 @@ body {
     <!-- Top Masthead -->
     <header class="masthead">
       <div>
-        <div class="masthead-kicker">Project 01 • Pre-Flight Skill-Need Router + Actuary-First v2.0 Skills</div>
+        <div class="masthead-kicker">Project 01 • Multi-Provider LLM Studio • Pre-Flight Skill-Need Router + Actuary-First v2.0 Skills</div>
         <h1>Actuarial Skill-Augmented RAG Assistant — Live Proof Studio</h1>
         <p class="masthead-sub">
-          Both boxes start blank at a locked 50/50 size. Before generation, the <strong>Pre-Flight Router</strong> decides if a skill blueprint is needed (<code>ENFORCE_SKILL</code> vs. <code>REFERENCE_ONLY</code> vs. <code>NO_SKILL_NEEDED</code>).
+          Works with <strong>Google Gemini, OpenAI, Anthropic Claude, OpenRouter, Groq, Mistral, DeepSeek &amp; Azure/Custom</strong> APIs. Both boxes start blank at a locked 50/50 size, and the <strong>Pre-Flight Router</strong> decides beforehand whether a skill is needed.
         </p>
       </div>
       <div class="masthead-actions">
@@ -1018,13 +1018,27 @@ body {
       </div>
     </header>
 
-    <!-- Live Gemini API Connection Bar -->
-    <section class="api-bar" aria-label="Gemini API Connection">
+    <!-- Multi-Provider Live LLM API Connection Bar -->
+    <section class="api-bar" aria-label="Multi-Provider LLM API Connection">
       <div class="api-controls">
+        <span style="display:inline-flex;align-items:center;gap:6px;">
+          <label class="api-label" for="provider-select">Provider:</label>
+          <select id="provider-select" class="select-control" onchange="onProviderChange()">
+            <option value="gemini" selected>Google Gemini</option>
+            <option value="openai">OpenAI (GPT / o-series)</option>
+            <option value="anthropic">Anthropic (Claude)</option>
+            <option value="openrouter">OpenRouter (Multi-Model)</option>
+            <option value="groq">Groq (Fast Llama / DeepSeek)</option>
+            <option value="mistral">Mistral AI</option>
+            <option value="deepseek">DeepSeek</option>
+            <option value="custom">Azure OpenAI / Custom Gateway</option>
+          </select>
+        </span>
+
         <span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">
-          <label class="api-label" for="gemini-key-input">Gemini API Key:</label>
+          <label class="api-label" id="api-key-label" for="api-key-input">API Key:</label>
           <input
-            id="gemini-key-input"
+            id="api-key-input"
             type="password"
             class="api-key-input"
             placeholder="AIzaSy... (sessionStorage only)"
@@ -1033,20 +1047,29 @@ body {
           <button id="btn-verify-key" class="btn-small" onclick="verifyAndSyncModels()">Verify &amp; Sync</button>
         </span>
 
-        <span style="display:inline-flex;align-items:center;gap:6px;">
-          <label class="api-label" for="gemini-model-select">Model:</label>
-          <select id="gemini-model-select" class="select-control">
-            <option value="auto" selected>Auto-Fastest Healthy (3.5-flash-lite → 3.8-flash)</option>
-            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fast ~3s &amp; Lowest Cost)</option>
-            <option value="gemini-3.8-flash">gemini-3.8-flash (Deep Thinking Flash)</option>
-            <option value="gemini-3.6-flash">gemini-3.6-flash</option>
-            <option value="gemini-4-hydrogen">gemini-4-hydrogen (Gemini 4 Fast)</option>
-            <option value="gemini-4-argon">gemini-4-argon (Gemini 4 Reasoning)</option>
-            <option value="gemini-4-neon">gemini-4-neon</option>
-            <option value="gemini-4-carbon">gemini-4-carbon</option>
-            <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite</option>
-            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
-          </select>
+        <span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <label class="api-label" for="model-select">Model:</label>
+          <select id="model-select" class="select-control" onchange="onModelSelectChange()"></select>
+          <input
+            id="custom-model-input"
+            type="text"
+            class="api-key-input"
+            style="display:none; width:190px;"
+            placeholder="Exact model or deployment ID"
+            autocomplete="off"
+          />
+        </span>
+
+        <span id="custom-endpoint-wrap" style="display:none;align-items:center;gap:6px;flex-wrap:wrap;">
+          <label class="api-label" for="custom-endpoint-input">Endpoint URL:</label>
+          <input
+            id="custom-endpoint-input"
+            type="text"
+            class="api-key-input"
+            style="width:290px;"
+            placeholder="https://.../v1/chat/completions"
+            autocomplete="off"
+          />
         </span>
 
         <span style="display:inline-flex;align-items:center;gap:6px;">
@@ -1071,7 +1094,7 @@ body {
           </select>
         </span>
       </div>
-      <span id="key-status-badge" class="badge badge-neutral">Key stays in browser memory only</span>
+      <span id="key-status-badge" class="badge badge-neutral">Keys stay in browser memory only</span>
     </section>
 
     <!-- Collapsible 15-Query Pricing Actuary Benchmark Suite -->
@@ -1081,7 +1104,7 @@ body {
           <div class="panel-kicker">Pricing Actuary Evaluation Suite (5 Analyst • 5 Mid-Level • 5 Senior)</div>
           <h2 class="panel-heading" style="margin-bottom:2px;">15-Question Live RAG vs. Raw Benchmark &amp; Excel Summary</h2>
           <div style="font-size:12.5px; color:var(--ink-500);">
-            Runs each pricing query live through <strong>Without RAG (Amber)</strong> and <strong>With Skill-RAG + Pre-Flight Router (Teal)</strong>, scores both via a blind actuarial judge, and exports a multi-sheet <code>RAG_vs_Raw_Benchmark.xlsx</code> workbook.
+            Runs each pricing query live on your selected provider through <strong>Without RAG (Amber)</strong> and <strong>With Skill-RAG + Pre-Flight Router (Teal)</strong>, scores both via a blind actuarial judge, and exports a multi-sheet <code>RAG_vs_Raw_Benchmark.xlsx</code> workbook.
           </div>
         </div>
         <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
@@ -1123,7 +1146,7 @@ body {
       <div class="sandbox-top">
         <div>
           <span class="sandbox-title" id="sandbox-heading">Try It Yourself — Live Model Test</span>
-          <span class="sandbox-hint"> — Type any pricing/reserving request, hit <strong>Run Live Gemini Comparison</strong>, or click <strong>Stop</strong> anytime</span>
+          <span class="sandbox-hint"> — Type any pricing/reserving request, hit <strong>Run Live LLM Comparison</strong>, or click <strong>Stop</strong> anytime</span>
         </div>
       </div>
 
@@ -1136,7 +1159,7 @@ body {
           aria-label="Live actuarial query"
         />
         <button id="btn-run-query" class="btn-primary" onclick="runLiveComparison()">
-          Run Live Gemini Comparison →
+          Run Live LLM Comparison →
         </button>
         <button id="btn-stop-query" class="btn-stop" style="display:none;" onclick="stopActiveGeneration()">
           ⏹ Stop Generation
@@ -1232,17 +1255,130 @@ body {
       { id: 15, level: "Senior", query: "How do hours clauses and paid vs. free reinstatements affect catastrophe XoL layer pricing?" }
     ];
 
-    const DEFAULT_FAILOVER_CHAIN = [
-      "gemini-3.5-flash-lite",
-      "gemini-3.8-flash",
-      "gemini-3.6-flash",
-      "gemini-4-hydrogen",
-      "gemini-3.1-flash-lite",
-      "gemini-2.5-flash-lite",
-      "gemini-4-argon"
-    ];
+    const PROVIDER_CATALOG = {
+      gemini: {
+        label: "Google Gemini",
+        protocol: "gemini",
+        keyPlaceholder: "AIzaSy... (sessionStorage only)",
+        fastModel: "gemini-3.5-flash-lite",
+        models: [
+          { id: "auto", label: "Auto-Fastest Healthy (3.5-flash-lite → 3.8-flash)" },
+          { id: "gemini-3.5-flash-lite", label: "gemini-3.5-flash-lite (Fast ~3s & Lowest Cost)" },
+          { id: "gemini-3.8-flash", label: "gemini-3.8-flash (Deep Thinking Flash)" },
+          { id: "gemini-3.6-flash", label: "gemini-3.6-flash" },
+          { id: "gemini-4-hydrogen", label: "gemini-4-hydrogen (Gemini 4 Fast)" },
+          { id: "gemini-4-argon", label: "gemini-4-argon (Gemini 4 Reasoning)" },
+          { id: "gemini-4-neon", label: "gemini-4-neon" },
+          { id: "gemini-2.5-flash-lite", label: "gemini-2.5-flash-lite" }
+        ]
+      },
+      openai: {
+        label: "OpenAI",
+        protocol: "openai",
+        chatUrl: "https://api.openai.com/v1/chat/completions",
+        modelsUrl: "https://api.openai.com/v1/models",
+        keyPlaceholder: "sk-proj-... or sk-... (sessionStorage only)",
+        fastModel: "gpt-4o-mini",
+        models: [
+          { id: "auto", label: "Auto-Fastest Healthy (gpt-4o-mini → gpt-4.1-mini)" },
+          { id: "gpt-4o-mini", label: "gpt-4o-mini (Fast & Low Cost)" },
+          { id: "gpt-4.1-mini", label: "gpt-4.1-mini (Sharp Reasoning, Fast)" },
+          { id: "gpt-4.1", label: "gpt-4.1 (Flagship General)" },
+          { id: "gpt-4o", label: "gpt-4o" },
+          { id: "o4-mini", label: "o4-mini (Reasoning)" },
+          { id: "o3-mini", label: "o3-mini (Reasoning)" }
+        ]
+      },
+      anthropic: {
+        label: "Anthropic Claude",
+        protocol: "anthropic",
+        chatUrl: "https://api.anthropic.com/v1/messages",
+        modelsUrl: "https://api.anthropic.com/v1/models",
+        keyPlaceholder: "sk-ant-... (sessionStorage only)",
+        fastModel: "claude-haiku-4-5-20251001",
+        models: [
+          { id: "auto", label: "Auto-Fastest Healthy (Haiku → Sonnet)" },
+          { id: "claude-sonnet-4-5-20250929", label: "claude-sonnet-4-5 (Flagship Actuarial)" },
+          { id: "claude-haiku-4-5-20251001", label: "claude-haiku-4-5 (Ultra-Fast & Low Cost)" },
+          { id: "claude-3-7-sonnet-latest", label: "claude-3-7-sonnet-latest" },
+          { id: "claude-3-5-sonnet-latest", label: "claude-3-5-sonnet-latest" },
+          { id: "claude-3-5-haiku-latest", label: "claude-3-5-haiku-latest" },
+          { id: "claude-opus-4-1-20250805", label: "claude-opus-4-1 (Deepest Reasoning)" }
+        ]
+      },
+      openrouter: {
+        label: "OpenRouter",
+        protocol: "openai",
+        chatUrl: "https://openrouter.ai/api/v1/chat/completions",
+        modelsUrl: "https://openrouter.ai/api/v1/models",
+        keyPlaceholder: "sk-or-v1-... (sessionStorage only)",
+        fastModel: "openai/gpt-4o-mini",
+        models: [
+          { id: "auto", label: "Auto-Fastest (openai/gpt-4o-mini → gemini-2.5-flash)" },
+          { id: "openai/gpt-4o-mini", label: "openai/gpt-4o-mini" },
+          { id: "anthropic/claude-3.5-sonnet", label: "anthropic/claude-3.5-sonnet" },
+          { id: "google/gemini-2.5-flash", label: "google/gemini-2.5-flash" },
+          { id: "deepseek/deepseek-chat", label: "deepseek/deepseek-chat" },
+          { id: "meta-llama/llama-3.3-70b-instruct", label: "meta-llama/llama-3.3-70b-instruct" },
+          { id: "mistralai/mistral-large", label: "mistralai/mistral-large" }
+        ]
+      },
+      groq: {
+        label: "Groq",
+        protocol: "openai",
+        chatUrl: "https://api.groq.com/openai/v1/chat/completions",
+        modelsUrl: "https://api.groq.com/openai/v1/models",
+        keyPlaceholder: "gsk_... (sessionStorage only)",
+        fastModel: "llama-3.3-70b-versatile",
+        models: [
+          { id: "auto", label: "Auto-Fastest (llama-3.3-70b → llama-3.1-8b)" },
+          { id: "llama-3.3-70b-versatile", label: "llama-3.3-70b-versatile (Fast & Strong)" },
+          { id: "llama-3.1-8b-instant", label: "llama-3.1-8b-instant (Instant)" },
+          { id: "deepseek-r1-distill-llama-70b", label: "deepseek-r1-distill-llama-70b" },
+          { id: "qwen-qwq-32b", label: "qwen-qwq-32b" }
+        ]
+      },
+      mistral: {
+        label: "Mistral AI",
+        protocol: "openai",
+        chatUrl: "https://api.mistral.ai/v1/chat/completions",
+        modelsUrl: "https://api.mistral.ai/v1/models",
+        keyPlaceholder: "Mistral API key (sessionStorage only)",
+        fastModel: "mistral-small-latest",
+        models: [
+          { id: "auto", label: "Auto-Fastest (mistral-small → mistral-large)" },
+          { id: "mistral-small-latest", label: "mistral-small-latest (Fast & Low Cost)" },
+          { id: "mistral-medium-latest", label: "mistral-medium-latest" },
+          { id: "mistral-large-latest", label: "mistral-large-latest (Flagship)" }
+        ]
+      },
+      deepseek: {
+        label: "DeepSeek",
+        protocol: "openai",
+        chatUrl: "https://api.deepseek.com/chat/completions",
+        modelsUrl: "https://api.deepseek.com/models",
+        keyPlaceholder: "sk-... DeepSeek key (sessionStorage only)",
+        fastModel: "deepseek-chat",
+        models: [
+          { id: "auto", label: "Auto (deepseek-chat → deepseek-reasoner)" },
+          { id: "deepseek-chat", label: "deepseek-chat (DeepSeek-V3)" },
+          { id: "deepseek-reasoner", label: "deepseek-reasoner (DeepSeek-R1)" }
+        ]
+      },
+      custom: {
+        label: "Azure / Custom Gateway",
+        protocol: "openai",
+        chatUrl: "",
+        modelsUrl: "",
+        keyPlaceholder: "Azure api-key or Bearer token",
+        fastModel: "",
+        models: [
+          { id: "__custom__", label: "Custom Model / Azure Deployment ID…" }
+        ]
+      }
+    };
 
-    const RETIRED_OR_NON_TEXT_PATTERNS = /gemini-(1\.|2\.0|2\.5-flash$|2\.5-pro|3\.5-flash$)|tts|image|imagen|veo|embedding|aqa|lyria|audio|live|robotics|computer-use/i;
+    const RETIRED_OR_NON_TEXT_PATTERNS = /gemini-(1\.|2\.0|2\.5-flash$|2\.5-pro|3\.5-flash$)|tts|image|imagen|veo|embedding|aqa|lyria|audio|live|robotics|computer-use|whisper|dall-e|moderation|realtime|transcribe|sora/i;
     const PER_ATTEMPT_TIMEOUT_MS = 22000;
 
     const SKILL_ANCHOR_REGEX = {
@@ -1258,8 +1394,8 @@ body {
 
     const EXPLICIT_DELIVERABLE_RX = /(\b(make|create|build|prepare|design|draft|turn\s+.*into)\b.*\b(ppt|pptx|powerpoint|slides|slide\s+deck|deck|presentation|storyboard)\b|\b(build|create|set\s+up|make\s+a\s+plan\s+to\s+build|turn\s+.*into|convert\s+.*into)\b.*\b(excel|workbook|spreadsheet|calculator|pricing\s+model|pricing\s+sheet|template)\b|\b(build|create|develop|make|plan)\b.*\b(interactive\s+(web|browser|pricing)?\s*(app|application|tool|ui|simulator|dashboard)|web\s+(app|application|pricing\s+tool|tool|calculator)|streamlit)\b|\b(extract|pull|tabulate|analyze\s+(this|a|our)|read\s+this|review\s+(this|our)|summarize\s+(coverages|deductibles))\b.*\b(slip|slips|policy|wording|binder|contract|tower)\b|\b(extract|pull|convert|reconcile|standardize|summarize\s+historical\s+loss|check\s+if\s+our\s+bordereau)\b.*\b(loss\s+run|loss\s+runs|bordereau|bordereaux|claims)\b|\b(map|parse|reverse[- ]engineer|trace|visualize|catalog|show\s+(rating\s+factors|how\s+changing)|audit\s+our\s+excel)\b.*\b(rater|relativity|factor)\b)/i;
 
-    let discoveredLiveModels = [];
-    let lastWorkingModel = "";
+    const discoveredModelsByProvider = {};
+    const lastWorkingModelByProvider = {};
     let activeAbortController = null;
     let benchAbortController = null;
 
@@ -1584,7 +1720,7 @@ body {
       };
     }
 
-    async function runPreFlightRouterLLM(apiKey, query, baseRouting, parentSignal) {
+    async function runPreFlightRouterLLM(providerId, apiKey, query, baseRouting, parentSignal) {
       if (baseRouting.manual_locked) return baseRouting;
       const topCandidates = baseRouting.scores.slice(0, 2).map(c => {
         const sk = SKILLS_BY_ID[c.skill_id];
@@ -1607,28 +1743,25 @@ USER QUESTION: "${query}"
 Return ONLY valid JSON: {"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEEDED","skill_id":"skill_id_here","reason":"one concise sentence"}`;
 
       const ctrl = new AbortController();
-      const tId = setTimeout(() => ctrl.abort("ROUTER_TIMEOUT"), 5500);
+      const tId = setTimeout(() => ctrl.abort("ROUTER_TIMEOUT"), 6500);
       const onParent = () => ctrl.abort("USER_STOPPED");
       if (parentSignal) parentSignal.addEventListener("abort", onParent, { once: true });
 
       try {
-        const fastModel = discoveredLiveModels.includes("gemini-3.5-flash-lite") ? "gemini-3.5-flash-lite" : (lastWorkingModel || "gemini-3.5-flash-lite");
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(fastModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const resp = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ role: "user", parts: [{ text: routerPrompt }] }],
-            generationConfig: { maxOutputTokens: 110 }
-          }),
-          signal: ctrl.signal
+        const cfg = PROVIDER_CATALOG[providerId] || PROVIDER_CATALOG.gemini;
+        const fastModel = lastWorkingModelByProvider[providerId] || cfg.fastModel || getSelectedModel();
+        const res = await callLLMWithFailover({
+          providerId,
+          apiKey,
+          requestedModel: fastModel,
+          systemInstruction: "",
+          userPrompt: routerPrompt,
+          maxOutputTokens: 120,
+          parentSignal: ctrl.signal
         });
         clearTimeout(tId);
         if (parentSignal) parentSignal.removeEventListener("abort", onParent);
-        if (!resp.ok) return baseRouting;
-        const data = await resp.json();
-        const rawTxt = (data.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("").trim();
-        const m = rawTxt.match(/\{[\s\S]*\}/);
+        const m = String(res.text || "").match(/\{[\s\S]*\}/);
         if (!m) return baseRouting;
         const parsed = JSON.parse(m[0]);
         let dec = String(parsed.decision || "").toUpperCase();
@@ -1649,7 +1782,7 @@ Return ONLY valid JSON: {"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEEDE
           ...baseRouting,
           router_decision: dec,
           router_reason: String(parsed.reason || baseRouting.router_reason),
-          router_source: `Live Router (${fastModel})`,
+          router_source: `Live Router (${res.modelUsed})`,
           routed_skill_id: sid,
           skill: SKILLS_BY_ID[sid],
           is_qa: dec === "NO_SKILL_NEEDED"
@@ -1699,7 +1832,8 @@ Return ONLY valid JSON: {"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEEDE
     }
 
     /* =========================================================================
-       STOP BUTTON + TIMEOUT-PROTECTED GEMINI CLIENT
+       MULTI-PROVIDER LLM CLIENT (GEMINI, OPENAI, CLAUDE, OPENROUTER, GROQ,
+       MISTRAL, DEEPSEEK, AZURE/CUSTOM) + STOP BUTTON + AUTO-FAILOVER
        ========================================================================= */
     function setRunningButtons(isRunning) {
       document.getElementById("btn-run-query").disabled = isRunning;
@@ -1719,100 +1853,225 @@ Return ONLY valid JSON: {"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEEDE
       renderAll();
     }
 
-    function getApiKey() {
-      const el = document.getElementById("gemini-key-input");
-      const k = (el.value || "").trim();
-      if (k) sessionStorage.setItem("gemini_api_key_session", k);
-      return k;
+    function getSelectedProvider() {
+      const el = document.getElementById("provider-select");
+      return (el && PROVIDER_CATALOG[el.value]) ? el.value : "gemini";
     }
 
-    async function fetchAvailableModels(apiKey) {
+    function getApiKey(providerId = null) {
+      const pid = providerId || getSelectedProvider();
+      const el = document.getElementById("api-key-input");
+      const k = (el ? el.value : "").trim();
+      if (k) sessionStorage.setItem(`llm_api_key_${pid}`, k);
+      return k || (sessionStorage.getItem(`llm_api_key_${pid}`) || "").trim();
+    }
+
+    function getCustomEndpoint() {
+      const el = document.getElementById("custom-endpoint-input");
+      const u = (el ? el.value : "").trim();
+      if (u) sessionStorage.setItem("llm_custom_endpoint", u);
+      return u || (sessionStorage.getItem("llm_custom_endpoint") || "").trim();
+    }
+
+    function getSelectedModel() {
+      const sel = document.getElementById("model-select");
+      const val = sel ? sel.value : "auto";
+      if (val === "__custom__") {
+        const customEl = document.getElementById("custom-model-input");
+        const m = (customEl ? customEl.value : "").trim();
+        if (m) sessionStorage.setItem(`llm_custom_model_${getSelectedProvider()}`, m);
+        return m;
+      }
+      return val;
+    }
+
+    function populateModelSelectForProvider(providerId) {
+      const cfg = PROVIDER_CATALOG[providerId] || PROVIDER_CATALOG.gemini;
+      const sel = document.getElementById("model-select");
+      const prevVal = sel.value;
+      sel.innerHTML = "";
+
+      const seen = new Set();
+      const addOpt = (id, label) => {
+        if (!id || seen.has(id)) return;
+        const opt = document.createElement("option");
+        opt.value = id;
+        opt.textContent = label || id;
+        sel.appendChild(opt);
+        seen.add(id);
+      };
+
+      cfg.models.forEach(m => addOpt(m.id, m.label));
+      (discoveredModelsByProvider[providerId] || []).forEach(id => addOpt(id, `${id} (Discovered on Key)`));
+      if (providerId !== "custom") addOpt("__custom__", "Custom Model ID…");
+
+      if (seen.has(prevVal)) sel.value = prevVal;
+      else if (sel.options.length) sel.selectedIndex = 0;
+      onModelSelectChange();
+    }
+
+    function onModelSelectChange() {
+      const sel = document.getElementById("model-select");
+      const customInp = document.getElementById("custom-model-input");
+      const isCustom = sel && sel.value === "__custom__";
+      customInp.style.display = isCustom ? "inline-block" : "none";
+      if (isCustom && !customInp.value) {
+        customInp.value = sessionStorage.getItem(`llm_custom_model_${getSelectedProvider()}`) || "";
+      }
+    }
+
+    function onProviderChange() {
+      const pid = getSelectedProvider();
+      const cfg = PROVIDER_CATALOG[pid] || PROVIDER_CATALOG.gemini;
+      sessionStorage.setItem("llm_selected_provider", pid);
+
+      document.getElementById("api-key-label").textContent = `${cfg.label} Key:`;
+      const keyEl = document.getElementById("api-key-input");
+      keyEl.placeholder = cfg.keyPlaceholder;
+      keyEl.value = sessionStorage.getItem(`llm_api_key_${pid}`) || (pid === "gemini" ? (sessionStorage.getItem("gemini_api_key_session") || "") : "");
+
+      const epWrap = document.getElementById("custom-endpoint-wrap");
+      epWrap.style.display = pid === "custom" ? "inline-flex" : "none";
+      if (pid === "custom") {
+        document.getElementById("custom-endpoint-input").value = sessionStorage.getItem("llm_custom_endpoint") || "";
+      }
+
+      populateModelSelectForProvider(pid);
+
+      const badge = document.getElementById("key-status-badge");
+      if (keyEl.value.trim()) {
+        badge.className = "badge badge-neutral";
+        badge.textContent = `${cfg.label} key loaded (click Verify & Sync)`;
+      } else {
+        badge.className = "badge badge-neutral";
+        badge.textContent = `Enter ${cfg.label} key (browser memory only)`;
+      }
+    }
+
+    async function fetchAvailableModels(providerId, apiKey) {
+      const cfg = PROVIDER_CATALOG[providerId] || PROVIDER_CATALOG.gemini;
       try {
-        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}&pageSize=100`);
-        const data = await r.json();
-        if (!r.ok || !Array.isArray(data.models)) return [];
-        const candidates = data.models
-          .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
-          .map(m => String(m.name || "").replace(/^models\//, ""))
-          .filter(id => id && id.startsWith("gemini-") && !RETIRED_OR_NON_TEXT_PATTERNS.test(id));
+        if (cfg.protocol === "gemini") {
+          const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}&pageSize=100`);
+          const data = await r.json();
+          if (!r.ok || !Array.isArray(data.models)) return [];
+          const candidates = data.models
+            .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
+            .map(m => String(m.name || "").replace(/^models\//, ""))
+            .filter(id => id && id.startsWith("gemini-") && !RETIRED_OR_NON_TEXT_PATTERNS.test(id));
+          candidates.sort((a, b) => {
+            const rank = (id) => (id === "gemini-3.5-flash-lite" ? 1 : id === "gemini-3.8-flash" ? 2 : id === "gemini-3.6-flash" ? 3 : id.includes("flash-lite") ? 4 : id.includes("flash") ? 5 : 10);
+            return rank(a) - rank(b);
+          });
+          discoveredModelsByProvider[providerId] = candidates;
+          if (getSelectedProvider() === providerId) populateModelSelectForProvider(providerId);
+          return candidates;
+        }
 
-        candidates.sort((a, b) => {
-          const rank = (id) => {
-            if (id === "gemini-3.5-flash-lite") return 1;
-            if (id === "gemini-3.8-flash") return 2;
-            if (id === "gemini-3.6-flash") return 3;
-            if (id.includes("flash-lite")) return 4;
-            if (id.includes("4-hydrogen")) return 5;
-            if (id.includes("flash")) return 6;
-            return 10;
-          };
-          return rank(a) - rank(b);
-        });
+        if (cfg.protocol === "anthropic" && cfg.modelsUrl) {
+          const r = await fetch(cfg.modelsUrl, {
+            headers: {
+              "x-api-key": apiKey,
+              "anthropic-version": "2023-06-01",
+              "anthropic-dangerous-direct-browser-access": "true"
+            }
+          });
+          const data = await r.json();
+          if (!r.ok || !Array.isArray(data.data)) return [];
+          const ids = data.data.map(m => m.id).filter(Boolean);
+          discoveredModelsByProvider[providerId] = ids;
+          if (getSelectedProvider() === providerId) populateModelSelectForProvider(providerId);
+          return ids;
+        }
 
-        discoveredLiveModels = candidates;
-        const sel = document.getElementById("gemini-model-select");
-        const prevVal = sel.value;
-        const existing = new Set(Array.from(sel.options).map(o => o.value));
-        candidates.forEach(id => {
-          if (!existing.has(id)) {
-            const opt = document.createElement("option");
-            opt.value = id;
-            opt.textContent = `${id} (Discovered on Key)`;
-            sel.appendChild(opt);
-            existing.add(id);
+        if (cfg.protocol === "openai" && cfg.modelsUrl) {
+          const headers = { "Authorization": `Bearer ${apiKey}` };
+          const r = await fetch(cfg.modelsUrl, { headers });
+          const data = await r.json();
+          const list = Array.isArray(data.data) ? data.data : [];
+          if (!r.ok || !list.length) return [];
+          let ids = list.map(m => m.id).filter(id => id && !RETIRED_OR_NON_TEXT_PATTERNS.test(id));
+          if (providerId === "openai") {
+            ids = ids.filter(id => /^(gpt-|o1|o3|o4|chatgpt-)/i.test(id)).sort().reverse();
+          } else if (providerId === "openrouter") {
+            ids = ids.slice(0, 40);
           }
-        });
-        if ([...existing].includes(prevVal)) sel.value = prevVal;
-        return candidates;
-      } catch (_) { return []; }
+          discoveredModelsByProvider[providerId] = ids;
+          if (getSelectedProvider() === providerId) populateModelSelectForProvider(providerId);
+          return ids;
+        }
+      } catch (_) {}
+      return [];
     }
 
     async function verifyAndSyncModels() {
-      const key = getApiKey();
+      const pid = getSelectedProvider();
+      const cfg = PROVIDER_CATALOG[pid] || PROVIDER_CATALOG.gemini;
+      const key = getApiKey(pid);
       const badge = document.getElementById("key-status-badge");
       if (!key) {
         badge.className = "badge badge-warn";
-        badge.textContent = "Paste your Gemini API key first";
+        badge.textContent = `Paste your ${cfg.label} API key first`;
         return;
       }
       badge.className = "badge badge-neutral";
-      badge.textContent = "Syncing live models…";
+      badge.textContent = `Verifying ${cfg.label}…`;
+
       try {
-        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}&pageSize=100`);
-        const data = await r.json();
-        if (!r.ok) throw new Error(data.error?.message || `HTTP ${r.status}`);
-        const valid = await fetchAvailableModels(key);
+        if (pid === "custom") {
+          const ep = getCustomEndpoint();
+          const mdl = getSelectedModel();
+          if (!ep || !mdl) throw new Error("Enter both Endpoint URL and Model/Deployment ID");
+          const ping = await attemptSingleModel({
+            providerId: pid, apiKey: key, modelId: mdl, systemInstruction: "", userPrompt: "Reply with OK.", maxOutputTokens: 16
+          });
+          if (!ping.ok) throw new Error(ping.message);
+          badge.className = "badge badge-pass";
+          badge.textContent = `Custom Endpoint Verified ✓ (${mdl})`;
+          return;
+        }
+
+        const valid = await fetchAvailableModels(pid, key);
+        if (valid.length) {
+          badge.className = "badge badge-pass";
+          badge.textContent = `${cfg.label} Verified ✓ (${valid.length} models)`;
+          return;
+        }
+
+        // Fallback verification via a tiny 8-token ping if /models listing is restricted
+        const probeModel = cfg.fastModel || (cfg.models.find(m => m.id !== "auto")?.id || "");
+        const ping = await attemptSingleModel({
+          providerId: pid, apiKey: key, modelId: probeModel, systemInstruction: "", userPrompt: "Reply OK.", maxOutputTokens: 12
+        });
+        if (!ping.ok) throw new Error(ping.message);
         badge.className = "badge badge-pass";
-        badge.textContent = `Verified ✓ (Fastest: ${valid[0] || "gemini-3.5-flash-lite"})`;
+        badge.textContent = `${cfg.label} Verified ✓ (${ping.modelUsed})`;
       } catch (err) {
         badge.className = "badge badge-risk";
-        badge.textContent = `Key Error: ${trunc(err.message, 38)}`;
+        badge.textContent = `${cfg.label} Error: ${trunc(err.message, 38)}`;
       }
     }
 
-    function buildCandidateChain(requestedModel) {
+    function buildCandidateChain(providerId, requestedModel) {
+      const cfg = PROVIDER_CATALOG[providerId] || PROVIDER_CATALOG.gemini;
       const chain = [];
       const pushUnique = (m) => {
         const clean = String(m || "").replace(/^models\//, "").trim();
-        if (clean && clean !== "auto" && !chain.includes(clean)) chain.push(clean);
+        if (clean && clean !== "auto" && clean !== "__custom__" && !chain.includes(clean)) chain.push(clean);
       };
-      if (requestedModel && requestedModel !== "auto") pushUnique(requestedModel);
-      else if (lastWorkingModel) pushUnique(lastWorkingModel);
-      DEFAULT_FAILOVER_CHAIN.forEach(pushUnique);
-      discoveredLiveModels.forEach(pushUnique);
+      if (requestedModel && requestedModel !== "auto" && requestedModel !== "__custom__") {
+        pushUnique(requestedModel);
+      } else if (lastWorkingModelByProvider[providerId]) {
+        pushUnique(lastWorkingModelByProvider[providerId]);
+      }
+      cfg.models.forEach(m => pushUnique(m.id));
+      (discoveredModelsByProvider[providerId] || []).slice(0, 6).forEach(pushUnique);
       return chain;
     }
 
-    async function attemptSingleModel({ apiKey, modelId, systemInstruction, userPrompt, maxOutputTokens, parentSignal }) {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const makeBody = (includeGenConfig) => {
-        const b = { contents: [{ role: "user", parts: [{ text: userPrompt }] }] };
-        if (systemInstruction) b.systemInstruction = { parts: [{ text: systemInstruction }] };
-        if (includeGenConfig && maxOutputTokens) b.generationConfig = { maxOutputTokens };
-        return b;
-      };
+    async function attemptSingleModel({ providerId, apiKey, modelId, systemInstruction, userPrompt, maxOutputTokens, parentSignal }) {
+      const cfg = PROVIDER_CATALOG[providerId] || PROVIDER_CATALOG.gemini;
 
-      let useGenConfig = true;
       for (let attempt = 0; attempt < 2; attempt++) {
         if (parentSignal?.aborted) { const ab = new Error("Stopped by user."); ab.userStopped = true; throw ab; }
         const attemptCtrl = new AbortController();
@@ -1822,10 +2081,56 @@ Return ONLY valid JSON: {"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEEDE
 
         try {
           const t0 = performance.now();
+          let url = "";
+          let headers = { "Content-Type": "application/json" };
+          let payload = {};
+
+          if (cfg.protocol === "gemini") {
+            url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+            payload = { contents: [{ role: "user", parts: [{ text: userPrompt }] }] };
+            if (systemInstruction) payload.systemInstruction = { parts: [{ text: systemInstruction }] };
+            if (attempt === 0 && maxOutputTokens) payload.generationConfig = { maxOutputTokens };
+          } else if (cfg.protocol === "anthropic") {
+            url = cfg.chatUrl;
+            headers["x-api-key"] = apiKey;
+            headers["anthropic-version"] = "2023-06-01";
+            headers["anthropic-dangerous-direct-browser-access"] = "true";
+            payload = {
+              model: modelId,
+              max_tokens: maxOutputTokens || 2400,
+              messages: [{ role: "user", content: userPrompt }]
+            };
+            if (systemInstruction) payload.system = systemInstruction;
+          } else {
+            // OpenAI-compatible (OpenAI, OpenRouter, Groq, Mistral, DeepSeek, Azure OpenAI, Custom)
+            url = providerId === "custom" ? getCustomEndpoint() : cfg.chatUrl;
+            if (!url) throw new Error("Missing custom Endpoint URL");
+            if (/\.openai\.azure\.com/i.test(url)) {
+              headers["api-key"] = apiKey;
+            } else {
+              headers["Authorization"] = `Bearer ${apiKey}`;
+            }
+            if (providerId === "openrouter") {
+              headers["HTTP-Referer"] = window.location.href;
+              headers["X-Title"] = "Actuarial Skill-RAG Studio";
+            }
+            const msgs = [];
+            if (systemInstruction) msgs.push({ role: "system", content: systemInstruction });
+            msgs.push({ role: "user", content: userPrompt });
+            payload = { model: modelId, messages: msgs };
+            const isReasoningO = /^(o1|o3|o4|gpt-5)/i.test(modelId);
+            if (attempt === 0 && maxOutputTokens) {
+              if (isReasoningO) payload.max_completion_tokens = maxOutputTokens;
+              else payload.max_tokens = maxOutputTokens;
+            } else if (attempt === 1 && maxOutputTokens && !isReasoningO) {
+              payload.max_completion_tokens = maxOutputTokens;
+            }
+          }
+
           const resp = await fetch(url, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(makeBody(useGenConfig)),
+            headers,
+            body: JSON.stringify(payload),
             signal: attemptCtrl.signal
           });
           clearTimeout(timeoutId);
@@ -1835,57 +2140,88 @@ Return ONLY valid JSON: {"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEEDE
           const latencyMs = Math.round(performance.now() - t0);
 
           if (resp.ok) {
-            const parts = json.candidates?.[0]?.content?.parts || [];
-            const text = parts.filter(p => !p.thought).map(p => p.text || "").join("\n").trim()
-              || parts.map(p => p.text || "").join("\n").trim()
-              || "(Empty model response)";
-            const usage = json.usageMetadata || {};
+            let text = "";
+            let inTok = 0;
+            let outTok = 0;
+
+            if (cfg.protocol === "gemini") {
+              const parts = json.candidates?.[0]?.content?.parts || [];
+              text = parts.filter(p => !p.thought).map(p => p.text || "").join("\n").trim()
+                || parts.map(p => p.text || "").join("\n").trim();
+              inTok = json.usageMetadata?.promptTokenCount || 0;
+              outTok = json.usageMetadata?.candidatesTokenCount || 0;
+            } else if (cfg.protocol === "anthropic") {
+              const blocks = Array.isArray(json.content) ? json.content : [];
+              text = blocks.filter(b => b.type === "text").map(b => b.text || "").join("\n").trim();
+              inTok = json.usage?.input_tokens || 0;
+              outTok = json.usage?.output_tokens || 0;
+            } else {
+              const content = json.choices?.[0]?.message?.content;
+              if (Array.isArray(content)) {
+                text = content.map(c => (typeof c === "string" ? c : c.text || "")).join("\n").trim();
+              } else {
+                text = String(content || "").trim();
+              }
+              inTok = json.usage?.prompt_tokens || 0;
+              outTok = json.usage?.completion_tokens || 0;
+            }
+
+            text = text || "(Empty model response)";
             return {
               ok: true,
+              providerId,
               modelUsed: modelId,
               text,
               latencyMs,
-              inTok: usage.promptTokenCount || estimateTokens((systemInstruction || "") + userPrompt),
-              outTok: usage.candidatesTokenCount || estimateTokens(text),
+              inTok: inTok || estimateTokens((systemInstruction || "") + userPrompt),
+              outTok: outTok || estimateTokens(text),
               timestamp: new Date().toLocaleTimeString()
             };
           }
 
           const status = resp.status;
-          const msg = json.error?.message || `HTTP ${status}`;
-          if (status === 401 || (status === 400 && /api key not valid|API_KEY_INVALID/i.test(msg))) {
+          const msg = json.error?.message || json.message || `HTTP ${status}`;
+          if (status === 401 || status === 403 || /api key not valid|API_KEY_INVALID|invalid_api_key|authentication_error/i.test(msg)) {
             const authErr = new Error(msg); authErr.fatalAuth = true; throw authErr;
           }
-          if (status === 400 && useGenConfig) { useGenConfig = false; continue; }
-          if (status === 429 && attempt < 1) { await sleep(1300); continue; }
+          if (status === 400 && attempt === 0) { continue; }
+          if (status === 429 && attempt === 0) { await sleep(1300); continue; }
           const suggestedMatch = msg.match(/models\/([a-zA-Z0-9._-]+)/);
           return { ok: false, status, message: msg, suggestedModel: suggestedMatch ? suggestedMatch[1] : "" };
         } catch (err) {
           clearTimeout(timeoutId);
           if (parentSignal) parentSignal.removeEventListener("abort", onParentAbort);
           if (parentSignal?.aborted || err.userStopped || err.fatalAuth) throw err;
-          return { ok: false, status: 408, message: `${modelId} timed out (>22s)`, suggestedModel: "gemini-3.5-flash-lite" };
+          return { ok: false, status: 408, message: `${modelId} error/timeout: ${err.message || "network/CORS"}`, suggestedModel: cfg.fastModel || "" };
         }
       }
       return { ok: false, status: 500, message: "Retries exhausted on " + modelId, suggestedModel: "" };
     }
 
-    async function callGeminiWithFailover({ apiKey, requestedModel, systemInstruction, userPrompt, maxOutputTokens, parentSignal }) {
-      if (!discoveredLiveModels.length) await fetchAvailableModels(apiKey);
-      const queue = buildCandidateChain(requestedModel);
-      const tried = new Set();
-      let lastErrorMsg = "No compatible Gemini model succeeded.";
+    async function callLLMWithFailover({ providerId, apiKey, requestedModel, systemInstruction, userPrompt, maxOutputTokens, parentSignal }) {
+      const pid = providerId || getSelectedProvider();
+      const cfg = PROVIDER_CATALOG[pid] || PROVIDER_CATALOG.gemini;
+      if (pid === "gemini" && !(discoveredModelsByProvider.gemini || []).length) {
+        await fetchAvailableModels("gemini", apiKey);
+      }
+      const queue = buildCandidateChain(pid, requestedModel);
+      if (!queue.length) throw new Error(`No model selected for ${cfg.label}.`);
 
-      while (queue.length > 0 && tried.size < 6) {
+      const tried = new Set();
+      let lastErrorMsg = `No compatible ${cfg.label} model succeeded.`;
+
+      while (queue.length > 0 && tried.size < 5) {
         if (parentSignal?.aborted) { const ab = new Error("Stopped by user."); ab.userStopped = true; throw ab; }
         const candidate = queue.shift();
         if (!candidate || tried.has(candidate)) continue;
         tried.add(candidate);
 
-        const res = await attemptSingleModel({ apiKey, modelId: candidate, systemInstruction, userPrompt, maxOutputTokens, parentSignal });
+        const res = await attemptSingleModel({
+          providerId: pid, apiKey, modelId: candidate, systemInstruction, userPrompt, maxOutputTokens, parentSignal
+        });
         if (res.ok) {
-          lastWorkingModel = res.modelUsed;
-          const failoverNote = (requestedModel !== "auto" && res.modelUsed !== requestedModel)
+          lastWorkingModelByProvider[pid] = res.modelUsed;
+          const failoverNote = (requestedModel && requestedModel !== "auto" && res.modelUsed !== requestedModel)
             ? `Auto-switched → ${res.modelUsed}`
             : "";
           return { ...res, failoverNote };
@@ -1897,7 +2233,7 @@ Return ONLY valid JSON: {"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEEDE
     }
 
     /* =========================================================================
-       LIVE SIDE-BY-SIDE COMPARISON RUNNER
+       LIVE SIDE-BY-SIDE COMPARISON RUNNER (WORKS WITH ANY SELECTED PROVIDER)
        ========================================================================= */
     function fillPreset(idx) {
       appState.activePresetIdx = idx;
@@ -1906,12 +2242,19 @@ Return ONLY valid JSON: {"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEEDE
     }
 
     async function runLiveComparison() {
-      const apiKey = getApiKey();
+      const providerId = getSelectedProvider();
+      const cfg = PROVIDER_CATALOG[providerId] || PROVIDER_CATALOG.gemini;
+      const apiKey = getApiKey(providerId);
       const badge = document.getElementById("key-status-badge");
       if (!apiKey) {
         badge.className = "badge badge-risk";
-        badge.textContent = "Required: Enter Gemini API Key above to run live";
-        document.getElementById("gemini-key-input").focus();
+        badge.textContent = `Required: Enter ${cfg.label} API Key above`;
+        document.getElementById("api-key-input").focus();
+        return;
+      }
+      if (providerId === "custom" && (!getCustomEndpoint() || !getSelectedModel())) {
+        badge.className = "badge badge-risk";
+        badge.textContent = "Enter Custom Endpoint URL & Model ID";
         return;
       }
 
@@ -1925,10 +2268,10 @@ Return ONLY valid JSON: {"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEEDE
       activeAbortController = new AbortController();
       const signal = activeAbortController.signal;
 
-      const requestedModel = document.getElementById("gemini-model-select").value;
+      const requestedModel = getSelectedModel();
       const flowMode = document.getElementById("flow-mode-select").value;
       const targetModel = requestedModel === "auto"
-        ? (lastWorkingModel || discoveredLiveModels[0] || "gemini-3.5-flash-lite")
+        ? (lastWorkingModelByProvider[providerId] || cfg.fastModel || (cfg.models[1] && cfg.models[1].id) || "")
         : requestedModel;
 
       // Step 1: Instant local vector shortlist + initial rule verdict
@@ -1965,8 +2308,9 @@ Return ONLY valid JSON: {"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEEDE
 
       const maxTok = 2800;
 
-      // Fire Raw Gemini immediately (100% unassisted raw query!)
-      const pLeft = callGeminiWithFailover({
+      // Fire Raw Baseline immediately (100% unassisted raw query!)
+      const pLeft = callLLMWithFailover({
+        providerId,
         apiKey,
         requestedModel: targetModel,
         systemInstruction: "",
@@ -1985,7 +2329,7 @@ Return ONLY valid JSON: {"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEEDE
 
       // Step 2 on Right: Pre-Flight Skill-Need Router -> Governed Generation
       const pRight = (async () => {
-        routing = await runPreFlightRouterLLM(apiKey, query, routing, signal);
+        routing = await runPreFlightRouterLLM(providerId, apiKey, query, routing, signal);
         appState.routing = routing;
         const built = buildSkillRagPrompts(query, routing, flowMode);
         appState.right.awaitingStage2 = built.awaitingStage2;
@@ -1995,9 +2339,10 @@ Return ONLY valid JSON: {"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEEDE
         renderWorkbench();
         renderReactiveSvg();
 
-        const res = await callGeminiWithFailover({
+        const res = await callLLMWithFailover({
+          providerId,
           apiKey,
-          requestedModel: lastWorkingModel || targetModel,
+          requestedModel: lastWorkingModelByProvider[providerId] || targetModel,
           systemInstruction: built.sysPrompt,
           userPrompt: built.usrPrompt,
           maxOutputTokens: maxTok,
@@ -2005,7 +2350,7 @@ Return ONLY valid JSON: {"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEEDE
         });
         appState.right = { ...appState.right, status: "done", model: res.modelUsed, ...res };
         badge.className = "badge badge-pass";
-        badge.textContent = res.failoverNote ? `✓ ${res.failoverNote}` : `Live Connected: ${res.modelUsed} ✓`;
+        badge.textContent = res.failoverNote ? `✓ ${res.failoverNote}` : `${cfg.label}: ${res.modelUsed} ✓`;
         renderWorkbench();
       })().catch(err => {
         appState.right = { ...appState.right, status: err.userStopped ? "stopped" : "error", error: err.userStopped ? "Stopped by user." : err.message };
@@ -2023,6 +2368,7 @@ Return ONLY valid JSON: {"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEEDE
         appState.phase = (appState.left.status === "error" && appState.right.status === "error") ? "error" : "complete";
         appState.logs.unshift({
           timestamp: new Date().toISOString(),
+          provider: providerId,
           query,
           router_decision: appState.routing.router_decision,
           matched_skill: appState.routing.routed_skill_id,
@@ -2038,7 +2384,8 @@ Return ONLY valid JSON: {"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEEDE
     }
 
     async function runStage2FollowUp(useDefaultsOnly = false) {
-      const apiKey = getApiKey();
+      const providerId = getSelectedProvider();
+      const apiKey = getApiKey(providerId);
       if (!apiKey || !appState.routing) return;
       const replyInput = document.getElementById("stage1-reply-input");
       const sk = appState.routing.skill;
@@ -2046,7 +2393,7 @@ Return ONLY valid JSON: {"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEEDE
         ? `Use recommended actuarial defaults (${(sk.ui_options && sk.ui_options[0]) || "standard"}).`
         : ((replyInput ? replyInput.value : appState.right.userStage1Reply).trim() || `Use recommended actuarial defaults.`);
 
-      const requestedModel = document.getElementById("gemini-model-select").value;
+      const requestedModel = getSelectedModel();
       if (activeAbortController) activeAbortController.abort("STAGE2_RUN");
       activeAbortController = new AbortController();
 
@@ -2069,9 +2416,10 @@ Return ONLY valid JSON: {"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEEDE
       renderAll();
 
       try {
-        const res = await callGeminiWithFailover({
+        const res = await callLLMWithFailover({
+          providerId,
           apiKey,
-          requestedModel: lastWorkingModel || requestedModel,
+          requestedModel: lastWorkingModelByProvider[providerId] || requestedModel,
           systemInstruction: sysPrompt,
           userPrompt: usrPrompt,
           maxOutputTokens: 3000,
@@ -2118,7 +2466,8 @@ Return ONLY valid JSON: {"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEEDE
       }
     }
 
-    async function judgeBlindPair(apiKey, level, query, rawAnswer, ragAnswer, signal) {
+    async function judgeBlindPair(providerId, apiKey, targetModel, level, query, rawAnswer, ragAnswer, signal) {
+      const cfg = PROVIDER_CATALOG[providerId] || PROVIDER_CATALOG.gemini;
       // Randomize A vs B order to prevent position bias
       const rawIsA = Math.random() < 0.5;
       const ansA = rawIsA ? rawAnswer : ragAnswer;
@@ -2143,9 +2492,10 @@ Return ONLY valid JSON:
 {"score_a":4.2,"score_b":4.7,"better":"A|B|TIE","reason":"1 concise actuarial sentence explaining why"}`;
 
       try {
-        const res = await callGeminiWithFailover({
+        const res = await callLLMWithFailover({
+          providerId,
           apiKey,
-          requestedModel: "gemini-3.5-flash-lite",
+          requestedModel: cfg.fastModel || targetModel,
           systemInstruction: "",
           userPrompt: judgePrompt,
           maxOutputTokens: 160,
@@ -2171,13 +2521,18 @@ Return ONLY valid JSON:
     }
 
     async function runFull15Benchmark() {
-      const apiKey = getApiKey();
+      const providerId = getSelectedProvider();
+      const cfg = PROVIDER_CATALOG[providerId] || PROVIDER_CATALOG.gemini;
+      const apiKey = getApiKey(providerId);
       if (!apiKey) {
         document.getElementById("key-status-badge").className = "badge badge-risk";
-        document.getElementById("key-status-badge").textContent = "Paste Gemini API Key above first";
-        document.getElementById("gemini-key-input").focus();
+        document.getElementById("key-status-badge").textContent = `Paste ${cfg.label} API Key above first`;
+        document.getElementById("api-key-input").focus();
         return;
       }
+      const requestedModel = getSelectedModel();
+      const targetModel = requestedModel === "auto" ? (cfg.fastModel || "") : requestedModel;
+
       if (benchAbortController) benchAbortController.abort("RESTART");
       benchAbortController = new AbortController();
       const signal = benchAbortController.signal;
@@ -2191,25 +2546,25 @@ Return ONLY valid JSON:
         const row = benchRows[i];
         row.status = "running";
         pill.className = "badge badge-warn";
-        pill.textContent = `Running ${i + 1} / ${benchRows.length} (${row.level})…`;
+        pill.textContent = `Running ${i + 1} / ${benchRows.length} (${row.level} • ${cfg.label})…`;
         renderBenchmarkTable();
 
         try {
           let r = routeQueryLocally(row.query, "auto");
-          r = await runPreFlightRouterLLM(apiKey, row.query, r, signal);
+          r = await runPreFlightRouterLLM(providerId, apiKey, row.query, r, signal);
           const built = buildSkillRagPrompts(row.query, r, "direct_compare");
           row.routerDecision = r.router_decision;
           row.matchedSkill = r.routed_skill_id;
 
           const [rawRes, ragRes] = await Promise.all([
-            callGeminiWithFailover({ apiKey, requestedModel: "gemini-3.5-flash-lite", systemInstruction: "", userPrompt: row.query, maxOutputTokens: 2000, parentSignal: signal }),
-            callGeminiWithFailover({ apiKey, requestedModel: "gemini-3.5-flash-lite", systemInstruction: built.sysPrompt, userPrompt: built.usrPrompt, maxOutputTokens: 2000, parentSignal: signal })
+            callLLMWithFailover({ providerId, apiKey, requestedModel: targetModel, systemInstruction: "", userPrompt: row.query, maxOutputTokens: 2000, parentSignal: signal }),
+            callLLMWithFailover({ providerId, apiKey, requestedModel: targetModel, systemInstruction: built.sysPrompt, userPrompt: built.usrPrompt, maxOutputTokens: 2000, parentSignal: signal })
           ]);
 
           row.withoutRag = rawRes.text;
           row.withRag = ragRes.text;
 
-          const verdict = await judgeBlindPair(apiKey, row.level, row.query, rawRes.text, ragRes.text, signal);
+          const verdict = await judgeBlindPair(providerId, apiKey, targetModel, row.level, row.query, rawRes.text, ragRes.text, signal);
           row.rawScore = verdict.rawScore;
           row.ragScore = verdict.ragScore;
           row.winner = verdict.winner;
@@ -2745,7 +3100,7 @@ Return ONLY valid JSON:
         <div class="method-header">
           <div style="min-width:0;">
             <div class="panel-kicker">Method 1 — Without Skill-RAG (Raw Prompt)</div>
-            <h3 class="panel-heading" style="margin-bottom:0;">Unassisted Raw Gemini Output</h3>
+            <h3 class="panel-heading" style="margin-bottom:0;">Unassisted Raw LLM Output</h3>
           </div>
           <span class="badge badge-raw">RAW PROMPT ONLY</span>
         </div>
@@ -2882,12 +3237,12 @@ Return ONLY valid JSON:
             <text x="672" y="263" font-size="10" fill="#334155">Takeaway → Formula → Numerical Check</text>
           </g>
 
-          <!-- Node 5: Live Gemini Output -->
+          <!-- Node 5: Live LLM Output -->
           <g class="svg-node" onclick="selectSvgNode('output')" ${ring("output")}>
             <rect class="node-box" x="962" y="102" width="184" height="96" rx="10" fill="${llmDone ? C_PASS_BG : (phase === "running" ? C_WARN_BG : C_MUTED_BG)}" stroke="${llmDone ? C_PASS : (phase === "running" ? C_WARN : C_MUTED_STROKE)}" stroke-width="2.2"/>
-            <text x="974" y="122" font-size="10" font-weight="700" fill="${llmDone ? C_PASS : C_MUTED_TEXT}">4. LIVE GEMINI API</text>
-            <text x="974" y="142" font-size="11" font-weight="700" fill="${C_INK}">${phase === "running" ? "Generating…" : (llmDone ? appState.right.model : "Idle (Blank)")}</text>
-            <text x="974" y="160" font-size="10" font-family="monospace" fill="#334155">${llmDone ? `In:${appState.right.inTok} Out:${appState.right.outTok}` : "Zero Python Bloat"}</text>
+            <text x="974" y="122" font-size="10" font-weight="700" fill="${llmDone ? C_PASS : C_MUTED_TEXT}">4. LIVE LLM API</text>
+            <text x="974" y="142" font-size="11" font-weight="700" fill="${C_INK}">${phase === "running" ? "Generating…" : (llmDone ? esc(trunc(appState.right.model, 22)) : "Idle (Blank)")}</text>
+            <text x="974" y="160" font-size="10" font-family="monospace" fill="#334155">${llmDone ? `In:${appState.right.inTok} Out:${appState.right.outTok}` : "8 API Providers"}</text>
             <text x="974" y="179" font-size="10" font-weight="700" fill="${llmDone ? C_PASS : C_MUTED_TEXT}">${llmDone ? `✓ ${appState.right.latencyMs} ms` : "Static 620px UI"}</text>
           </g>
         </svg>
@@ -2900,7 +3255,7 @@ Return ONLY valid JSON:
         enforce: `<strong>Lane A (ENFORCE_SKILL):</strong> Activated only when the actuary explicitly wants that skill's storyboard, Excel sheet, slip extraction, loss-run tie-out, or rater sensitivity map.`,
         reference: `<strong>Lane B (REFERENCE_ONLY):</strong> Uses the matched skill purely for P&amp;C domain concepts (e.g., rater base rates, relativities, collars) while forbidding unrequested HTML/PPT/Excel build templates.`,
         noskill: `<strong>Lane C (NO_SKILL_NEEDED):</strong> Answers conceptual/methodology questions directly in plain actuarial language with formulas and numerical intuition.`,
-        output: llmDone ? `<strong>Node 4 (Live Gemini Output):</strong> Completed on <code>${esc(appState.right.model)}</code> in <code>${appState.right.latencyMs} ms</code>.` : `<strong>Node 4 (Live Gemini):</strong> Static 50/50 cards with internal scrolling and KaTeX equation rendering.`
+        output: llmDone ? `<strong>Node 4 (Live LLM Output):</strong> Completed on <code>${esc(appState.right.model)}</code> in <code>${appState.right.latencyMs} ms</code>.` : `<strong>Node 4 (Multi-Provider LLM):</strong> Supports Gemini, OpenAI, Anthropic Claude, OpenRouter, Groq, Mistral, DeepSeek, and Azure/Custom endpoints.`
       };
       document.getElementById("svg-node-inspector").innerHTML = `
         <div>${DETAILS[appState.selectedSvgNode] || DETAILS.gate}</div>
@@ -2917,21 +3272,29 @@ Return ONLY valid JSON:
     }
 
     window.addEventListener("DOMContentLoaded", () => {
-      const savedKey = sessionStorage.getItem("gemini_api_key_session");
+      const savedProv = sessionStorage.getItem("llm_selected_provider");
+      if (savedProv && PROVIDER_CATALOG[savedProv]) {
+        document.getElementById("provider-select").value = savedProv;
+      }
+      onProviderChange();
+
+      const pid = getSelectedProvider();
+      const savedKey = getApiKey(pid);
       if (savedKey) {
-        document.getElementById("gemini-key-input").value = savedKey;
         document.getElementById("key-status-badge").textContent = "Key loaded — syncing models…";
-        fetchAvailableModels(savedKey).then(list => {
+        fetchAvailableModels(pid, savedKey).then(list => {
           if (list.length) {
             document.getElementById("key-status-badge").className = "badge badge-pass";
-            document.getElementById("key-status-badge").textContent = `Ready ✓ (${list[0]})`;
+            document.getElementById("key-status-badge").textContent = `${PROVIDER_CATALOG[pid].label} Ready ✓ (${list.length} models)`;
           }
         });
       }
-      document.getElementById("gemini-key-input").addEventListener("change", () => {
+      document.getElementById("api-key-input").addEventListener("change", () => {
         const k = getApiKey();
         if (k) verifyAndSyncModels();
       });
+      document.getElementById("custom-endpoint-input").addEventListener("change", () => getCustomEndpoint());
+      document.getElementById("custom-model-input").addEventListener("change", () => getSelectedModel());
       document.getElementById("live-query-input").addEventListener("keydown", ev => {
         if (ev.key === "Enter") { ev.preventDefault(); runLiveComparison(); }
       });

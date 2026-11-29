@@ -124,47 +124,123 @@ BENCHMARK_15_QUERIES: List[Dict[str, object]] = [
     },
 ]
 
-FAILOVER_MODELS = [
-    "gemini-3.5-flash-lite",
-    "gemini-3.8-flash",
-    "gemini-3.6-flash",
-    "gemini-4-hydrogen",
-    "gemini-3.1-flash-lite",
-    "gemini-2.5-flash-lite",
-]
+PROVIDER_CLI_CONFIG: Dict[str, Dict[str, object]] = {
+    "gemini": {
+        "protocol": "gemini",
+        "env_keys": ["GEMINI_API_KEY", "GOOGLE_API_KEY"],
+        "models": ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-2.5-flash-lite"],
+    },
+    "openai": {
+        "protocol": "openai",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "env_keys": ["OPENAI_API_KEY"],
+        "models": ["gpt-4o-mini", "gpt-4.1-mini", "gpt-4.1", "gpt-4o"],
+    },
+    "anthropic": {
+        "protocol": "anthropic",
+        "url": "https://api.anthropic.com/v1/messages",
+        "env_keys": ["ANTHROPIC_API_KEY"],
+        "models": ["claude-haiku-4-5-20251001", "claude-sonnet-4-5-20250929", "claude-3-5-sonnet-latest"],
+    },
+    "openrouter": {
+        "protocol": "openai",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "env_keys": ["OPENROUTER_API_KEY"],
+        "models": ["openai/gpt-4o-mini", "google/gemini-2.5-flash", "anthropic/claude-3.5-sonnet"],
+    },
+    "groq": {
+        "protocol": "openai",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "env_keys": ["GROQ_API_KEY"],
+        "models": ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"],
+    },
+    "mistral": {
+        "protocol": "openai",
+        "url": "https://api.mistral.ai/v1/chat/completions",
+        "env_keys": ["MISTRAL_API_KEY"],
+        "models": ["mistral-small-latest", "mistral-large-latest"],
+    },
+    "deepseek": {
+        "protocol": "openai",
+        "url": "https://api.deepseek.com/chat/completions",
+        "env_keys": ["DEEPSEEK_API_KEY"],
+        "models": ["deepseek-chat", "deepseek-reasoner"],
+    },
+    "custom": {
+        "protocol": "openai",
+        "url": "",
+        "env_keys": ["LLM_API_KEY", "AZURE_OPENAI_API_KEY", "OPENAI_API_KEY"],
+        "models": [],
+    },
+}
 
 
-def call_gemini_with_failover(
+def call_llm_with_failover(
     api_key: str,
     user_prompt: str,
     system_instruction: str = "",
     max_output_tokens: int = 2200,
-    preferred_model: str = "gemini-3.5-flash-lite",
+    provider: str = "gemini",
+    preferred_model: str = "",
+    custom_endpoint: str = "",
     timeout_sec: float = 24.0,
 ) -> Tuple[str, str, int, int, int]:
-    """Returns (text, model_used, latency_ms, in_tok, out_tok)."""
-    chain = [preferred_model] + [m for m in FAILOVER_MODELS if m != preferred_model]
-    last_err = "No model succeeded"
+    """Unified multi-provider client returning (text, model_used, latency_ms, in_tok, out_tok)."""
+    cfg = PROVIDER_CLI_CONFIG.get(provider, PROVIDER_CLI_CONFIG["gemini"])
+    protocol = str(cfg["protocol"])
+    default_models: List[str] = list(cfg["models"])  # type: ignore[arg-type]
+    chain = ([preferred_model] if preferred_model else []) + [m for m in default_models if m != preferred_model]
+    if not chain:
+        raise RuntimeError(f"Provide --model when using provider '{provider}'.")
 
+    last_err = f"No {provider} model succeeded"
     for model_id in chain:
-        url = (
-            f"https://generativelanguage.googleapis.com/v1beta/models/"
-            f"{urllib.parse.quote(model_id)}:generateContent?key={urllib.parse.quote(api_key)}"
-        )
-        use_cfg = True
         for attempt in range(2):
-            body: Dict[str, object] = {
-                "contents": [{"role": "user", "parts": [{"text": user_prompt}]}]
-            }
-            if system_instruction:
-                body["systemInstruction"] = {"parts": [{"text": system_instruction}]}
-            if use_cfg and max_output_tokens:
-                body["generationConfig"] = {"maxOutputTokens": max_output_tokens}
+            headers = {"Content-Type": "application/json"}
+            if protocol == "gemini":
+                url = (
+                    f"https://generativelanguage.googleapis.com/v1beta/models/"
+                    f"{urllib.parse.quote(model_id)}:generateContent?key={urllib.parse.quote(api_key)}"
+                )
+                body: Dict[str, object] = {"contents": [{"role": "user", "parts": [{"text": user_prompt}]}]}
+                if system_instruction:
+                    body["systemInstruction"] = {"parts": [{"text": system_instruction}]}
+                if attempt == 0 and max_output_tokens:
+                    body["generationConfig"] = {"maxOutputTokens": max_output_tokens}
+            elif protocol == "anthropic":
+                url = str(cfg["url"])
+                headers["x-api-key"] = api_key
+                headers["anthropic-version"] = "2023-06-01"
+                body = {
+                    "model": model_id,
+                    "max_tokens": max_output_tokens or 2200,
+                    "messages": [{"role": "user", "content": user_prompt}],
+                }
+                if system_instruction:
+                    body["system"] = system_instruction
+            else:
+                url = custom_endpoint or str(cfg.get("url", ""))
+                if not url:
+                    raise RuntimeError("Provide --endpoint for custom/Azure provider.")
+                if ".openai.azure.com" in url.lower():
+                    headers["api-key"] = api_key
+                else:
+                    headers["Authorization"] = f"Bearer {api_key}"
+                msgs = []
+                if system_instruction:
+                    msgs.append({"role": "system", "content": system_instruction})
+                msgs.append({"role": "user", "content": user_prompt})
+                body = {"model": model_id, "messages": msgs}
+                is_o = bool(re.match(r"^(o1|o3|o4|gpt-5)", model_id, re.I))
+                if attempt == 0 and max_output_tokens:
+                    body["max_completion_tokens" if is_o else "max_tokens"] = max_output_tokens
+                elif attempt == 1 and max_output_tokens and not is_o:
+                    body["max_completion_tokens"] = max_output_tokens
 
             req = urllib.request.Request(
                 url,
                 data=json.dumps(body).encode("utf-8"),
-                headers={"Content-Type": "application/json"},
+                headers=headers,
                 method="POST",
             )
             t0 = time.perf_counter()
@@ -173,29 +249,29 @@ def call_gemini_with_failover(
                     raw = resp.read().decode("utf-8")
                     elapsed_ms = int(round((time.perf_counter() - t0) * 1000))
                     data = json.loads(raw)
-                    parts = (
-                        data.get("candidates", [{}])[0]
-                        .get("content", {})
-                        .get("parts", [])
-                    )
-                    txt = "\n".join(
-                        p.get("text", "") for p in parts if not p.get("thought")
-                    ).strip() or "\n".join(p.get("text", "") for p in parts).strip()
-                    usage = data.get("usageMetadata", {})
-                    return (
-                        txt or "(Empty response)",
-                        model_id,
-                        elapsed_ms,
-                        int(usage.get("promptTokenCount", 0)),
-                        int(usage.get("candidatesTokenCount", 0)),
-                    )
+                    if protocol == "gemini":
+                        parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+                        txt = "\n".join(p.get("text", "") for p in parts if not p.get("thought")).strip() or "\n".join(
+                            p.get("text", "") for p in parts
+                        ).strip()
+                        usage = data.get("usageMetadata", {})
+                        in_t, out_t = int(usage.get("promptTokenCount", 0)), int(usage.get("candidatesTokenCount", 0))
+                    elif protocol == "anthropic":
+                        blocks = data.get("content", [])
+                        txt = "\n".join(b.get("text", "") for b in blocks if b.get("type") == "text").strip()
+                        usage = data.get("usage", {})
+                        in_t, out_t = int(usage.get("input_tokens", 0)), int(usage.get("output_tokens", 0))
+                    else:
+                        txt = str(data.get("choices", [{}])[0].get("message", {}).get("content", "")).strip()
+                        usage = data.get("usage", {})
+                        in_t, out_t = int(usage.get("prompt_tokens", 0)), int(usage.get("completion_tokens", 0))
+                    return (txt or "(Empty response)", model_id, elapsed_ms, in_t, out_t)
             except urllib.error.HTTPError as he:
                 err_body = he.read().decode("utf-8", errors="ignore")
                 last_err = f"HTTP {he.code} on {model_id}: {err_body[:160]}"
                 if he.code in (401, 403) or "API_KEY_INVALID" in err_body:
-                    raise RuntimeError("Invalid or unauthorized GEMINI_API_KEY.") from he
-                if he.code == 400 and use_cfg:
-                    use_cfg = False
+                    raise RuntimeError(f"Invalid or unauthorized {provider} API key.") from he
+                if he.code == 400 and attempt == 0:
                     continue
                 if he.code == 429 and attempt == 0:
                     time.sleep(1.5)
@@ -213,6 +289,9 @@ def run_preflight_router_llm(
     engine: SkillRAGEngine,
     query: str,
     local_eval: Dict[str, object],
+    provider: str = "gemini",
+    preferred_model: str = "",
+    custom_endpoint: str = "",
 ) -> Tuple[str, str, str]:
     routing = local_eval["routing"]  # type: ignore[assignment]
     scores = routing["scores"]  # type: ignore[index]
@@ -235,8 +314,8 @@ def run_preflight_router_llm(
         'Return ONLY JSON: {"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEEDED","skill_id":"...","reason":"one concise sentence"}'
     )
     try:
-        txt, _, _, _, _ = call_gemini_with_failover(
-            api_key, prompt, max_output_tokens=110, timeout_sec=8.0
+        txt, _, _, _, _ = call_llm_with_failover(
+            api_key, prompt, max_output_tokens=110, provider=provider, preferred_model=preferred_model, custom_endpoint=custom_endpoint, timeout_sec=8.0
         )
         m = re.search(r"\{[\s\S]*\}", txt)
         if not m:
@@ -245,7 +324,6 @@ def run_preflight_router_llm(
         dec = str(parsed.get("decision", "")).upper()
         if dec not in {"ENFORCE_SKILL", "REFERENCE_ONLY", "NO_SKILL_NEEDED"}:
             raise ValueError("Invalid decision")
-        # Guardrail against hijacking explicit 'how to understand / sign-off' questions
         if dec == "ENFORCE_SKILL" and ADVISORY_OR_UNDERSTAND_REGEX.search(query) and not EXPLICIT_DELIVERABLE_REGEX.search(query):
             dec = str(routing["router_decision"])  # type: ignore[index]
         sid = str(parsed.get("skill_id", routing["routed_skill_id"]))  # type: ignore[index]
@@ -271,6 +349,9 @@ def blind_judge_pair(
     query: str,
     raw_ans: str,
     rag_ans: str,
+    provider: str = "gemini",
+    preferred_model: str = "",
+    custom_endpoint: str = "",
 ) -> Tuple[float, float, str, str]:
     rng = random.Random(100 + idx)
     raw_is_a = rng.random() < 0.5
@@ -289,8 +370,8 @@ def blind_judge_pair(
         f"--- RESPONSE B ---\n{ans_b[:3600]}\n\n"
         'Return ONLY valid JSON: {"score_a":4.1,"score_b":4.7,"better":"A|B|TIE","reason":"1-2 concise actuarial sentences"}'
     )
-    txt, _, _, _, _ = call_gemini_with_failover(
-        api_key, judge_prompt, max_output_tokens=180, timeout_sec=18.0
+    txt, _, _, _, _ = call_llm_with_failover(
+        api_key, judge_prompt, max_output_tokens=180, provider=provider, preferred_model=preferred_model, custom_endpoint=custom_endpoint, timeout_sec=18.0
     )
     m = re.search(r"\{[\s\S]*\}", txt)
     if not m:
@@ -316,19 +397,24 @@ def blind_judge_pair(
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--init-only", action="store_true", help="Build verified 15-query router matrix without calling Gemini")
+    parser.add_argument("--init-only", action="store_true", help="Build verified 15-query router matrix without calling an LLM API")
+    parser.add_argument("--provider", default="gemini", choices=sorted(PROVIDER_CLI_CONFIG.keys()), help="LLM provider")
+    parser.add_argument("--model", default="", help="Optional specific model ID or Azure deployment name")
+    parser.add_argument("--endpoint", default="", help="Custom or Azure OpenAI chat completions URL")
     args = parser.parse_args()
 
     build_index()
     engine = SkillRAGEngine()
-    api_key: Optional[str] = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
+    cfg = PROVIDER_CLI_CONFIG[args.provider]
+    env_keys: List[str] = list(cfg["env_keys"])  # type: ignore[arg-type]
+    api_key: Optional[str] = next((os.environ.get(k) for k in env_keys if os.environ.get(k)), None) or os.environ.get("LLM_API_KEY")
 
     if not args.init_only and not api_key:
-        print("ERROR: Set GEMINI_API_KEY environment variable to run live Gemini comparisons.", file=sys.stderr)
+        print(f"ERROR: Set {' or '.join(env_keys)} (or LLM_API_KEY) to run live {args.provider} comparisons.", file=sys.stderr)
         return 1
 
     out_items: List[Dict[str, object]] = []
-    model_recorded = "gemini-3.5-flash-lite"
+    model_recorded = args.model or (cfg["models"][0] if cfg["models"] else "custom")  # type: ignore[index]
 
     for item in BENCHMARK_15_QUERIES:
         qid = int(item["id"])  # type: ignore[arg-type]
@@ -355,7 +441,9 @@ def main() -> int:
             )
             continue
 
-        dec, sid, reason = run_preflight_router_llm(api_key, engine, q, local_eval)
+        dec, sid, reason = run_preflight_router_llm(
+            api_key, engine, q, local_eval, provider=args.provider, preferred_model=args.model, custom_endpoint=args.endpoint
+        )
         _, sys_prompt, usr_prompt = build_rag_prompts(
             common_prompt=engine.index["common_orchestrator_prompt"],
             skills_by_id=engine.skills_by_id,
@@ -365,15 +453,17 @@ def main() -> int:
             flow_mode="direct_compare",
         )
 
-        print(f"[{qid:02d}/15] ({lvl:<9}) Router={dec:<15} Skill={sid:<28} ...", flush=True)
-        raw_txt, raw_m, raw_ms, raw_in, raw_out = call_gemini_with_failover(
-            api_key, q, system_instruction="", max_output_tokens=2100
+        print(f"[{qid:02d}/15] ({lvl:<9}) [{args.provider}] Router={dec:<15} Skill={sid:<28} ...", flush=True)
+        raw_txt, raw_m, raw_ms, raw_in, raw_out = call_llm_with_failover(
+            api_key, q, system_instruction="", max_output_tokens=2100, provider=args.provider, preferred_model=args.model, custom_endpoint=args.endpoint
         )
-        rag_txt, rag_m, rag_ms, rag_in, rag_out = call_gemini_with_failover(
-            api_key, usr_prompt, system_instruction=sys_prompt, max_output_tokens=2100, preferred_model=raw_m
+        rag_txt, rag_m, rag_ms, rag_in, rag_out = call_llm_with_failover(
+            api_key, usr_prompt, system_instruction=sys_prompt, max_output_tokens=2100, provider=args.provider, preferred_model=raw_m, custom_endpoint=args.endpoint
         )
-        model_recorded = rag_m
-        raw_sc, rag_sc, winner, judge_note = blind_judge_pair(api_key, qid, lvl, q, raw_txt, rag_txt)
+        model_recorded = f"{args.provider}:{rag_m}"
+        raw_sc, rag_sc, winner, judge_note = blind_judge_pair(
+            api_key, qid, lvl, q, raw_txt, rag_txt, provider=args.provider, preferred_model=rag_m, custom_endpoint=args.endpoint
+        )
         print(f"        -> Winner: {winner:<15} (Raw {raw_sc:.1f} vs RAG {rag_sc:.1f}) | {judge_note[:75]}", flush=True)
 
         out_items.append(
@@ -384,6 +474,7 @@ def main() -> int:
                 "router_decision": dec,
                 "router_reason": reason,
                 "matched_skill": sid,
+                "provider": args.provider,
                 "model_used": rag_m,
                 "raw_latency_ms": raw_ms,
                 "rag_latency_ms": rag_ms,
@@ -399,7 +490,7 @@ def main() -> int:
         )
 
     payload = {
-        "execution_status": "TEMPLATE_AWAITING_API_KEY" if args.init_only else "LIVE_GEMINI_COMPLETED",
+        "execution_status": "TEMPLATE_AWAITING_API_KEY" if args.init_only else f"LIVE_{args.provider.upper()}_COMPLETED",
         "model_used": model_recorded,
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "items": out_items,
