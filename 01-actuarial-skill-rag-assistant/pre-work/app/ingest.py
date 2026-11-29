@@ -26,7 +26,7 @@ STAGE_DELIMITER = "<!-- STAGE_SPLIT -->"
 STOPWORDS = {
     "a", "an", "and", "are", "as", "at", "be", "by", "for", "from", "how", "in",
     "into", "is", "it", "my", "of", "on", "or", "our", "that", "the", "these",
-    "this", "to", "up", "with", "all", "make", "create", "build",
+    "this", "to", "up", "with", "all", "make", "create", "build", "plan",
 }
 
 SKILL_UI_OPTIONS: Dict[str, List[str]] = {

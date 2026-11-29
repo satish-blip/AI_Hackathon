@@ -67,13 +67,13 @@ UNGOVERNED_RISKS_BY_SKILL: Dict[str, List[str]] = {
 }
 
 
-def cosine_sim(vec_a: Dict[str, float], vec_b: Dict[str, float]) -> float:
-    dot = sum(v * vec_b.get(k, 0.0) for k, v in vec_a.items())
-    na = math.sqrt(sum(v * v for v in vec_a.values()))
-    nb = math.sqrt(sum(v * v for v in vec_b.values()))
+def asymmetric_sim(q_vec: Dict[str, float], doc_vec: Dict[str, float]) -> float:
+    dot = sum(v * doc_vec.get(k, 0.0) for k, v in q_vec.items())
+    na = math.sqrt(sum(v * v for v in q_vec.values()))
+    nb = math.sqrt(sum(v * v for v in doc_vec.values()))
     if na == 0.0 or nb == 0.0:
         return 0.0
-    return dot / (na * nb)
+    return dot / (na * (nb ** 0.55))
 
 
 class SkillRAGEngine:
@@ -107,11 +107,11 @@ class SkillRAGEngine:
         naive_scored = []
         for s in self.index["skills"]:
             sid = s["skill_id"]
-            pos_c = cosine_sim(q_vec_b0, s["pos_vec"])
-            neg_c = cosine_sim(q_vec_b0, s["neg_vec"])
-            conf = round(max(0.0, min(0.98, (pos_c - 0.30 * neg_c) * 2.75)), 3)
+            pos_c = asymmetric_sim(q_vec_b0, s["pos_vec"])
+            neg_c = asymmetric_sim(q_vec_b0, s["neg_vec"])
+            conf = round(max(0.0, min(0.98, (pos_c - 0.30 * neg_c) * 0.72)), 3)
 
-            naive_c = round(max(0.0, min(0.95, cosine_sim(q_vec_naive, s["naive_vec"]) * 2.1)), 3)
+            naive_c = round(max(0.0, min(0.95, asymmetric_sim(q_vec_naive, s["naive_vec"]) * 0.55)), 3)
             scored.append({"skill_id": sid, "title": s["title"], "confidence": conf, "naive_score": naive_c})
             naive_scored.append((naive_c, sid, s["title"]))
 
