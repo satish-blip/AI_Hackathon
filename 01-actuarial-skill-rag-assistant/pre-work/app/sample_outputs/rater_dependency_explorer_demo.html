@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<title>Motor Excel Rater — Dependency &amp; Ceteris Paribus Explorer (Demo)</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 24px; background: #f7f9fc; color: #102a43; }
+  .wrap { max-width: 980px; margin: 0 auto; background: #fff; border: 1px solid #d9e2ec; border-radius: 12px; padding: 24px; }
+  h1 { margin: 0 0 6px; font-size: 20px; }
+  .sub { color: #486581; font-size: 13px; margin-bottom: 18px; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; border-bottom: 1px solid #d9e2ec; padding-bottom: 10px; }
+  .tabs button { padding: 8px 14px; border-radius: 6px; border: 1px solid #bcccdc; background: #fff; cursor: pointer; font-size: 13px; font-weight: 600; color: #334e68; }
+  .tabs button.active { background: #102a43; color: #fff; border-color: #102a43; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { border-bottom: 1px solid #e4e7eb; padding: 9px 10px; text-align: left; }
+  th { background: #f0f4f8; color: #334e68; }
+  .badge { padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; background: #e6fffa; color: #047857; }
+  .warn { background: #fef3c7; color: #b45309; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Commercial Motor Rater.xlsx — Lineage &amp; Ceteris Paribus Explorer</h1>
+  <div class="sub">Generated via Skill 06 • Baseline Final Charged Premium (Summary!H28): <strong>$1,482.50</strong> (Parity Diff: $0.00)</div>
+  <div class="tabs">
+    <button id="t1" class="active" onclick="showTab(1)">1. Factors Inventory</button>
+    <button id="t2" onclick="showTab(2)">2. Factor Relations</button>
+    <button id="t3" onclick="showTab(3)">3. Full DAG &amp; Audit</button>
+    <button id="t4" onclick="showTab(4)">4. Ceteris Paribus Impact</button>
+  </div>
+  <div id="panel"></div>
+</div>
+<script>
+const VIEWS = {
+  1: `<table><thead><tr><th>Factor</th><th>Cell</th><th>Role</th><th>Baseline</th></tr></thead><tbody>
+      <tr><td>Base_Rate_Motor</td><td>Inputs!B4</td><td>Base Rate</td><td>$850.00</td></tr>
+      <tr><td>Driver_Age_Band</td><td>Inputs!B5</td><td>Multiplicative Lookup</td><td>1.18 (Age 23)</td></tr>
+      <tr><td>Territory_Zone</td><td>Inputs!B6</td><td>Multiplicative Lookup</td><td>1.32 (Urban Tier 1)</td></tr>
+      <tr><td>Deductible_Credit</td><td>Inputs!B7</td><td>Deductible Relativity</td><td>0.92 ($1,000 Ded)</td></tr>
+      <tr><td>Policy_Admin_Fee</td><td>Inputs!B8</td><td>Additive Fee</td><td>$65.00</td></tr>
+      <tr><td>Renewal_Rate_Cap</td><td>Rules!C4</td><td>Cap / Collar Floor</td><td>[-10%, +15%] + $750 Min</td></tr>
+    </tbody></table>`,
+  2: `<table><thead><tr><th>Step</th><th>Formula</th><th>Upstream Lookup</th></tr></thead><tbody>
+      <tr><td>Calc!D10 (Age Rel)</td><td>=XLOOKUP(Inputs!B5, Tables!A2:A12, Tables!B2:B12)</td><td>Tables!A2:B12</td></tr>
+      <tr><td>Calc!D11 (Terr Rel)</td><td>=VLOOKUP(Inputs!B6, TerrTable, 2, FALSE)</td><td>Tables!D2:E9</td></tr>
+      <tr><td>Calc!F18 (Tech Prem)</td><td>=Inputs!B4 * Calc!D10 * Calc!D11 * Calc!D12 * 1.075</td><td><span class="badge warn">Audit Flag: Hardcoded 1.075 Load</span></td></tr>
+      <tr><td>Summary!H28 (Final)</td><td>=MAX(Rules!C6, MIN(Expiring*(1+Cap), Calc!F18)) + Inputs!B8</td><td>Capped + Additive Fee</td></tr>
+    </tbody></table>`,
+  3: `<svg viewBox="0 0 820 210" style="width:100%;border:1px solid #d9e2ec;border-radius:8px;background:#fbfcfe">
+      <defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#486581"/></marker></defs>
+      <rect x="20" y="25" width="150" height="42" rx="6" fill="#edf4ff" stroke="#2b6cb0"/><text x="95" y="50" text-anchor="middle" font-size="12" fill="#102a43">Inputs!B4..B7 (Factors)</text>
+      <rect x="20" y="125" width="150" height="42" rx="6" fill="#edf4ff" stroke="#2b6cb0"/><text x="95" y="150" text-anchor="middle" font-size="12" fill="#102a43">Inputs!B8 ($65 Fee)</text>
+      <rect x="235" y="25" width="165" height="42" rx="6" fill="#f0f4f8" stroke="#486581"/><text x="317" y="50" text-anchor="middle" font-size="12" fill="#102a43">Tables! Lookups (D10:D12)</text>
+      <rect x="460" y="25" width="155" height="42" rx="6" fill="#fef3c7" stroke="#d97706"/><text x="537" y="45" text-anchor="middle" font-size="12" fill="#92400e">Calc!F18 Tech Prem</text><text x="537" y="60" text-anchor="middle" font-size="10" fill="#92400e">Flag: *1.075 magic const</text>
+      <rect x="660" y="75" width="145" height="50" rx="6" fill="#e6fffa" stroke="#047857"/><text x="732" y="97" text-anchor="middle" font-size="12" font-weight="bold" fill="#065f46">Summary!H28</text><text x="732" y="114" text-anchor="middle" font-size="11" fill="#065f46">Final: $1,482.50</text>
+      <line x1="170" y1="46" x2="235" y2="46" stroke="#486581" stroke-width="1.6" marker-end="url(#arr)"/>
+      <line x1="400" y1="46" x2="460" y2="46" stroke="#486581" stroke-width="1.6" marker-end="url(#arr)"/>
+      <line x1="615" y1="46" x2="660" y2="92" stroke="#486581" stroke-width="1.6" marker-end="url(#arr)"/>
+      <line x1="170" y1="146" x2="660" y2="108" stroke="#486581" stroke-width="1.6" marker-end="url(#arr)"/>
+    </svg>`,
+  4: `<table><thead><tr><th>Single Factor Changed (Others Fixed)</th><th>Perturbation</th><th>Final Premium Shift</th><th>Regime Classification</th></tr></thead><tbody>
+      <tr><td>Base_Rate_Motor ($850 -> $935)</td><td>+10.0%</td><td>+9.56% (+$141.75)</td><td><span class="badge">Diluted slightly by $65 flat fee</span></td></tr>
+      <tr><td>Territory_Zone (1.32 -> 1.65)</td><td>+25.0%</td><td>+14.34% (Capped at $1,694.88)</td><td><span class="badge warn">Clipped by +15% Renewal Cap!</span></td></tr>
+      <tr><td>Deductible ($1,000 -> $5,000)</td><td>-38.0% Rel</td><td> Hits $815.00 ($750 Min + $65 Fee)</td><td><span class="badge warn">Floored by $750 Min Premium!</span></td></tr>
+    </tbody></table>`
+};
+function showTab(n){
+  [1,2,3,4].forEach(i => document.getElementById('t'+i).className = (i===n?'active':''));
+  document.getElementById('panel').innerHTML = VIEWS[n];
+}
+showTab(1);
+</script>
+</body>
+</html>

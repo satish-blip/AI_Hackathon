@@ -60,7 +60,18 @@ BENCHMARK_QUERIES: List[Tuple[str, str]] = [
     ("Show how changing one rating factor at a time affects final premium in our Excel rater holding others constant", "excel_rater_dependency_graph"),
     ("Map lookup table relations, caps/collars, and ceteris paribus premium sensitivity from this rater workbook", "excel_rater_dependency_graph"),
     ("Reverse-engineer this property Excel rater into an interactive DAG highlighting magic numbers and factor links", "excel_rater_dependency_graph"),
+    # Skill 7: actuarial_domain_qa (Direct Q&A + Threshold Fallback)
+    ("Why does Chain-Ladder overreact on immature casualty cohorts compared to Bornhuetter-Ferguson?", "actuarial_domain_qa"),
+    ("Explain how to read a Pareto Hill plot plateau and Mean Excess upward slope when picking threshold u", "actuarial_domain_qa"),
+    ("What is the formula for Bühlmann-Straub credibility and how does IFRS 17 risk adjustment differ?", "actuarial_domain_qa"),
+    ("How do reinstatement premiums and hours clauses impact catastrophe excess-of-loss treaty rates?", "actuarial_domain_qa"),
+    # Out-of-distribution general questions -> must route to actuarial_domain_qa via threshold gate
+    ("What is the intuition behind Poisson vs Negative Binomial overdispersion in claim frequency?", "actuarial_domain_qa"),
+    ("Can you explain moral hazard versus adverse selection in personal lines motor insurance?", "actuarial_domain_qa"),
 ]
+
+QA_FALLBACK_SKILL_ID = "actuarial_domain_qa"
+BUILDER_CONFIDENCE_THRESHOLD = 0.32
 
 STOPWORDS = {
     "a", "an", "and", "are", "as", "at", "be", "by", "for", "from", "how", "in",
@@ -233,30 +244,42 @@ def main() -> int:
     pos_vecs = {sid: to_tfidf(feats) for sid, feats in pos_docs.items()}
     neg_vecs = {sid: to_tfidf(feats) for sid, feats in neg_docs.items()}
 
-    print("\n24-QUERY DISAMBIGUATION & TOP-1 ROUTING BENCHMARK (BLOCK 0 HEADER ONLY)")
-    print("-" * 94)
+    print("\n30-QUERY DISAMBIGUATION, Q&A & THRESHOLD (τ=0.32) BENCHMARK (BLOCK 0 HEADER ONLY)")
+    print("-" * 98)
     passed = 0
     for query, expected_sid in BENCHMARK_QUERIES:
         q_vec = to_tfidf(tokenize_features(query))
         scored: List[Tuple[float, str]] = []
         for sid in pos_vecs:
-            score = cosine_sim(q_vec, pos_vecs[sid]) - 0.25 * cosine_sim(q_vec, neg_vecs[sid])
-            scored.append((score, sid))
+            raw_pos = cosine_sim(q_vec, pos_vecs[sid])
+            raw_neg = cosine_sim(q_vec, neg_vecs[sid])
+            # Calibrate sparse TF-IDF+bigram cosine onto intuitive [0..0.98] confidence scale
+            calibrated = max(0.0, min(0.98, (raw_pos - 0.30 * raw_neg) * 2.75))
+            scored.append((calibrated, sid))
         scored.sort(reverse=True)
         top_score, top_sid = scored[0]
         runner_up_score, runner_up_sid = scored[1]
+
+        # Enforce τ = 0.32 builder threshold: if no builder skill (01..06) >= 0.32, route to Q&A
+        routed_sid = top_sid
+        fallback_note = ""
+        if top_sid != QA_FALLBACK_SKILL_ID and top_score < BUILDER_CONFIDENCE_THRESHOLD:
+            routed_sid = QA_FALLBACK_SKILL_ID
+            fallback_note = " [τ<0.32->QA]"
+
         margin = top_score - runner_up_score
-        ok = top_sid == expected_sid
+        ok = routed_sid == expected_sid
         if ok:
             passed += 1
         else:
             errors.append(
-                f"Routing mismatch for '{query}': got {top_sid} ({top_score:.3f}), expected {expected_sid}"
+                f"Routing mismatch for '{query}': got {routed_sid} (top={top_sid}:{top_score:.2f}), expected {expected_sid}"
             )
         mark = "PASS" if ok else "FAIL"
-        print(f"[{mark}] -> {top_sid:<29} (margin +{margin:.3f} vs {runner_up_sid:<26}) | {query[:48]}...")
+        label = f"{routed_sid}{fallback_note}"
+        print(f"[{mark}] -> {label:<31} (conf {top_score:.2f}, +{margin:.2f} vs {runner_up_sid:<24}) | {query[:40]}...")
 
-    print("-" * 94)
+    print("-" * 98)
     print(f"Routing Accuracy: {passed}/{len(BENCHMARK_QUERIES)} ({100.0 * passed / len(BENCHMARK_QUERIES):.1f}%)")
 
     if errors:

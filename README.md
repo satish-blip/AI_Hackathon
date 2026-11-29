@@ -35,10 +35,13 @@ AI_Hackathon/
 ├── LICENSE                                                                   # MIT License
 ├── 01-actuarial-skill-rag-assistant/
 │   ├── README.md                                                             # Project 1 architecture, GI skill specs & 4.5-hr build plan
-│   ├── pre-work/                                                             # 6 governed actuarial RAG skill blueprints + $0 verifier
+│   ├── pre-work/                                                             # 7-skill RAG library, Pipeline PDF & Zero-API View B Studio
 │   │   ├── README.md
 │   │   ├── SKILL_SCHEMA_SPEC.md
-│   │   ├── skills/ (01..06_*.md)
+│   │   ├── prompts/00_common_orchestrator.md
+│   │   ├── skills/ (01..07_*.md)
+│   │   ├── docs/Actuarial-Skill-RAG-Pipeline-Architecture.pdf
+│   │   ├── app/ (server.py, rag_engine.py, ingest.py, static/)
 │   │   └── scripts/verify_skills_and_tokens.py
 │   └── docs/
 │       └── Actuarial-Skill-Augmented-RAG-Assistant-Deck.pdf                  # 3-sheet visual architecture & pitch brief
@@ -54,8 +57,9 @@ AI_Hackathon/
 
 - **Project 1 — Actuarial Skill-Augmented RAG Assistant**
   - [Project Overview & Build Specification (`README.md`)](./01-actuarial-skill-rag-assistant/README.md)
-  - [Pre-Work: 6 Governed Actuarial RAG Skills (`pre-work/`)](./01-actuarial-skill-rag-assistant/pre-work/README.md)
-  - [Visual Architecture & Pitch Brief (PDF)](./01-actuarial-skill-rag-assistant/docs/Actuarial-Skill-Augmented-RAG-Assistant-Deck.pdf)
+  - [Pre-Work: 7 Governed RAG Skills & Zero-API View B Studio (`pre-work/`)](./01-actuarial-skill-rag-assistant/pre-work/README.md)
+  - [Pre-Work Pipeline Architecture & Cost Engineering Deck (PDF)](./01-actuarial-skill-rag-assistant/pre-work/docs/Actuarial-Skill-RAG-Pipeline-Architecture.pdf)
+  - [Original Pitch Brief (PDF)](./01-actuarial-skill-rag-assistant/docs/Actuarial-Skill-Augmented-RAG-Assistant-Deck.pdf)
 - **Project 2 — Governance-Led Actuarial Pricing Tool**
   - [Project Overview & Governance Architecture (`README.md`)](./02-governance-led-actuarial-pricing-tool/README.md)
   - [Modifiable Master Prompt Blueprint (`[A]`–`[F]` Markdown)](./02-governance-led-actuarial-pricing-tool/prompts/Modifiable-Prompt-Blueprint-Spliced-Pricing-Tool.md)
