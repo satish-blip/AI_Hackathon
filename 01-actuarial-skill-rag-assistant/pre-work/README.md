@@ -4,18 +4,14 @@ This `pre-work/` directory contains our complete **7-Skill Actuarial RAG Library
 
 ---
 
-## 1. Quick Start — Open the Live Interactive View B Studio (`$0` / No API Key)
+## 1. Quick Start — Open the Live Gemini Comparison Studio
 
-- **Option A — Open Live Web Page (GitHub Pages — Zero Install):** **[Launch Actuarial Skill-RAG Studio ↗](https://satish-blip.github.io/AI_Hackathon/01-actuarial-skill-rag-assistant/pre-work/app/standalone_studio.html)** *(opens directly as a rendered interactive web app in your browser; HTML source at [`app/standalone_studio.html`](./app/standalone_studio.html))*.
-- **Option B — Local Python Server (with persistent disk `queries.jsonl` logging):**
-  ```bash
-  python3 01-actuarial-skill-rag-assistant/pre-work/app/server.py --port 8505
-  ```
+- **Open Live Web App (GitHub Pages):** **[Launch Actuarial Skill-RAG Live Proof Studio ↗](https://satish-blip.github.io/AI_Hackathon/01-actuarial-skill-rag-assistant/pre-work/app/standalone_studio.html)** *(source at [`app/standalone_studio.html`](./app/standalone_studio.html))*.
 
-Inside the Studio you can:
-1. **Try It Yourself (Live Query Sandbox):** Type any arbitrary P&C actuarial request or conceptual question—or click 8 starter presets—and compare **Ungoverned Baseline vs. Two-Stage Skill-RAG** (and **Naive Keyword vs. Block-0 Contrastive Router**).
-2. **Walk Through Stage 1 → Stage 2 (or Fast-Path Q&A):** Select Stage-1 clarification options, copy the assembled governed prompt in 1 click for any internal corporate LLM, and download pre-verified `.xlsx` / `.html` outputs.
-3. **Inspect the Live Reactive `<svg>` Pipeline:** Watch active nodes, threshold gates (`τ = 0.32`), and token telemetry update dynamically underneath as you interact above.
+### How the Live Proof Works
+1. **Starts Completely Blank:** Both **Without Skill-RAG** and **With Actuarial Skill-RAG** panels open empty—zero pre-baked or canned outputs.
+2. **Connect Your Gemini API Key (Browser Memory Only):** Paste your Gemini key (`sessionStorage` only—never sent to GitHub), pick `gemini-2.5-flash` (or `flash-lite` / `pro`), and choose **Execution Plan & Formula Spec (Low Credit Cost)** or **Full Deliverable Generation**.
+3. **Run Live Parallel Comparison:** Type any actuarial task or domain question and click **Run Live Gemini Comparison →** to watch the exact same Gemini model answer **unassisted** on the left vs. **Skill-RAG governed** on the right in real time, complete with live millisecond latency, real `usageMetadata` token counts, inspectable raw prompts, and the reactive `<svg>` pipeline below.
 
 ---
 
