@@ -69,9 +69,9 @@ flowchart LR
 
 ## Files & Folders in Project 01
 
-- **[`pre-work/`](./pre-work/README.md)** — **7-Skill Actuarial RAG Library, Pipeline Architecture PDF & Zero-API View B Studio**:
+- **[`pre-work/`](./pre-work/README.md)** — **7-Skill Actuarial RAG Library, Pipeline Architecture PDF & Live Zero-API View B Studio**:
+  - **[Launch Live Actuarial Skill-RAG Studio Web App ↗](https://satish-blip.github.io/AI_Hackathon/01-actuarial-skill-rag-assistant/pre-work/app/standalone_studio.html)** — Live browser test bench (*Try It Yourself* custom query runner, two-method comparison & reactive `<svg>` pipeline)
   - [`docs/Actuarial-Skill-RAG-Pipeline-Architecture.pdf`](./pre-work/docs/Actuarial-Skill-RAG-Pipeline-Architecture.pdf) — 3-sheet visual pipeline, 7-skill disambiguation & token-economy deck
-  - [`app/server.py`](./pre-work/app/server.py) — Zero-API View B Web Studio (*Try It Yourself* live sandbox, two-method comparison & reactive `<svg>` pipeline)
   - [`prompts/00_common_orchestrator.md`](./pre-work/prompts/00_common_orchestrator.md) & [`SKILL_SCHEMA_SPEC.md`](./pre-work/SKILL_SCHEMA_SPEC.md) — Shared 4-state orchestrator & 3-block RAG schema
   - [`skills/01_excel_governance_modeling.md`](./pre-work/skills/01_excel_governance_modeling.md) — Governance-Driven Excel Modeling
   - [`skills/02_consulting_ppt_builder.md`](./pre-work/skills/02_consulting_ppt_builder.md) — Consulting-Grade & Infographic PPT Builder
