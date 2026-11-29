@@ -67,6 +67,32 @@ UNGOVERNED_RISKS_BY_SKILL: Dict[str, List[str]] = {
 }
 
 
+import re
+
+SKILL_ANCHOR_PATTERNS: Dict[str, str] = {
+    "consulting_ppt_builder": r"\b(ppt|pptx|powerpoint|slide|slides|deck|storyboard|infographic|presentation)\b",
+    "loss_run_extractor": r"\b(loss\s+run|loss\s+runs|bordereau|bordereaux|claim\s+totals)\b",
+    "policy_document_analyzer": r"\b(policy\s+wording|policy\s+document|slip|slips|binder|insurance\s+tower|exclusions|endorsements|wording)\b",
+    "excel_rater_dependency_graph": r"\b(rater|dependency\s+graph|ceteris\s+paribus|factor\s+relations)\b",
+    "governed_web_app_builder": r"\b(web\s+app|web\s+application|streamlit|browser\s+tool|single-page\s+web|interactive\s+web)\b",
+    "excel_governance_modeling": r"\b(excel\s+model|excel\s+pricing|excel\s+sheet|excel\s+calculator|excel\s+workbook|spreadsheet|no\s+pivottables|no\s+vba)\b",
+}
+
+
+def anchor_boost_for_query(query: str, sid: str) -> float:
+    pat = SKILL_ANCHOR_PATTERNS.get(sid)
+    if not pat:
+        return 0.0
+    matches = re.findall(pat, query.lower())
+    if not matches:
+        return 0.0
+    if sid == "excel_governance_modeling":
+        for spec in ("loss_run_extractor", "policy_document_analyzer", "excel_rater_dependency_graph"):
+            if re.search(SKILL_ANCHOR_PATTERNS[spec], query.lower()):
+                return 0.0
+    return 0.38 + 0.08 * min(2, len(matches) - 1)
+
+
 def asymmetric_sim(q_vec: Dict[str, float], doc_vec: Dict[str, float]) -> float:
     dot = sum(v * doc_vec.get(k, 0.0) for k, v in q_vec.items())
     na = math.sqrt(sum(v * v for v in q_vec.values()))
@@ -109,7 +135,8 @@ class SkillRAGEngine:
             sid = s["skill_id"]
             pos_c = asymmetric_sim(q_vec_b0, s["pos_vec"])
             neg_c = asymmetric_sim(q_vec_b0, s["neg_vec"])
-            conf = round(max(0.0, min(0.98, (pos_c - 0.30 * neg_c) * 0.72)), 3)
+            boost = anchor_boost_for_query(q_clean, sid)
+            conf = round(max(0.0, min(0.98, (pos_c - 0.30 * neg_c) * 0.72 + boost)), 3)
 
             naive_c = round(max(0.0, min(0.95, asymmetric_sim(q_vec_naive, s["naive_vec"]) * 0.55)), 3)
             scored.append({"skill_id": sid, "title": s["title"], "confidence": conf, "naive_score": naive_c})
@@ -125,7 +152,10 @@ class SkillRAGEngine:
 
         triggered_fallback = False
         routed_sid = str(top["skill_id"])
-        if routed_sid != qa_sid and float(top["confidence"]) < threshold:
+        top_conf = float(top["confidence"])
+        ru_conf = float(runner_up["confidence"])
+        dominates = top_conf >= 0.18 and top_conf >= 1.75 * max(0.01, ru_conf)
+        if routed_sid != qa_sid and top_conf < threshold and not dominates:
             routed_sid = qa_sid
             triggered_fallback = True
 

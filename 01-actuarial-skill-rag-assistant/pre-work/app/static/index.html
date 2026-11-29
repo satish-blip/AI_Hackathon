@@ -3,8 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Live Gemini API Actuarial Skill-RAG Test Bench: compare unassisted Gemini vs. Skill-Augmented Gemini side-by-side in real time with automatic model failover." />
+  <meta name="description" content="Live Gemini API Actuarial Skill-RAG Test Bench: compare unassisted Gemini vs. Skill-Augmented Gemini side-by-side in real time." />
   <title>Actuarial Skill-RAG Studio — Live Gemini Comparison</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
   <style>
 :root {
   --bg-canvas: hsl(214, 32%, 97%);
@@ -275,8 +277,26 @@ body {
 }
 
 .btn-primary:disabled {
-  opacity: 0.6;
-  cursor: wait;
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-stop {
+  padding: 10px 16px;
+  border-radius: 9px;
+  border: 1.5px solid var(--risk-ink);
+  background: var(--risk-bg);
+  color: var(--risk-ink);
+  font-weight: 700;
+  font-size: 13.5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.14s ease;
+}
+
+.btn-stop:hover {
+  background: var(--risk-ink);
+  color: #ffffff;
 }
 
 .starter-strip {
@@ -586,14 +606,36 @@ body {
 /* Rendered Live Markdown Output */
 .llm-output-body {
   flex: 1;
-  padding: 14px 16px;
+  padding: 16px 18px;
   border-radius: 9px;
   border: 1px solid var(--border-light);
   background: #ffffff;
-  max-height: 520px;
+  max-height: 540px;
   overflow-y: auto;
   font-size: 13.2px;
-  line-height: 1.58;
+  line-height: 1.6;
+  color: var(--ink-900);
+}
+
+.llm-output-body > :first-child {
+  margin-top: 2px !important;
+}
+
+.llm-output-body hr {
+  border: none;
+  border-top: 1px solid var(--border-light);
+  margin: 12px 0;
+}
+
+.formula-block {
+  margin: 8px 0 10px;
+  padding: 9px 12px;
+  border-radius: 7px;
+  background: var(--bg-subtle);
+  border-left: 3px solid var(--brand-primary);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 12px;
+  overflow-x: auto;
   color: var(--ink-900);
 }
 
@@ -744,6 +786,8 @@ body {
   gap: 8px;
 }
 
+  .math-inline { font-family: "Cambria Math", "Times New Roman", Georgia, serif; font-style: italic; padding: 0 2px; }
+  .katex-display { margin: 10px 0 !important; overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
   </style>
 </head>
 <body>
@@ -755,7 +799,7 @@ body {
         <div class="masthead-kicker">Project 01 • Live LLM Benchmark — Unassisted Gemini vs. Actuarial Skill-RAG</div>
         <h1>Actuarial Skill-Augmented RAG Assistant — Live Proof Studio</h1>
         <p class="masthead-sub">
-          Outputs start completely blank. Enter your Gemini API key, type any live actuarial task or question, and watch <strong>Without Skill-RAG</strong> vs. <strong>With Skill-RAG</strong> generate live side-by-side (with automatic model failover &amp; retry protection).
+          Outputs start completely blank. Enter your Gemini API key, type any live actuarial task or question, and watch <strong>Without Skill-RAG</strong> vs. <strong>With Skill-RAG</strong> generate live side-by-side.
         </p>
       </div>
       <div class="masthead-actions">
@@ -783,17 +827,16 @@ body {
         <span style="display:inline-flex;align-items:center;gap:6px;">
           <label class="api-label" for="gemini-model-select">Model:</label>
           <select id="gemini-model-select" class="select-control">
-            <option value="auto" selected>Auto-Select Best Available Flash (Zero-Fail)</option>
-            <option value="gemini-3.8-flash">gemini-3.8-flash (Latest Intelligent Flash)</option>
-            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fast &amp; Lowest Credit Cost)</option>
+            <option value="auto" selected>Auto-Fastest Healthy Model (3.5-flash-lite → 3.8-flash)</option>
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fast ~3s &amp; Lowest Cost)</option>
+            <option value="gemini-3.8-flash">gemini-3.8-flash (Deep Thinking Flash)</option>
             <option value="gemini-3.6-flash">gemini-3.6-flash</option>
             <option value="gemini-4-hydrogen">gemini-4-hydrogen (Gemini 4 Fast)</option>
-            <option value="gemini-4-argon">gemini-4-argon (Gemini 4 Efficient Reasoning)</option>
-            <option value="gemini-4-neon">gemini-4-neon (Gemini 4 Frontier)</option>
-            <option value="gemini-4-carbon">gemini-4-carbon (Gemini 4 Flagship)</option>
-            <option value="gemini-3.1-pro-preview">gemini-3.1-pro-preview</option>
+            <option value="gemini-4-argon">gemini-4-argon (Gemini 4 Reasoning)</option>
+            <option value="gemini-4-neon">gemini-4-neon</option>
+            <option value="gemini-4-carbon">gemini-4-carbon</option>
             <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite</option>
-            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (Legacy Lite)</option>
+            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
           </select>
         </span>
 
@@ -808,8 +851,8 @@ body {
         <span style="display:inline-flex;align-items:center;gap:6px;">
           <label class="api-label" for="flow-mode-select">RAG Flow:</label>
           <select id="flow-mode-select" class="select-control">
-            <option value="direct_compare" selected>1-Click Full Compare (Raw vs. Full Skill-RAG)</option>
-            <option value="two_turn">2-Turn Gate (Stage 1 Questions → Confirm → Stage 2)</option>
+            <option value="two_turn" selected>2-Turn Gate (Ask Questions → Answer → Governed Output)</option>
+            <option value="direct_compare">1-Click Full Compare (Raw vs. Full Skill-RAG)</option>
           </select>
         </span>
 
@@ -830,12 +873,12 @@ body {
       <span id="key-status-badge" class="badge badge-neutral">Key stays in browser memory only</span>
     </section>
 
-    <!-- Zone 1: Live Query Input -->
+    <!-- Zone 1: Live Query Input + Stop Button -->
     <section class="query-sandbox" aria-labelledby="sandbox-heading">
       <div class="sandbox-top">
         <div>
           <span class="sandbox-title" id="sandbox-heading">Try It Yourself — Live Model Test</span>
-          <span class="sandbox-hint"> — Type any live P&amp;C request (or click a preset to fill the box), then hit <strong>Run Live Gemini Comparison</strong></span>
+          <span class="sandbox-hint"> — Type any live P&amp;C request (or click a preset), hit <strong>Run Live Gemini Comparison</strong>, or click <strong>Stop</strong> anytime</span>
         </div>
       </div>
 
@@ -844,11 +887,14 @@ body {
           id="live-query-input"
           type="text"
           class="query-input"
-          placeholder="Type any actuarial query here — e.g., Make a plan to build an Excel pricing model for a large commercial account..."
+          placeholder="e.g., Create a plan to make the ppt explaining the impact of latest model change to underwriters..."
           aria-label="Live actuarial query"
         />
         <button id="btn-run-query" class="btn-primary" onclick="runLiveComparison()">
           Run Live Gemini Comparison →
+        </button>
+        <button id="btn-stop-query" class="btn-stop" style="display:none;" onclick="stopActiveGeneration()">
+          ⏹ Stop Generation
         </button>
       </div>
 
@@ -915,7 +961,7 @@ body {
 
     const STARTER_PRESETS = [
       { label: "01 • Excel Pricing Model", query: "Make a plan to build an Excel pricing model for a large commercial account with exposure, frequency, severity, and expense loadings." },
-      { label: "02 • Consulting PPT Deck", query: "Create a 5-slide executive PowerPoint deck for the Pricing Committee presenting our commercial property rate adequacy review." },
+      { label: "02 • Underwriter PPT Deck", query: "Create a plan to make the ppt explaining the impact of latest model change to underwriters." },
       { label: "03 • Governed Web App", query: "Build a single-page web application to fit a Poisson frequency and spliced Lognormal-Pareto severity model to uploaded yearly loss data." },
       { label: "04 • Policy Slip → Excel", query: "We have a 35-page commercial property catastrophe reinsurance slip PDF. Analyze it for our pricing actuaries." },
       { label: "05 • Loss Run Tie-Out", query: "We received a multi-page carrier PDF loss run for a commercial habitational account. Extract the claims and summarize the loss experience in Excel." },
@@ -923,23 +969,33 @@ body {
       { label: "07 • BF vs. Chain-Ladder Q&A", query: "When should we prefer Bornhuetter-Ferguson over Chain-Ladder on volatile long-tail casualty lines?" }
     ];
 
-    /* Priority failover chain aligned with Google AI Studio's current model policy */
+    /* Prefer ultra-low-latency 3.5-flash-lite first in Auto mode so calls finish in ~3s without stalling */
     const DEFAULT_FAILOVER_CHAIN = [
-      "gemini-3.8-flash",
       "gemini-3.5-flash-lite",
+      "gemini-3.8-flash",
       "gemini-3.6-flash",
       "gemini-4-hydrogen",
       "gemini-3.1-flash-lite",
-      "gemini-4-argon",
-      "gemini-3.1-pro-preview",
-      "gemini-2.5-flash-lite"
+      "gemini-2.5-flash-lite",
+      "gemini-4-argon"
     ];
 
-    /* Models retired/restricted for new keys — excluded from auto-selection */
     const RETIRED_OR_NON_TEXT_PATTERNS = /gemini-(1\.|2\.0|2\.5-flash$|2\.5-pro|3\.5-flash$)|tts|image|imagen|veo|embedding|aqa|lyria|audio|live|robotics|computer-use/i;
+    const PER_ATTEMPT_TIMEOUT_MS = 22000; // Auto-failover if a model hangs > 22s
+
+    /* Unambiguous deliverable anchor patterns preventing business words from diluting intent */
+    const SKILL_ANCHOR_REGEX = {
+      consulting_ppt_builder: /\b(ppt|pptx|powerpoint|slide|slides|deck|storyboard|infographic|presentation)\b/gi,
+      loss_run_extractor: /\b(loss\s+run|loss\s+runs|bordereau|bordereaux|claim\s+totals)\b/gi,
+      policy_document_analyzer: /\b(policy\s+wording|policy\s+document|slip|slips|binder|insurance\s+tower|exclusions|endorsements|wording)\b/gi,
+      excel_rater_dependency_graph: /\b(rater|dependency\s+graph|ceteris\s+paribus|factor\s+relations)\b/gi,
+      governed_web_app_builder: /\b(web\s+app|web\s+application|streamlit|browser\s+tool|single-page\s+web|interactive\s+web)\b/gi,
+      excel_governance_modeling: /\b(excel\s+model|excel\s+pricing|excel\s+sheet|excel\s+calculator|excel\s+workbook|spreadsheet|no\s+pivottables|no\s+vba)\b/gi
+    };
 
     let discoveredLiveModels = [];
     let lastWorkingModel = "";
+    let activeAbortController = null;
 
     const STOPWORDS = new Set([
       "a","an","and","are","as","at","be","by","for","from","how","in","into","is","it",
@@ -978,13 +1034,25 @@ body {
       return v;
     }
 
-    /* Pivoted asymmetric cosine so short 5-9 word live queries score cleanly */
     function asymmetricSim(qVec, docVec) {
       let dot = 0, nq = 0, nd = 0;
       for (const k in qVec) { nq += qVec[k] * qVec[k]; if (docVec[k]) dot += qVec[k] * docVec[k]; }
       for (const k in docVec) { nd += docVec[k] * docVec[k]; }
       if (nq === 0 || nd === 0) return 0;
       return dot / (Math.sqrt(nq) * Math.pow(Math.sqrt(nd), 0.55));
+    }
+
+    function anchorBoostForQuery(query, sid) {
+      const rx = SKILL_ANCHOR_REGEX[sid];
+      if (!rx) return 0;
+      const matches = String(query || "").match(rx);
+      if (!matches || !matches.length) return 0;
+      if (sid === "excel_governance_modeling") {
+        for (const spec of ["loss_run_extractor", "policy_document_analyzer", "excel_rater_dependency_graph"]) {
+          if (SKILL_ANCHOR_REGEX[spec].test(String(query || ""))) return 0;
+        }
+      }
+      return 0.38 + 0.08 * Math.min(2, matches.length - 1);
     }
 
     const SKILLS_BY_ID = {};
@@ -1017,20 +1085,98 @@ body {
       return new Promise(r => setTimeout(r, ms));
     }
 
+    /* =========================================================================
+       KATEX + ZERO-CDN FALLBACK LATEX & MARKDOWN RENDERER
+       ========================================================================= */
+    function latexFallbackToHtml(tex, displayMode) {
+      let s = esc(tex.trim());
+      // Replace escaped literal symbols
+      s = s.replace(/\\%/g, "%").replace(/\\\$/g, "$");
+      // \text{...} or \mathrm{...}
+      s = s.replace(/\\(?:text|mathrm|mathbf)\{([^{}]+)\}/g, "<span style='font-style:normal;'>$1</span>");
+      // \dot{x} / \hat{x} / \bar{x}
+      s = s.replace(/\\dot\{([^{}]+)\}/g, "$1&#775;");
+      s = s.replace(/\\hat\{([^{}]+)\}/g, "$1&#770;");
+      s = s.replace(/\\bar\{([^{}]+)\}/g, "$1&#772;");
+      // \frac{a}{b}
+      for (let pass = 0; pass < 2; pass++) {
+        s = s.replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, "($1) / ($2)");
+      }
+      s = s.replace(/\\left\(/g, "(").replace(/\\right\)/g, ")")
+           .replace(/\\left\[/g, "[").replace(/\\right\]/g, "]");
+      const GREEK = {
+        alpha:"α", beta:"β", gamma:"γ", delta:"δ", Delta:"Δ", pi:"π", Pi:"Π",
+        sigma:"σ", Sigma:"Σ", sum:"∑", lambda:"λ", mu:"μ", tau:"τ", theta:"θ",
+        cdot:"·", times:"×", le:"≤", leq:"≤", ge:"≥", geq:"≥", neq:"≠",
+        rightarrow:"→", to:"→", approx:"≈", pm:"±", infty:"∞"
+      };
+      s = s.replace(/\\([a-zA-Z]+)/g, (m, name) => GREEK[name] || name);
+      s = s.replace(/_\{([^{}]+)\}/g, "<sub>$1</sub>").replace(/_([a-zA-Z0-9])/g, "<sub>$1</sub>");
+      s = s.replace(/\^\{([^{}]+)\}/g, "<sup>$1</sup>").replace(/\^([a-zA-Z0-9])/g, "<sup>$1</sup>");
+      return displayMode ? `<div class="formula-block">${s}</div>` : `<span class="math-inline">${s}</span>`;
+    }
+
+    function renderTexToken(tex, displayMode) {
+      const cleanTex = String(tex || "").trim();
+      if (!cleanTex) return "";
+      if (typeof window.katex !== "undefined" && window.katex.renderToString) {
+        try {
+          return window.katex.renderToString(cleanTex, {
+            displayMode,
+            throwOnError: false,
+            strict: "ignore"
+          });
+        } catch (_) {}
+      }
+      return latexFallbackToHtml(cleanTex, displayMode);
+    }
+
     function renderMarkdown(md) {
       if (!md) return "";
-      let safe = esc(md);
-      const codeBlocks = [];
-      safe = safe.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
-        const idx = codeBlocks.length;
-        codeBlocks.push(`<pre><code>${code.trim()}</code></pre>`);
-        return `@@CODEBLOCK_${idx}@@`;
+      let text = String(md);
+
+      // 1. Extract fenced code blocks before escaping/math
+      const tokens = [];
+      const stash = (htmlStr) => {
+        const id = `@@TOK_${tokens.length}@@`;
+        tokens.push(htmlStr);
+        return id;
+      };
+
+      text = text.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (_, _lang, code) => {
+        return stash(`<pre><code>${esc(code.trim())}</code></pre>`);
       });
 
+      // 2. Extract display math $$...$$ and \[...\]
+      text = text.replace(/\$\$([\s\S]+?)\$\$/g, (_, math) => stash(renderTexToken(math, true)));
+      text = text.replace(/\\\[([\s\S]+?)\\\]/g, (_, math) => stash(renderTexToken(math, true)));
+
+      // Unescape literal \$ currency before inline math matching (e.g. \$100,000 -> $100,000)
+      text = text.replace(/\\\$(?=\d)/g, "&#36;");
+
+      // 3. Extract inline math \(...\) and $...$ (require non-space boundaries and non-currency)
+      text = text.replace(/\\\(([\s\S]+?)\\\)/g, (_, math) => stash(renderTexToken(math, false)));
+      text = text.replace(/\$([^\$\n]+?)\$/g, (full, inner) => {
+        const t = inner.trim();
+        // Skip plain currency ranges like "$100,000 and $250,000"
+        if (/^\d[\d,.]*\s*(k|m|b|%|million|billion)?$/i.test(t) && !/[\\_^=<>+*/]/.test(t)) {
+          return full;
+        }
+        return stash(renderTexToken(t, false));
+      });
+
+      let safe = esc(text).replace(/&amp;#36;/g, "$");
+
+      // 4. Render Markdown tables and horizontal rules
       const lines = safe.split("\n");
       const outLines = [];
       let i = 0;
       while (i < lines.length) {
+        if (/^\s*[-*_]{3,}\s*$/.test(lines[i])) {
+          outLines.push("<hr/>");
+          i++;
+          continue;
+        }
         if (lines[i].trim().startsWith("|") && i + 1 < lines.length && /^\|[\s:-]+\|/.test(lines[i + 1].trim())) {
           const headers = lines[i].trim().slice(1, -1).split("|").map(c => `<th>${formatInline(c.trim())}</th>`).join("");
           i += 2;
@@ -1065,12 +1211,12 @@ body {
       html = html.split(/\n{2,}/).map(chunk => {
         const c = chunk.trim();
         if (!c) return "";
-        if (/^<(h[1-4]|ul|ol|table|pre)|^@@CODEBLOCK_/.test(c)) return c;
+        if (/^<(h[1-4]|ul|ol|table|pre|hr|div)|^@@TOK_/.test(c)) return c;
         return `<p>${formatInline(c).replace(/\n/g, "<br/>")}</p>`;
       }).join("\n");
 
-      codeBlocks.forEach((cb, idx) => {
-        html = html.replace(`@@CODEBLOCK_${idx}@@`, cb);
+      tokens.forEach((tokHtml, idx) => {
+        html = html.split(`@@TOK_${idx}@@`).join(tokHtml);
       });
       return html;
     }
@@ -1083,7 +1229,7 @@ body {
     }
 
     /* =========================================================================
-       LOCAL $0 ASYMMETRIC VECTOR ROUTER (+ MANUAL OVERRIDE SAFETY NET)
+       LOCAL $0 ANCHOR + DOMINANCE ROUTER
        ========================================================================= */
     function routeQueryLocally(query) {
       const overrideVal = document.getElementById("skill-override-select").value;
@@ -1091,7 +1237,8 @@ body {
       const scores = INDEX.skills.map(s => {
         const pos = asymmetricSim(qv, s.pos_vec);
         const neg = asymmetricSim(qv, s.neg_vec);
-        const conf = Number(Math.max(0, Math.min(0.98, (pos - 0.30 * neg) * 0.72)).toFixed(3));
+        const boost = anchorBoostForQuery(query, s.skill_id);
+        const conf = Number(Math.max(0, Math.min(0.98, (pos - 0.30 * neg) * 0.72 + boost)).toFixed(3));
         return { skill_id: s.skill_id, title: s.title, confidence: conf };
       }).sort((a, b) => b.confidence - a.confidence);
 
@@ -1101,10 +1248,12 @@ body {
       let triggeredFallback = false;
       let manualLocked = false;
 
+      const dominatesRunnerUp = top.confidence >= 0.18 && top.confidence >= 1.75 * Math.max(0.01, runnerUp.confidence);
+
       if (overrideVal && overrideVal !== "auto" && SKILLS_BY_ID[overrideVal]) {
         routedSid = overrideVal;
         manualLocked = true;
-      } else if (routedSid !== INDEX.qa_fallback_skill_id && top.confidence < INDEX.builder_threshold) {
+      } else if (routedSid !== INDEX.qa_fallback_skill_id && top.confidence < INDEX.builder_threshold && !dominatesRunnerUp) {
         routedSid = INDEX.qa_fallback_skill_id;
         triggeredFallback = true;
       }
@@ -1123,8 +1272,35 @@ body {
     }
 
     /* =========================================================================
-       DYNAMIC MODEL DISCOVERY & 4-LAYER SELF-HEALING GEMINI CALLER
+       STOP BUTTON + TIMEOUT-PROTECTED SELF-HEALING GEMINI CLIENT
        ========================================================================= */
+    function setRunningButtons(isRunning) {
+      const runBtn = document.getElementById("btn-run-query");
+      const stopBtn = document.getElementById("btn-stop-query");
+      runBtn.disabled = isRunning;
+      stopBtn.style.display = isRunning ? "inline-flex" : "none";
+    }
+
+    function stopActiveGeneration() {
+      if (activeAbortController) {
+        activeAbortController.abort("USER_STOPPED");
+        activeAbortController = null;
+      }
+      if (timerHandle) {
+        clearInterval(timerHandle);
+        timerHandle = null;
+      }
+      if (appState.left.status === "loading") {
+        appState.left = { ...appState.left, status: "stopped", error: "Generation stopped by user." };
+      }
+      if (appState.right.status === "loading") {
+        appState.right = { ...appState.right, status: "stopped", error: "Generation stopped by user." };
+      }
+      appState.phase = "idle";
+      setRunningButtons(false);
+      renderAll();
+    }
+
     function getApiKey() {
       const el = document.getElementById("gemini-key-input");
       const k = (el.value || "").trim();
@@ -1142,16 +1318,14 @@ body {
           .map(m => String(m.name || "").replace(/^models\//, ""))
           .filter(id => id && id.startsWith("gemini-") && !RETIRED_OR_NON_TEXT_PATTERNS.test(id));
 
-        // Sort preferring 3.8-flash -> 3.6-flash -> 3.5-flash-lite -> 4-hydrogen -> other flash -> pro
         candidates.sort((a, b) => {
           const rank = (id) => {
-            if (id === "gemini-3.8-flash") return 1;
-            if (id === "gemini-3.5-flash-lite") return 2;
+            if (id === "gemini-3.5-flash-lite") return 1;
+            if (id === "gemini-3.8-flash") return 2;
             if (id === "gemini-3.6-flash") return 3;
-            if (id.includes("4-hydrogen")) return 4;
-            if (id.includes("flash-lite")) return 5;
+            if (id.includes("flash-lite")) return 4;
+            if (id.includes("4-hydrogen")) return 5;
             if (id.includes("flash")) return 6;
-            if (id.includes("4-argon") || id.includes("4-neon")) return 7;
             return 10;
           };
           return rank(a) - rank(b);
@@ -1197,8 +1371,8 @@ body {
         if (!r.ok) throw new Error(data.error?.message || `HTTP ${r.status}`);
         const valid = await fetchAvailableModels(key);
         badge.className = "badge badge-pass";
-        const best = valid[0] || "gemini-3.8-flash";
-        badge.textContent = `Verified ✓ (Auto-ready: ${best})`;
+        const best = valid[0] || "gemini-3.5-flash-lite";
+        badge.textContent = `Verified ✓ (Fastest: ${best})`;
       } catch (err) {
         badge.className = "badge badge-risk";
         badge.textContent = `Key Error: ${trunc(err.message, 38)}`;
@@ -1218,97 +1392,113 @@ body {
         pushUnique(lastWorkingModel);
       }
 
-      discoveredLiveModels.forEach(pushUnique);
       DEFAULT_FAILOVER_CHAIN.forEach(pushUnique);
+      discoveredLiveModels.forEach(pushUnique);
       return chain;
     }
 
-    /* Single low-level attempt against one specific model ID (handles 400 config strip & 429 retry) */
-    async function attemptSingleModel({ apiKey, modelId, systemInstruction, userPrompt, maxOutputTokens }) {
+    async function attemptSingleModel({ apiKey, modelId, systemInstruction, userPrompt, maxOutputTokens, parentSignal }) {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
       const makeBody = (includeGenConfig) => {
-        const b = {
-          contents: [{ role: "user", parts: [{ text: userPrompt }] }]
-        };
-        if (systemInstruction) {
-          b.systemInstruction = { parts: [{ text: systemInstruction }] };
-        }
-        if (includeGenConfig && maxOutputTokens) {
-          b.generationConfig = { maxOutputTokens };
-        }
+        const b = { contents: [{ role: "user", parts: [{ text: userPrompt }] }] };
+        if (systemInstruction) b.systemInstruction = { parts: [{ text: systemInstruction }] };
+        if (includeGenConfig && maxOutputTokens) b.generationConfig = { maxOutputTokens };
         return b;
       };
 
       let useGenConfig = true;
-      for (let attempt = 0; attempt < 3; attempt++) {
-        const t0 = performance.now();
-        const resp = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(makeBody(useGenConfig))
-        });
-        const json = await resp.json().catch(() => ({}));
-        const latencyMs = Math.round(performance.now() - t0);
-
-        if (resp.ok) {
-          const parts = json.candidates?.[0]?.content?.parts || [];
-          const text = parts.filter(p => !p.thought).map(p => p.text || "").join("\n").trim()
-            || parts.map(p => p.text || "").join("\n").trim()
-            || "(Empty model response)";
-          const usage = json.usageMetadata || {};
-          return {
-            ok: true,
-            modelUsed: modelId,
-            text,
-            latencyMs,
-            inTok: usage.promptTokenCount || estimateTokens((systemInstruction || "") + userPrompt),
-            outTok: usage.candidatesTokenCount || estimateTokens(text),
-            timestamp: new Date().toLocaleTimeString()
-          };
+      for (let attempt = 0; attempt < 2; attempt++) {
+        if (parentSignal?.aborted) {
+          const ab = new Error("Stopped by user.");
+          ab.userStopped = true;
+          throw ab;
         }
 
-        const status = resp.status;
-        const msg = json.error?.message || `HTTP ${status}`;
+        // Combine user Stop button signal with a 22-second anti-hang timeout per model
+        const attemptCtrl = new AbortController();
+        const onParentAbort = () => attemptCtrl.abort("USER_STOPPED");
+        if (parentSignal) parentSignal.addEventListener("abort", onParentAbort, { once: true });
+        const timeoutId = setTimeout(() => attemptCtrl.abort("MODEL_TIMEOUT"), PER_ATTEMPT_TIMEOUT_MS);
 
-        // Auth / Invalid key error -> fail fast with clear message
-        if (status === 401 || (status === 400 && /api key not valid|API_KEY_INVALID/i.test(msg))) {
-          const authErr = new Error(msg);
-          authErr.fatalAuth = true;
-          throw authErr;
+        try {
+          const t0 = performance.now();
+          const resp = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(makeBody(useGenConfig)),
+            signal: attemptCtrl.signal
+          });
+          clearTimeout(timeoutId);
+          if (parentSignal) parentSignal.removeEventListener("abort", onParentAbort);
+
+          const json = await resp.json().catch(() => ({}));
+          const latencyMs = Math.round(performance.now() - t0);
+
+          if (resp.ok) {
+            const parts = json.candidates?.[0]?.content?.parts || [];
+            const text = parts.filter(p => !p.thought).map(p => p.text || "").join("\n").trim()
+              || parts.map(p => p.text || "").join("\n").trim()
+              || "(Empty model response)";
+            const usage = json.usageMetadata || {};
+            return {
+              ok: true,
+              modelUsed: modelId,
+              text,
+              latencyMs,
+              inTok: usage.promptTokenCount || estimateTokens((systemInstruction || "") + userPrompt),
+              outTok: usage.candidatesTokenCount || estimateTokens(text),
+              timestamp: new Date().toLocaleTimeString()
+            };
+          }
+
+          const status = resp.status;
+          const msg = json.error?.message || `HTTP ${status}`;
+
+          if (status === 401 || (status === 400 && /api key not valid|API_KEY_INVALID/i.test(msg))) {
+            const authErr = new Error(msg);
+            authErr.fatalAuth = true;
+            throw authErr;
+          }
+          if (status === 400 && useGenConfig) {
+            useGenConfig = false;
+            continue;
+          }
+          if (status === 429 && attempt < 1) {
+            await sleep(1200);
+            continue;
+          }
+          const suggestedMatch = msg.match(/models\/([a-zA-Z0-9._-]+)/);
+          return { ok: false, status, message: msg, suggestedModel: suggestedMatch ? suggestedMatch[1] : "" };
+        } catch (err) {
+          clearTimeout(timeoutId);
+          if (parentSignal) parentSignal.removeEventListener("abort", onParentAbort);
+          if (parentSignal?.aborted || err.userStopped) {
+            const ab = new Error("Stopped by user.");
+            ab.userStopped = true;
+            throw ab;
+          }
+          // Timed out (>22s) -> cascade immediately to next fast model!
+          return { ok: false, status: 408, message: `${modelId} timed out (>22s)`, suggestedModel: "gemini-3.5-flash-lite" };
         }
-
-        // 400 generationConfig incompatibility on thinking models -> strip generationConfig & retry immediately
-        if (status === 400 && useGenConfig) {
-          useGenConfig = false;
-          continue;
-        }
-
-        // 429 Rate limit or transient 500/503 -> short backoff retry on same model once before cascading
-        if ((status === 429 || status === 503 || status === 500) && attempt < 1) {
-          await sleep(1300 * (attempt + 1));
-          continue;
-        }
-
-        // Extract any Google-suggested replacement model from error text (e.g. "use models/gemini-3.8-flash")
-        const suggestedMatch = msg.match(/models\/([a-zA-Z0-9._-]+)/);
-        const suggestedModel = suggestedMatch ? suggestedMatch[1] : "";
-        return { ok: false, status, message: msg, suggestedModel };
       }
       return { ok: false, status: 500, message: "Retries exhausted on " + modelId, suggestedModel: "" };
     }
 
-    /* Self-healing caller: cascades across suggested & discovered models until 200 OK */
-    async function callGeminiWithFailover({ apiKey, requestedModel, systemInstruction, userPrompt, maxOutputTokens }) {
+    async function callGeminiWithFailover({ apiKey, requestedModel, systemInstruction, userPrompt, maxOutputTokens, parentSignal }) {
       if (!discoveredLiveModels.length) {
         await fetchAvailableModels(apiKey);
       }
       const queue = buildCandidateChain(requestedModel);
       const tried = new Set();
       let lastErrorMsg = "No compatible Gemini model succeeded.";
-      const initialChoice = queue[0] || requestedModel;
 
       while (queue.length > 0 && tried.size < 6) {
+        if (parentSignal?.aborted) {
+          const ab = new Error("Stopped by user.");
+          ab.userStopped = true;
+          throw ab;
+        }
         const candidate = queue.shift();
         if (!candidate || tried.has(candidate)) continue;
         tried.add(candidate);
@@ -1318,7 +1508,8 @@ body {
           modelId: candidate,
           systemInstruction,
           userPrompt,
-          maxOutputTokens
+          maxOutputTokens,
+          parentSignal
         });
 
         if (res.ok) {
@@ -1331,15 +1522,15 @@ body {
 
         lastErrorMsg = res.message;
         if (res.suggestedModel && !tried.has(res.suggestedModel) && res.suggestedModel !== candidate) {
-          queue.unshift(res.suggestedModel); // Prioritize Google's explicit recommendation immediately!
+          queue.unshift(res.suggestedModel);
         }
       }
 
-      throw new Error(lastErrorMsg + (initialChoice ? ` (after trying: ${[...tried].join(", ")})` : ""));
+      throw new Error(lastErrorMsg);
     }
 
     /* =========================================================================
-       LIVE COMPARISON RUNNER (STAGGERED PARALLEL + LOCKED SHARED MODEL)
+       LIVE COMPARISON RUNNER (ZERO PROMPT LEAKAGE TO RAW CARD!)
        ========================================================================= */
     function fillPreset(idx) {
       appState.activePresetIdx = idx;
@@ -1363,6 +1554,10 @@ body {
         return;
       }
 
+      if (activeAbortController) activeAbortController.abort("NEW_RUN");
+      activeAbortController = new AbortController();
+      const signal = activeAbortController.signal;
+
       const requestedModel = document.getElementById("gemini-model-select").value;
       const depthMode = document.getElementById("depth-mode-select").value;
       const flowMode = document.getElementById("flow-mode-select").value;
@@ -1370,11 +1565,14 @@ body {
       const routing = routeQueryLocally(query);
       const sk = routing.skill;
 
-      const planSuffix = depthMode === "plan" && !routing.is_qa
-        ? "\n\n[COST-SAVING PLAN MODE: Do NOT write full Python scripts yet. Instead, output a concrete, structured Actuarial Execution Plan covering: (1) Clarifying questions / assumptions to confirm, (2) Exact tab/slide/screen architecture, (3) Exact Excel/mathematical formulas and color-coding rules to implement, and (4) Mandatory reconciliation & audit checks.]"
-        : "";
+      // IMPORTANT: Never leak RAG governance hints into the Raw baseline card!
+      const rawUserPrompt = depthMode === "plan" && !routing.is_qa
+        ? `${query}\n\n(Provide a structured implementation plan rather than full code.)`
+        : query;
 
-      const rawUserPrompt = query + planSuffix;
+      const ragPlanGuidance = depthMode === "plan" && !routing.is_qa
+        ? "\n\n[OUTPUT FORMAT: Produce a rigorous, concrete Actuarial Execution Blueprint (tab/slide/screen architecture, exact Excel/mathematical formulas, color-coding & formatting standards, worked verification example, and PASS/FAIL self-review checklist) rather than raw Python script code.]"
+        : "";
 
       let rightSysPrompt = "";
       let awaitingStage2 = false;
@@ -1384,17 +1582,19 @@ body {
         rightSysPrompt = `${INDEX.common_orchestrator_prompt}\n\nACTIVE_ROUTE: STAGE_1_INTAKE_QA\nMATCHED_SKILL: ${sk.skill_id}\n\n${sk.stage1_markdown}`;
         awaitingStage2 = true;
       } else {
-        rightSysPrompt = `${INDEX.common_orchestrator_prompt}\n\nACTIVE_ROUTE: STAGE_2_BUILD (1-Click Live Benchmark Mode: First list the brief Stage-1 Governance Questions you require sign-off on, then immediately present the complete Stage-2 Governed Architecture, Exact Formulas, Color Standards, and Self-Review Checks using recommended actuarial defaults.)\nMATCHED_SKILL: ${sk.skill_id}\n\n${sk.stage1_markdown}\n\n${sk.stage2_markdown}`;
+        rightSysPrompt = `${INDEX.common_orchestrator_prompt}\n\nACTIVE_ROUTE: STAGE_2_BUILD (1-Click Full Benchmark Mode: Open with a compact 3-bullet 'Governance Intake Assumptions Flagged for Sign-Off' box, then deliver the complete, deeply detailed Stage-2 Governed Deliverable Plan applying every rule below—action-title storyboard tables, exact formulas, color coding, reconciliation checks, and design justification.)\nMATCHED_SKILL: ${sk.skill_id}\n\n${sk.stage1_markdown}\n\n${sk.stage2_markdown}`;
       }
-      const rightUserPrompt = query + planSuffix;
+      const rightUserPrompt = query + ragPlanGuidance;
 
-      const displayModelLabel = requestedModel === "auto" ? (lastWorkingModel || "Auto-Flash") : requestedModel;
+      const targetModel = requestedModel === "auto"
+        ? (lastWorkingModel || discoveredLiveModels[0] || "gemini-3.5-flash-lite")
+        : requestedModel;
 
       appState.phase = "running";
       appState.query = query;
       appState.routing = routing;
       appState.selectedSvgNode = routing.is_qa ? "qa" : "router";
-      appState.left = { status: "loading", text: "", promptSent: rawUserPrompt, latencyMs: 0, inTok: 0, outTok: 0, model: displayModelLabel, failoverNote: "", timestamp: "", error: "" };
+      appState.left = { status: "loading", text: "", promptSent: rawUserPrompt, latencyMs: 0, inTok: 0, outTok: 0, model: targetModel, failoverNote: "", timestamp: "", error: "" };
       appState.right = {
         status: "loading",
         text: "",
@@ -1402,7 +1602,7 @@ body {
         latencyMs: 0,
         inTok: 0,
         outTok: 0,
-        model: displayModelLabel,
+        model: targetModel,
         failoverNote: "",
         timestamp: "",
         error: "",
@@ -1410,8 +1610,7 @@ body {
         userStage1Reply: sk.ui_options[0] || ""
       };
 
-      const btn = document.getElementById("btn-run-query");
-      btn.disabled = true;
+      setRunningButtons(true);
       runStartTime = performance.now();
       if (timerHandle) clearInterval(timerHandle);
       timerHandle = setInterval(() => {
@@ -1421,39 +1620,36 @@ body {
 
       renderAll();
 
-      const maxTok = depthMode === "plan" ? 2400 : 4096;
-
-      // Pre-sync available models once so both parallel calls pick the same active model immediately
-      if (!discoveredLiveModels.length) {
-        await fetchAvailableModels(apiKey);
-      }
-      const targetModel = requestedModel === "auto"
-        ? (lastWorkingModel || discoveredLiveModels[0] || "gemini-3.8-flash")
-        : requestedModel;
+      const maxTok = depthMode === "plan" ? 2800 : 4096;
 
       const pLeft = callGeminiWithFailover({
         apiKey,
         requestedModel: targetModel,
         systemInstruction: "",
         userPrompt: rawUserPrompt,
-        maxOutputTokens: maxTok
+        maxOutputTokens: maxTok,
+        parentSignal: signal
       })
         .then(res => {
           appState.left = { ...appState.left, status: "done", model: res.modelUsed, ...res };
           renderWorkbench();
         })
         .catch(err => {
-          appState.left = { ...appState.left, status: "error", error: err.message };
+          if (err.userStopped) {
+            appState.left = { ...appState.left, status: "stopped", error: "Stopped by user." };
+          } else {
+            appState.left = { ...appState.left, status: "error", error: err.message };
+          }
           renderWorkbench();
         });
 
-      // Slight 220ms stagger prevents burst RPM collisions on free-tier AI Studio keys
-      const pRight = sleep(220).then(() => callGeminiWithFailover({
+      const pRight = sleep(180).then(() => callGeminiWithFailover({
         apiKey,
         requestedModel: lastWorkingModel || targetModel,
         systemInstruction: rightSysPrompt,
         userPrompt: rightUserPrompt,
-        maxOutputTokens: maxTok
+        maxOutputTokens: maxTok,
+        parentSignal: signal
       }))
         .then(res => {
           appState.right = { ...appState.right, status: "done", model: res.modelUsed, ...res };
@@ -1462,46 +1658,57 @@ body {
           renderWorkbench();
         })
         .catch(err => {
-          appState.right = { ...appState.right, status: "error", error: err.message };
-          badge.className = "badge badge-risk";
-          badge.textContent = `API Error: ${trunc(err.message, 34)}`;
+          if (err.userStopped) {
+            appState.right = { ...appState.right, status: "stopped", error: "Stopped by user." };
+          } else {
+            appState.right = { ...appState.right, status: "error", error: err.message };
+            badge.className = "badge badge-risk";
+            badge.textContent = `API Error: ${trunc(err.message, 34)}`;
+          }
           renderWorkbench();
         });
 
       await Promise.allSettled([pLeft, pRight]);
       if (timerHandle) clearInterval(timerHandle);
-      btn.disabled = false;
-      appState.phase = (appState.left.status === "error" && appState.right.status === "error") ? "error" : "complete";
-
-      appState.logs.unshift({
-        timestamp: new Date().toISOString(),
-        query,
-        matched_skill: routing.routed_skill_id,
-        confidence: routing.confidence,
-        model: appState.right.model,
-        raw_prompt_tokens: appState.left.inTok,
-        rag_prompt_tokens: appState.right.inTok,
-        rag_latency_ms: appState.right.latencyMs
-      });
-      appState.logs = appState.logs.slice(0, 12);
+      setRunningButtons(false);
+      if (appState.left.status !== "stopped" || appState.right.status !== "stopped") {
+        appState.phase = (appState.left.status === "error" && appState.right.status === "error") ? "error" : "complete";
+        appState.logs.unshift({
+          timestamp: new Date().toISOString(),
+          query,
+          matched_skill: routing.routed_skill_id,
+          confidence: routing.confidence,
+          model: appState.right.model,
+          raw_prompt_tokens: appState.left.inTok,
+          rag_prompt_tokens: appState.right.inTok,
+          rag_latency_ms: appState.right.latencyMs
+        });
+        appState.logs = appState.logs.slice(0, 12);
+      }
       renderAll();
     }
 
-    async function runStage2FollowUp() {
+    async function runStage2FollowUp(useDefaultsOnly = false) {
       const apiKey = getApiKey();
       if (!apiKey || !appState.routing) return;
       const replyInput = document.getElementById("stage1-reply-input");
-      const userReply = (replyInput ? replyInput.value : appState.right.userStage1Reply).trim() || "Proceed with recommended actuarial defaults.";
+      const sk = appState.routing.skill;
+      const userReply = useDefaultsOnly
+        ? `Use recommended corporate defaults (${sk.ui_options[0] || "standard"}).`
+        : ((replyInput ? replyInput.value : appState.right.userStage1Reply).trim() || `Use recommended corporate defaults (${sk.ui_options[0] || "standard"}).`);
+
       const requestedModel = document.getElementById("gemini-model-select").value;
       const depthMode = document.getElementById("depth-mode-select").value;
-      const sk = appState.routing.skill;
 
-      const planSuffix = depthMode === "plan"
-        ? "\n\n[COST-SAVING PLAN MODE: Output the complete governed Execution Plan, Tab/Screen Architecture, Exact Excel/Mathematical Formulas, Color-Coding Map, and Self-Review Reconciliation Checklist rather than full raw script code.]"
+      if (activeAbortController) activeAbortController.abort("STAGE2_RUN");
+      activeAbortController = new AbortController();
+
+      const ragPlanGuidance = depthMode === "plan"
+        ? "\n\n[OUTPUT FORMAT: Deliver the complete, deeply detailed Stage-2 Governed Execution Plan incorporating my confirmed Stage-1 answers above—including exact slide action-title storyboard / tab architecture, flowcharts/infographics or live Excel formulas, color/template rules, self-review audit checks, and closing design justification.]"
         : "";
 
       const sysPrompt = `${INDEX.common_orchestrator_prompt}\n\nACTIVE_ROUTE: STAGE_2_BUILD\nMATCHED_SKILL: ${sk.skill_id}\n\n## CONFIRMED ACTUARY STAGE-1 ANSWERS\n${userReply}\n\n${sk.stage2_markdown}`;
-      const usrPrompt = appState.query + planSuffix;
+      const usrPrompt = appState.query + ragPlanGuidance;
 
       appState.phase = "running";
       appState.selectedSvgNode = "stage2";
@@ -1509,7 +1716,13 @@ body {
       appState.right.awaitingStage2 = false;
       appState.right.userStage1Reply = userReply;
       appState.right.promptSent = `[SYSTEM INSTRUCTION]\n${sysPrompt}\n\n[USER]\n${usrPrompt}`;
+      setRunningButtons(true);
       runStartTime = performance.now();
+      if (timerHandle) clearInterval(timerHandle);
+      timerHandle = setInterval(() => {
+        const elapsed = ((performance.now() - runStartTime) / 1000).toFixed(1);
+        document.querySelectorAll(".live-elapsed").forEach(el => { el.textContent = `${elapsed}s`; });
+      }, 150);
       renderAll();
 
       try {
@@ -1518,14 +1731,21 @@ body {
           requestedModel: lastWorkingModel || requestedModel,
           systemInstruction: sysPrompt,
           userPrompt: usrPrompt,
-          maxOutputTokens: depthMode === "plan" ? 2400 : 4096
+          maxOutputTokens: depthMode === "plan" ? 3000 : 4096,
+          parentSignal: activeAbortController.signal
         });
         appState.right = { ...appState.right, status: "done", model: res.modelUsed, ...res, awaitingStage2: false };
         appState.phase = "complete";
       } catch (err) {
-        appState.right = { ...appState.right, status: "error", error: err.message };
-        appState.phase = "error";
+        if (err.userStopped) {
+          appState.right = { ...appState.right, status: "stopped", error: "Stopped by user." };
+        } else {
+          appState.right = { ...appState.right, status: "error", error: err.message };
+          appState.phase = "error";
+        }
       }
+      if (timerHandle) clearInterval(timerHandle);
+      setRunningButtons(false);
       renderAll();
     }
 
@@ -1644,8 +1864,17 @@ body {
             <div class="spinner"></div>
             <div style="font-weight:700;">Calling Gemini Live (<span class="mono">${esc(side.model)}</span>)… <span class="live-elapsed mono">0.0s</span></div>
             <div style="font-size:12px; color:var(--ink-500);">
-              Auto-failover protection active • Streaming live from generativelanguage.googleapis.com
+              22s anti-hang timeout &amp; auto-failover active • Click <strong>⏹ Stop Generation</strong> anytime
             </div>
+          </div>
+        `;
+      }
+
+      if (side.status === "stopped") {
+        return `
+          <div class="blank-placeholder" style="border-color:var(--warn-border); background:var(--warn-bg); color:var(--warn-ink);">
+            <div class="blank-title" style="color:var(--warn-ink);">⏹ Generation Stopped by User</div>
+            <div style="font-size:12.5px;">In-flight Gemini request cancelled cleanly. Ready for your next run.</div>
           </div>
         `;
       }
@@ -1653,7 +1882,7 @@ body {
       if (side.status === "error") {
         return `
           <div class="blank-placeholder" style="border-color:var(--risk-border); background:var(--risk-bg); color:var(--risk-ink);">
-            <div class="blank-title" style="color:var(--risk-ink);">Gemini API Error (After Auto-Failover Retries)</div>
+            <div class="blank-title" style="color:var(--risk-ink);">Gemini API Error</div>
             <div class="mono" style="font-size:12px;">${esc(side.error)}</div>
             <button class="btn-small" style="margin-top:8px;" onclick="runLiveComparison()">Retry Live Run ↻</button>
           </div>
@@ -1666,14 +1895,15 @@ body {
         stage2Box = `
           <div class="stage2-followup-box">
             <div style="font-size:12.5px; font-weight:700; color:var(--ink-900);">
-              Turn 2 — Reply to Gemini's Stage-1 Questions &amp; Generate Governed Stage-2 Plan:
+              Step 2 — Answer Gemini's Stage-1 Intake Questions to Generate Your Governed Output:
             </div>
             <div class="option-chip-row">
-              ${opts.map(o => `<button class="starter-chip" onclick="fillStage1Reply(${JSON.stringify(o).replace(/"/g, '&quot;')})">${esc(trunc(o, 44))}</button>`).join("")}
+              ${opts.map(o => `<button class="starter-chip" onclick="fillStage1Reply(${JSON.stringify(o).replace(/"/g, '&quot;')})">${esc(trunc(o, 46))}</button>`).join("")}
             </div>
-            <div style="display:flex; gap:8px;">
-              <input id="stage1-reply-input" type="text" class="query-input" style="padding:7px 10px; font-size:12.5px;" value="${esc(side.userStage1Reply)}" placeholder="Type your answers or click a quick choice above..."/>
-              <button class="btn-primary" style="padding:7px 13px; font-size:12.5px;" onclick="runStage2FollowUp()">Run Stage 2 Live →</button>
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              <input id="stage1-reply-input" type="text" class="query-input" style="padding:7px 10px; font-size:12.5px; flex:1; min-width:200px;" value="${esc(side.userStage1Reply)}" placeholder="Type your answers (e.g., Low text, heavy flowcharts, corporate blue palette)..."/>
+              <button class="btn-primary" style="padding:7px 13px; font-size:12.5px;" onclick="runStage2FollowUp(false)">Submit Answers &amp; Build Stage 2 →</button>
+              <button class="btn-small" onclick="runStage2FollowUp(true)">Use Defaults →</button>
             </div>
           </div>
         `;
@@ -1725,7 +1955,7 @@ body {
             ${rightSub}
           </div>
           <span class="badge ${appState.right.status === 'done' ? 'badge-pass' : 'badge-neutral'}">
-            ${r ? (r.triggered_fallback ? "τ < 0.32 → Q&A" : (r.is_qa ? "DIRECT Q&A SKILL" : (appState.right.awaitingStage2 ? "STAGE 1 GATE LIVE" : "GOVERNED SKILL-RAG"))) : "AWAITING QUERY"}
+            ${r ? (r.triggered_fallback ? "τ < 0.32 → Q&A" : (r.is_qa ? "DIRECT Q&A SKILL" : (appState.right.awaitingStage2 ? "STAGE 1 GATE LIVE" : "STAGE 2 GOVERNED"))) : "AWAITING QUERY"}
           </span>
         </div>
         ${renderCardBody(appState.right, true)}
@@ -1785,7 +2015,7 @@ body {
           </defs>
 
           <rect x="435" y="12" width="435" height="122" rx="10" fill="#f1f5f9" opacity="0.65"/>
-          <text x="448" y="29" font-size="10.5" font-weight="700" fill="#475569" letter-spacing="0.05em">UPPER LANE — DELIVERABLE SKILLS (01..06, SCORE ≥ 0.32)</text>
+          <text x="448" y="29" font-size="10.5" font-weight="700" fill="#475569" letter-spacing="0.05em">UPPER LANE — DELIVERABLE SKILLS (01..06, ANCHOR + DOMINANCE GATE)</text>
 
           <rect x="435" y="154" width="435" height="114" rx="10" fill="#f0fdfa" opacity="0.65"/>
           <text x="448" y="171" font-size="10.5" font-weight="700" fill="#0f766e" letter-spacing="0.05em">LOWER FAST-PATH — DIRECT ACTUARIAL Q&amp;A (SKILL 07 OR τ &lt; 0.32)</text>
@@ -1808,23 +2038,23 @@ body {
             <rect class="node-box" x="232" y="92" width="173" height="96" rx="10" fill="#ffffff" stroke="${hasRun ? C_PRIMARY : C_MUTED_STROKE}" stroke-width="2"/>
             <text x="244" y="112" font-size="10.5" font-weight="700" fill="${hasRun ? C_PRIMARY : C_MUTED_TEXT}">2. $0 VECTOR ROUTER</text>
             <text x="244" y="132" font-size="11.5" font-weight="700" fill="${C_INK}">${hasRun ? esc(trunc(r.routed_skill_id, 22)) : "Standby"}</text>
-            <text x="244" y="150" font-size="10.5" font-family="monospace" fill="#334155">${hasRun ? `Conf: ${r.confidence.toFixed(2)} (+${r.margin.toFixed(2)})` : "τ = 0.32 floor"}</text>
+            <text x="244" y="150" font-size="10.5" font-family="monospace" fill="#334155">${hasRun ? `Conf: ${r.confidence.toFixed(2)} (+${r.margin.toFixed(2)})` : "Anchor + Dominance"}</text>
             <text x="244" y="170" font-size="10.5" font-weight="700" fill="${!hasRun ? C_MUTED_TEXT : (isQA ? C_TEAL : C_PASS)}">
-              ${!hasRun ? "Waiting…" : (r.triggered_fallback ? "τ < 0.32 → Q&A" : (isQA ? "Skill 07 Q&A" : "τ ≥ 0.32 → Builder"))}
+              ${!hasRun ? "Waiting…" : (r.triggered_fallback ? "τ < 0.32 → Q&A" : (isQA ? "Skill 07 Q&A" : "Matched Builder ✓"))}
             </text>
           </g>
 
           <g class="svg-node" opacity="${builderOn ? 1 : 0.45}" onclick="selectSvgNode('stage1')" ${ring("stage1")}>
             <rect class="node-box" x="452" y="38" width="184" height="82" rx="10" fill="${s1Fill}" stroke="${s1Stroke}" stroke-width="2"/>
             <text x="464" y="58" font-size="10.5" font-weight="700" fill="${builderOn ? s1Stroke : C_MUTED_TEXT}">3A. STAGE 1 GATE</text>
-            <text x="464" y="77" font-size="11.5" font-weight="600" fill="${C_INK}">${!builderOn ? "Inactive" : (appState.right.awaitingStage2 ? "Asking User Live…" : "Included ✓")}</text>
+            <text x="464" y="77" font-size="11.5" font-weight="600" fill="${C_INK}">${!builderOn ? "Inactive" : (appState.right.awaitingStage2 ? "Asking User Live…" : "Confirmed ✓")}</text>
             <text x="464" y="96" font-size="10.5" font-family="monospace" fill="#334155">${builderOn ? `Stg1: ${r.skill.tokens.stage1} tok` : "Clarification Gate"}</text>
           </g>
 
           <g class="svg-node" opacity="${builderOn ? (stage2Done ? 1 : 0.55) : 0.4}" onclick="selectSvgNode('stage2')" ${ring("stage2")}>
             <rect class="node-box" x="676" y="38" width="182" height="82" rx="10" fill="${s2Fill}" stroke="${s2Stroke}" stroke-width="2"/>
             <text x="688" y="58" font-size="10.5" font-weight="700" fill="${stage2Done ? C_PRIMARY : C_MUTED_TEXT}">4A. STAGE 2 BLUEPRINT</text>
-            <text x="688" y="77" font-size="11.5" font-weight="600" fill="${C_INK}">${stage2Done ? "Rules Injected ✓" : (builderOn && appState.right.awaitingStage2 ? "Awaiting Reply" : "Standby")}</text>
+            <text x="688" y="77" font-size="11.5" font-weight="600" fill="${C_INK}">${stage2Done ? "Rules Injected ✓" : (builderOn && appState.right.awaitingStage2 ? "Awaiting Your Reply" : "Standby")}</text>
             <text x="688" y="96" font-size="10.5" font-family="monospace" fill="#334155">${builderOn ? `Stg2: ${r.skill.tokens.stage2} tok` : "Formula &amp; Checks"}</text>
           </g>
 
@@ -1832,26 +2062,26 @@ body {
             <rect class="node-box" x="524" y="180" width="251" height="74" rx="10" fill="${qaFill}" stroke="${qaStroke}" stroke-width="2"/>
             <text x="536" y="200" font-size="10.5" font-weight="700" fill="${isQA ? C_TEAL : C_MUTED_TEXT}">3B. DIRECT ACTUARIAL Q&amp;A BYPASS</text>
             <text x="536" y="219" font-size="11.5" font-weight="600" fill="${C_INK}">${isQA ? "Active Fast-Path ✓" : "Standby"}</text>
-            <text x="536" y="238" font-size="10.5" fill="#334155">Assumptions → Formula → Caveats</text>
+            <text x="536" y="238" font-size="10.5" fill="#334155">Assumptions → KaTeX Math → Caveats</text>
           </g>
 
           <g class="svg-node" onclick="selectSvgNode('output')" ${ring("output")}>
             <rect class="node-box" x="912" y="92" width="192" height="96" rx="10" fill="${outFill}" stroke="${outStroke}" stroke-width="2.2"/>
             <text x="924" y="112" font-size="10.5" font-weight="700" fill="${outStroke}">5. LIVE GEMINI API</text>
             <text x="924" y="132" font-size="11.5" font-weight="700" fill="${C_INK}">${phase === "running" ? "Generating Live…" : (llmDone ? appState.right.model : "Idle (Blank)")}</text>
-            <text x="924" y="150" font-size="10.5" font-family="monospace" fill="#334155">${llmDone ? `In:${appState.right.inTok} Out:${appState.right.outTok}` : "Auto-Failover Ready"}</text>
-            <text x="924" y="169" font-size="10.5" font-weight="700" fill="${llmDone ? C_PASS : C_MUTED_TEXT}">${llmDone ? `✓ ${appState.right.latencyMs} ms Live` : "No Canned Output"}</text>
+            <text x="924" y="150" font-size="10.5" font-family="monospace" fill="#334155">${llmDone ? `In:${appState.right.inTok} Out:${appState.right.outTok}` : "22s Timeout + Stop Btn"}</text>
+            <text x="924" y="169" font-size="10.5" font-weight="700" fill="${llmDone ? C_PASS : C_MUTED_TEXT}">${llmDone ? `✓ ${appState.right.latencyMs} ms Live` : "KaTeX Math Ready"}</text>
           </g>
         </svg>
       `;
 
       const DETAILS = {
         query: hasRun ? `<strong>Node 1 (Live Query):</strong> Sent simultaneously to Raw Gemini and Skill-RAG Gemini: <em>"${esc(trunc(appState.query, 70))}"</em>` : `<strong>Node 1 (Idle):</strong> Waiting for you to enter a query and click <strong>Run Live Gemini Comparison</strong>.`,
-        router: hasRun ? `<strong>Node 2 ($0 Local Vector Router):</strong> Asymmetric short-query cosine matched <code>${esc(r.routed_skill_id)}</code> at <code>${r.confidence.toFixed(2)}</code>.` : `<strong>Node 2 (Idle):</strong> Will compute pivoted asymmetric cosine across all 7 YAML headers locally at $0 API cost.`,
-        stage1: `<strong>Node 3A (Stage 1 Gate):</strong> Enforces upfront clarification questions before locking complex actuarial assumptions.`,
-        stage2: `<strong>Node 4A (Stage 2 Blueprint):</strong> Injects strict formula-only rules, color coding, source tie-outs, and self-review checks into Gemini's system instruction.`,
-        qa: `<strong>Node 3B (Direct Q&amp;A Bypass):</strong> Routes conceptual/methodology questions straight to Gemini with structured formula &amp; ASOP rules.`,
-        output: llmDone ? `<strong>Node 5 (Live Gemini Proof):</strong> Executed live on <code>${esc(appState.right.model)}</code> — Raw took <code>${appState.left.latencyMs} ms</code>; Skill-RAG took <code>${appState.right.latencyMs} ms</code>.` : `<strong>Node 5 (Self-Healing Gemini Client):</strong> Auto-routes across <code>gemini-3.8-flash</code> / <code>3.5-flash-lite</code> / live discovered models with 404 &amp; 429 failover.`
+        router: hasRun ? `<strong>Node 2 ($0 Anchor + Dominance Router):</strong> Matched <code>${esc(r.routed_skill_id)}</code> at <code>${r.confidence.toFixed(2)}</code> (margin <code>+${r.margin.toFixed(2)}</code>).` : `<strong>Node 2 (Idle):</strong> Computes anchor-boosted asymmetric cosine locally at $0 API cost.`,
+        stage1: `<strong>Node 3A (Stage 1 Gate):</strong> Pauses to confirm brand template, text-vs-infographic density, or actuarial scope before building.`,
+        stage2: `<strong>Node 4A (Stage 2 Blueprint):</strong> Combines your confirmed Stage-1 answers with strict Stage-2 governance rules.`,
+        qa: `<strong>Node 3B (Direct Q&amp;A Bypass):</strong> Renders mathematical equations cleanly with KaTeX + offline fallback.`,
+        output: llmDone ? `<strong>Node 5 (Live Gemini Proof):</strong> Executed live on <code>${esc(appState.right.model)}</code> — Raw took <code>${appState.left.latencyMs} ms</code>; Skill-RAG took <code>${appState.right.latencyMs} ms</code>.` : `<strong>Node 5 (Resilient Gemini Client):</strong> Features 22s anti-hang timeout, instant ⏹ Stop button, and KaTeX equation rendering.`
       };
       document.getElementById("svg-node-inspector").innerHTML = `
         <div>${DETAILS[appState.selectedSvgNode] || DETAILS.output}</div>

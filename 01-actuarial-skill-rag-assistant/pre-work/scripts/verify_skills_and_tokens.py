@@ -68,17 +68,32 @@ BENCHMARK_QUERIES: List[Tuple[str, str]] = [
     # Out-of-distribution general questions -> must route to actuarial_domain_qa via threshold gate
     ("What is the intuition behind Poisson vs Negative Binomial overdispersion in claim frequency?", "actuarial_domain_qa"),
     ("Can you explain moral hazard versus adverse selection in personal lines motor insurance?", "actuarial_domain_qa"),
-    # Short 5-9 word casual live queries (including exact user test query)
+    # Short 5-9 word casual live queries (including exact user test queries)
     ("Make a plan to build and excel pricing model for a large account", "excel_governance_modeling"),
+    ("Create a plan to make the ppt explaining the impact of latest model change to underwriters", "consulting_ppt_builder"),
     ("make a clean ppt for pricing committee", "consulting_ppt_builder"),
+    ("prepare slides for underwriters on renewal rate changes", "consulting_ppt_builder"),
     ("build a web app for loss simulation", "governed_web_app_builder"),
     ("analyze this property slip pdf for coverages", "policy_document_analyzer"),
     ("extract claims from this pdf loss run", "loss_run_extractor"),
     ("map dependency graph for our excel rater", "excel_rater_dependency_graph"),
+    ("help me build an excel sheet to project quarterly attritional losses for management", "excel_governance_modeling"),
+    ("check if our bordereau pdf matches the claim totals in excel", "loss_run_extractor"),
+    ("summarize deductibles and exclusions from the casualty wording for underwriters", "policy_document_analyzer"),
 ]
 
 QA_FALLBACK_SKILL_ID = "actuarial_domain_qa"
 BUILDER_CONFIDENCE_THRESHOLD = 0.32
+
+# Unambiguous deliverable anchor patterns that prevent surrounding business context words from diluting intent
+SKILL_ANCHOR_PATTERNS: Dict[str, str] = {
+    "consulting_ppt_builder": r"\b(ppt|pptx|powerpoint|slide|slides|deck|storyboard|infographic|presentation)\b",
+    "loss_run_extractor": r"\b(loss\s+run|loss\s+runs|bordereau|bordereaux|claim\s+totals)\b",
+    "policy_document_analyzer": r"\b(policy\s+wording|policy\s+document|slip|slips|binder|insurance\s+tower|exclusions|endorsements|wording)\b",
+    "excel_rater_dependency_graph": r"\b(rater|dependency\s+graph|ceteris\s+paribus|factor\s+relations)\b",
+    "governed_web_app_builder": r"\b(web\s+app|web\s+application|streamlit|browser\s+tool|single-page\s+web|interactive\s+web)\b",
+    "excel_governance_modeling": r"\b(excel\s+model|excel\s+pricing|excel\s+sheet|excel\s+calculator|excel\s+workbook|spreadsheet|no\s+pivottables|no\s+vba)\b",
+}
 
 STOPWORDS = {
     "a", "an", "and", "are", "as", "at", "be", "by", "for", "from", "how", "in",
@@ -156,13 +171,28 @@ def tokenize_features(text: str) -> List[str]:
 
 
 def asymmetric_sim(q_vec: Dict[str, float], doc_vec: Dict[str, float]) -> float:
-    """Pivoted document-length cosine so short 5-8 word queries are not diluted by rich headers."""
+    """Pivoted document-length cosine so short or business-heavy queries are not diluted."""
     dot = sum(v * doc_vec.get(k, 0.0) for k, v in q_vec.items())
     norm_q = math.sqrt(sum(v * v for v in q_vec.values()))
     norm_d = math.sqrt(sum(v * v for v in doc_vec.values()))
     if norm_q == 0.0 or norm_d == 0.0:
         return 0.0
     return dot / (norm_q * (norm_d ** 0.55))
+
+
+def anchor_boost_for_query(query: str, sid: str) -> float:
+    pat = SKILL_ANCHOR_PATTERNS.get(sid)
+    if not pat:
+        return 0.0
+    matches = re.findall(pat, query.lower())
+    if not matches:
+        return 0.0
+    # Avoid boosting general Excel modeling if specialized rater / loss-run / policy anchor is present
+    if sid == "excel_governance_modeling":
+        for specialized in ("loss_run_extractor", "policy_document_analyzer", "excel_rater_dependency_graph"):
+            if re.search(SKILL_ANCHOR_PATTERNS[specialized], query.lower()):
+                return 0.0
+    return 0.38 + 0.08 * min(2, len(matches) - 1)
 
 
 def main() -> int:
@@ -252,7 +282,7 @@ def main() -> int:
     pos_vecs = {sid: to_tfidf(feats) for sid, feats in pos_docs.items()}
     neg_vecs = {sid: to_tfidf(feats) for sid, feats in neg_docs.items()}
 
-    print("\n36-QUERY DISAMBIGUATION, SHORT-QUERY & THRESHOLD (τ=0.32) BENCHMARK")
+    print("\n41-QUERY DISAMBIGUATION, ANCHOR & SMART THRESHOLD BENCHMARK")
     print("-" * 98)
     passed = 0
     for query, expected_sid in BENCHMARK_QUERIES:
@@ -261,18 +291,21 @@ def main() -> int:
         for sid in pos_vecs:
             raw_pos = asymmetric_sim(q_vec, pos_vecs[sid])
             raw_neg = asymmetric_sim(q_vec, neg_vecs[sid])
-            calibrated = max(0.0, min(0.98, (raw_pos - 0.30 * raw_neg) * 0.72))
+            boost = anchor_boost_for_query(query, sid)
+            calibrated = max(0.0, min(0.98, (raw_pos - 0.30 * raw_neg) * 0.72 + boost))
             scored.append((calibrated, sid))
         scored.sort(reverse=True)
         top_score, top_sid = scored[0]
         runner_up_score, runner_up_sid = scored[1]
 
-        # Enforce τ = 0.32 builder threshold: if no builder skill (01..06) >= 0.32, route to Q&A
+        # Smart threshold gate: only override a #1 builder match with Q&A when confidence < 0.32
+        # AND the #1 match does NOT clearly dominate #2 (>=1.75x with >=0.18 absolute floor)
         routed_sid = top_sid
         fallback_note = ""
-        if top_sid != QA_FALLBACK_SKILL_ID and top_score < BUILDER_CONFIDENCE_THRESHOLD:
+        dominates_runner_up = top_score >= 0.18 and top_score >= 1.75 * max(0.01, runner_up_score)
+        if top_sid != QA_FALLBACK_SKILL_ID and top_score < BUILDER_CONFIDENCE_THRESHOLD and not dominates_runner_up:
             routed_sid = QA_FALLBACK_SKILL_ID
-            fallback_note = " [τ<0.32->QA]"
+            fallback_note = " [τ->QA]"
 
         margin = top_score - runner_up_score
         ok = routed_sid == expected_sid
