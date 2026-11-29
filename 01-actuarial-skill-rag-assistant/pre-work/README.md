@@ -4,10 +4,10 @@ This `pre-work/` directory contains our complete **7-Skill Actuarial RAG Library
 
 ---
 
-## 1. Quick Start — Launch the Interactive View B Studio (`$0` / No API Key)
+## 1. Quick Start — Open the Live Interactive View B Studio (`$0` / No API Key)
 
-- **Option A — Zero-Install Single File:** Download and double-click **[`app/standalone_studio.html`](./app/standalone_studio.html)** in any browser (no Python or server needed).
-- **Option B — Local Python Server (with persistent `queries.jsonl` file logging):**
+- **Option A — Open Live Web Page (GitHub Pages — Zero Install):** **[Launch Actuarial Skill-RAG Studio ↗](https://satish-blip.github.io/AI_Hackathon/01-actuarial-skill-rag-assistant/pre-work/app/standalone_studio.html)** *(opens directly as a rendered interactive web app in your browser; HTML source at [`app/standalone_studio.html`](./app/standalone_studio.html))*.
+- **Option B — Local Python Server (with persistent disk `queries.jsonl` logging):**
   ```bash
   python3 01-actuarial-skill-rag-assistant/pre-work/app/server.py --port 8505
   ```
@@ -21,12 +21,12 @@ Inside the Studio you can:
 
 ## 2. Pipeline Architecture PDF & Saved Reference Outputs
 
-- **Pipeline Deck:** **[`docs/Actuarial-Skill-RAG-Pipeline-Architecture.pdf`](./docs/Actuarial-Skill-RAG-Pipeline-Architecture.pdf)** — 3-sheet executive visual walkthrough of offline `$0` indexing, dual-lane runtime routing, 7-skill disambiguation, token cost math, and View B Studio architecture.
+- **Pipeline Deck:** **[`docs/Actuarial-Skill-RAG-Pipeline-Architecture.pdf`](./docs/Actuarial-Skill-RAG-Pipeline-Architecture.pdf)** ([Open Direct PDF in Browser ↗](https://satish-blip.github.io/AI_Hackathon/01-actuarial-skill-rag-assistant/pre-work/docs/Actuarial-Skill-RAG-Pipeline-Architecture.pdf)) — 3-sheet executive visual walkthrough of offline `$0` indexing, dual-lane runtime routing, 7-skill disambiguation, token cost math, and View B Studio architecture.
 - **Saved Reference Deliverables (`app/sample_outputs/`):**
   - [`governed_excel_pricing_demo.xlsx`](./app/sample_outputs/governed_excel_pricing_demo.xlsx) — 5-tab left-to-right formula-driven pricing workbook (`Docs`, `Inputs`, `Calculations`, `Outputs`, `Checks`)
   - [`policy_tower_analysis_demo.xlsx`](./app/sample_outputs/policy_tower_analysis_demo.xlsx) — Actuarial policy schedule, peril/region aggregate deductibles, formula-checked Insurance Tower & exclusions
   - [`loss_run_reconciled_demo.xlsx`](./app/sample_outputs/loss_run_reconciled_demo.xlsx) — Standardized English claims, PDF control tie-out (`PASS`), and `SUMIF`/`COUNTIF` summary sheets
-  - [`rater_dependency_explorer_demo.html`](./app/sample_outputs/rater_dependency_explorer_demo.html) — Interactive 4-tab Excel Rater DAG & *Ceteris Paribus* premium sensitivity explorer
+  - **[Launch Interactive Rater Dependency Explorer Demo ↗](https://satish-blip.github.io/AI_Hackathon/01-actuarial-skill-rag-assistant/pre-work/app/sample_outputs/rater_dependency_explorer_demo.html)** *(source: [`rater_dependency_explorer_demo.html`](./app/sample_outputs/rater_dependency_explorer_demo.html))* — Interactive 4-tab Excel Rater DAG & *Ceteris Paribus* premium sensitivity explorer
 - **Schema & Orchestrator:** [`SKILL_SCHEMA_SPEC.md`](./SKILL_SCHEMA_SPEC.md) & [`prompts/00_common_orchestrator.md`](./prompts/00_common_orchestrator.md)
 
 ---

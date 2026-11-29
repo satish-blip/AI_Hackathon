@@ -56,8 +56,9 @@ AI_Hackathon/
 ### Explore Each Project
 
 - **Project 1 — Actuarial Skill-Augmented RAG Assistant**
+  - **[Launch Live Actuarial Skill-RAG Studio (Web App) ↗](https://satish-blip.github.io/AI_Hackathon/01-actuarial-skill-rag-assistant/pre-work/app/standalone_studio.html)**
   - [Project Overview & Build Specification (`README.md`)](./01-actuarial-skill-rag-assistant/README.md)
-  - [Pre-Work: 7 Governed RAG Skills & Zero-API View B Studio (`pre-work/`)](./01-actuarial-skill-rag-assistant/pre-work/README.md)
+  - [Pre-Work: 7 Governed RAG Skills & Studio Docs (`pre-work/`)](./01-actuarial-skill-rag-assistant/pre-work/README.md)
   - [Pre-Work Pipeline Architecture & Cost Engineering Deck (PDF)](./01-actuarial-skill-rag-assistant/pre-work/docs/Actuarial-Skill-RAG-Pipeline-Architecture.pdf)
   - [Original Pitch Brief (PDF)](./01-actuarial-skill-rag-assistant/docs/Actuarial-Skill-Augmented-RAG-Assistant-Deck.pdf)
 - **Project 2 — Governance-Led Actuarial Pricing Tool**
