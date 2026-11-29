@@ -1,58 +1,57 @@
-# Cost-Effective Actuarial Skill Schema Specification (`v1.0`)
+# Cost-Effective & Actuary-First Skill Schema Specification (`v2.0`)
 
-This document defines the standardized **3-Block Markdown Schema** used across all actuarial RAG skills in [`skills/`](./skills/). It is engineered specifically to minimize **embedding costs**, **runtime LLM input/output token spend**, and **retrieval false-positives** while enforcing strict actuarial governance.
+This document defines the standardized **3-Block Markdown Schema** and **Pre-Flight Router Contract** used across all actuarial RAG skills in [`skills/`](./skills/). It is designed specifically for **Pricing & Reserving Actuaries**—minimizing token costs, preventing unrequested code dumps, and stopping false-positive template hijacking when the skill library is compact.
 
 ---
 
 ## 1. File Structure Overview
 
-Every skill file MUST contain three clearly delimited blocks and stay under **1,000 total tokens**:
+Every skill file MUST contain three clearly delimited blocks and keep its runtime payload (`Stage 1 + Stage 2`) under **1,100 tokens**:
 
 ```markdown
 ---
 skill_id: unique_snake_case_id
-title: Human-Readable Skill Name
-version: "1.0"
-domain: Actuarial Domain Category
+title: Human-Readable Actuarial Skill Name
+version: "2.0"
+domain: P&C Actuarial Domain Category
 output_artifacts: [".xlsx", ".md"]
 intent_summary: >
-  Crisp 1-2 sentence semantic description of what this skill does and when to trigger it.
+  Crisp 1-2 sentence description of what actuarial deliverable this skill governs.
+when_not_to_use: >
+  Explicit boundary telling the Pre-Flight Router when NOT to enforce this skill's
+  deliverable template (e.g., general onboarding, conceptual understanding, or review questions).
 trigger_queries:
-  - "Realistic actuary query 1"
-  - "Realistic actuary query 2"
+  - "Realistic pricing/reserving actuary build or extraction request 1"
+  - "Realistic pricing/reserving actuary build or extraction request 2"
 negative_triggers:
-  - "Intent that looks similar (e.g. mentions Excel) but belongs to another skill"
+  - "Intent that shares keywords (e.g., rater or Excel) but belongs to another skill or advisory Q&A"
 ---
 
 ## STAGE 1: MANDATORY INTAKE & CLARIFICATION GATE
-[Compact ~150-230 token rules instructing the AI to pause, ask scope/context questions,
-present explicit numbered options, or request reference uploads BEFORE generating code/files.]
+[Compact ~130-240 token actuarial scoping questions with concrete options & recommended defaults.]
 
 <!-- STAGE_SPLIT -->
 
 ## STAGE 2: EXECUTION, GOVERNANCE & SELF-REVIEW BLUEPRINT
-[Compact ~500-700 token imperative rules, workbook/slide/UI schemas, formula & color standards,
-audit trail requirements, and mandatory self-review / reconciliation checks.]
+[Compact ~350-650 token actuarial deliverable structure, formula & tie-out standards,
+plain-English communication rules, and PASS/FAIL governance checks — ZERO Python/library boilerplate.]
 ```
 
 ---
 
-## 2. How the RAG Pipeline Uses This Schema to Cut Costs
+## 2. Two-Step Routing & Pre-Flight Skill-Need Gate
 
-| Pipeline Step | What Gets Embedded / Sent to the LLM | Cost & Accuracy Benefit |
+| Pipeline Step | What Runs | Accuracy & Cost Benefit |
 | :--- | :--- | :--- |
-| **Offline Indexing (`ingest.py`)** | Embed **only** `title + domain + intent_summary + trigger_queries` (plus `negative_triggers` for boundary contrast) using local `all-MiniLM-L6-v2` (ChromaDB default ONNX). Store Stage 1 and Stage 2 text in Chroma metadata. | **`$0.00` embedding API cost.** Prevents boilerplate governance rules from diluting vector similarity across Excel-heavy skills. |
-| **Turn 1 — Intake Gate** | Retrieve Top-1 skill and inject **only `STAGE 1`** (~180 tokens) into a fast, low-cost model tier (e.g., `gpt-4o-mini`, `gemini-2.5-flash`, `claude-haiku`). | **~65–75% fewer input tokens** on Turn 1; avoids generating a complex deliverable on guessed requirements. |
-| **Turn 2 — Governed Build** | Once the actuary answers Stage 1 questions (or explicitly says *"use defaults"*), inject **`STAGE 2`** (~550 tokens) alongside confirmed decisions. | Zero wasted retries; deterministic Python code generation (`openpyxl`, `python-pptx`, HTML/JSON) saves **3x–4x output tokens** vs. raw data streaming. |
+| **Step 1 — Local Vector Shortlist (`ingest.py`)** | Scores `title + domain + intent_summary + trigger_queries` (contrasted with `negative_triggers`) locally. | **`$0.00` embedding API cost.** Shortlists Top-2 candidate skills in `< 1 ms`. |
+| **Step 2 — Pre-Flight Skill-Need Router** | Evaluates the actuary's exact question against `intent_summary` + `when_not_to_use` to decide: **`ENFORCE_SKILL`**, **`REFERENCE_ONLY`**, or **`NO_SKILL_NEEDED`**. | **Prevents "When Skills Harm":** Advisory/onboarding queries (*"how to understand our rater"*) get P&C domain context (`REFERENCE_ONLY`) without forcing an unrequested HTML/PPT/Excel template. |
+| **Turn 1 / Turn 2 Execution** | Injects only the needed stage (`STAGE 1` intake gate, `STAGE 2` blueprint, or `REFERENCE_ONLY` domain guardrails). | **~80%+ token savings** vs. stuffing all 7 skills, with zero unrequested Python/HTML code dumps. |
 
 ---
 
-## 3. Authoring Guardrails for New Skills
+## 3. Authoring Guardrails for Actuarial Skills
 
-1. **Keep LLM Runtime Payload (`Stage 1 + Stage 2`) `<= 1,100` Tokens** (`Stage 1 <= 320` tokens, `Stage 2 <= 850` tokens; YAML frontmatter `<= 400` tokens is indexed locally and never sent to the LLM).
-2. **Use Imperative Rules (`MUST`, `NEVER`), Tables, and Formula Patterns** instead of conversational prose.
-3. **Include Explicit `negative_triggers`** whenever multiple skills share an output medium (such as `.xlsx` or `.html`).
-4. **Always Include Both Human Governance & Automated Self-Review:**
-   - Upfront clarification gate in `STAGE 1`.
-   - Formula/visual audit trail + `PASS`/`FAIL` reconciliation checks in `STAGE 2`.
-5. **Validate Before Committing:** Run `python3 01-actuarial-skill-rag-assistant/pre-work/scripts/verify_skills_and_tokens.py` to check schema compliance, token budgets, and Top-1 query routing.
+1. **Write for Actuaries, Never Software Engineers:** Describe workbook tabs, slide storyboards, rating flows, Excel formulas (`SUMIFS`, `INDEX/MATCH`, `MIN/MAX`), and actuarial tie-outs in plain P&C language. **Never** instruct the LLM to dump `python-pptx`, `openpyxl`, or HTML/JS scripts unless the user explicitly asks for code.
+2. **Always Define `when_not_to_use`:** Clearly state when a topic match should downgrade from `ENFORCE_SKILL` to `REFERENCE_ONLY`.
+3. **Keep Token Budgets Lean:** `YAML Header <= 400` tokens (local index only), `Stage 1 <= 320` tokens, `Stage 1 + Stage 2 <= 1,100` tokens.
+4. **Validate Before Committing:** Run `python3 01-actuarial-skill-rag-assistant/pre-work/scripts/verify_skills_and_tokens.py` to verify schema compliance, token budgets, Top-1 disambiguation, and Pre-Flight Router classifications.

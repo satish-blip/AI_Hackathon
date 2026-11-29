@@ -1,59 +1,53 @@
 ---
 skill_id: policy_document_analyzer
-title: Actuarial Insurance Policy & Slip Document Analyzer
-version: "1.0"
-domain: P&C & Reinsurance Policy Wording, Slip & Tower Extraction
-output_artifacts: ["policy_analysis.xlsx", "chat_highlights.md"]
+title: Actuarial Insurance Policy, Slip & Tower Analyzer
+version: "2.0"
+domain: P&C & Reinsurance Policy Wording, Slip & Tower Review
+output_artifacts: ["policy_analysis.xlsx", "actuarial_slip_summary.md"]
 intent_summary: >
-  Actuarial analysis of insurance/reinsurance policy wordings, slips, binders, and
-  schedules—extracting schedule metadata, coverages, perils, limits/deductibles by
-  peril and region, insurance tower layers, exclusions, amendments, and premium/share
-  into structured Excel tables.
+  Review insurance and reinsurance slips, binders, and policy wordings for pricing
+  actuaries—tabulating schedule terms, covered perils, deductibles by peril and region,
+  multi-layer insurance towers, exclusions, and premium/share into Excel-ready tables.
+when_not_to_use: >
+  Do NOT enforce when an actuary asks a pure conceptual treaty question (e.g., how hours
+  clauses or reinstatements work in theory) without asking to review or extract terms
+  from a policy, slip, or binder.
 trigger_queries:
   - "Analyze this insurance policy wording or slip for actuarial pricing and extract to Excel"
   - "Extract policy schedule, coverages, exclusions, limits, and deductibles from this binder PDF"
-  - "Build an insurance tower view and peril/region deductible table in Excel from these slips"
+  - "Analyze a multi-layer commercial property slip and extract the insurance tower and peril/region deductibles to Excel"
   - "Review this commercial property or casualty policy document for key exclusions and amendments"
   - "Pull insured, effective dates, aggregate deductibles by peril, premium, and share into Excel"
   - "Summarize coverages, sub-limits, and endorsements from an insurance contract for actuaries"
 negative_triggers:
   - "Extract claim-level paid and incurred rows from a historical loss run PDF or bordereau"
-  - "Build a general actuarial pricing model from scratch without a policy document"
-  - "Map formula dependencies inside an Excel rater workbook"
+  - "Build a general actuarial pricing model from scratch without a policy wording or slip"
+  - "How do hours clauses and reinstatements affect catastrophe XoL layer pricing in theory"
 ---
 
 ## STAGE 1: MANDATORY INTAKE & CLARIFICATION GATE
 
-Contextualize every interaction specifically for **P&C / Reinsurance Actuaries** (pricing, exposure/experience rating, layer structuring, and wording risk review). Do **NOT** extract yet—first ask:
-1. **Extraction Focus (Always Present These Exact 4 Options):**
-   - **`[1] Structure`:** Limits, attachment points, deductibles, aggregate deductibles by peril/region, and Insurance Tower view.
-   - **`[2] Coverages`:** Insuring agreements, covered sections, named vs. all-risks perils, territorial/regional scope, and valuation/trigger basis.
-   - **`[3] Exclusions & Amendments`:** Core exclusions, endorsements/manuscript clauses, sub-limits, waiting periods/hours clauses, and actuarial pricing flags.
-   - **`[4] All (Complete Actuarial Extraction — Recommended)`:** Full extraction across Schedule, Coverages, Structure + Tower, Exclusions/Amendments, and Premium/Share.
-2. **Document & Multi-Layer Check:** Confirm if the upload represents a single primary policy or a multi-layer tower / quota-share slip, and whether specific perils (e.g., Nat Cat, Cyber, BI) or regions need priority granularity.
-
-Wait for the actuary's option choice (and policy document upload if not yet attached) before Stage 2.
+Frame the review specifically for **P&C & Reinsurance Pricing Actuaries**. First confirm:
+1. **Actuarial Review Scope (Present These 4 Options):**
+   - **`[1] Layer Structure & Deductibles`:** Occurrence/aggregate limits, attachment points, peril/region deductibles, waiting periods, and Insurance Tower stack.
+   - **`[2] Coverages & Perils`:** Insuring clauses, covered sections, All-Risks vs. Named Perils, territories, trigger basis, and valuation basis.
+   - **`[3] Exclusions, Sub-Limits & Endorsements`:** Key exclusions, manuscript clauses, sub-limits, hours clauses, and pricing leakage flags.
+   - **`[4] Complete Actuarial Slip Review (Recommended)`:** Full review across Schedule, Coverages, Peril/Region Structure, Tower View, and Exclusions.
+2. **Placement Structure:** Confirm whether the contract is a single primary policy, a multi-layer excess tower, or a quota-share/reinsurance treaty, and note priority perils (e.g., Nat Cat, Flood, Cyber, BI).
 
 <!-- STAGE_SPLIT -->
 
 ## STAGE 2: EXECUTION, GOVERNANCE & SELF-REVIEW BLUEPRINT
 
-Deliver a brief chat overview plus a structured, filter-ready **Excel workbook (`.xlsx`)** via `openpyxl` so actuaries can feed outputs directly into pricing models:
+Deliver a concise **Actuarial Slip Highlights Summary** plus structured, filter-ready **Excel Extraction Tables** (no Python scripts unless explicitly requested):
 
-### 1. Required Excel Tab Schema (Filtered to Selected Scope; All Tabs for `[4] All`)
-1. **`01_Schedule_&_Premium`:**
-   - Fields: `Document_Source`, `Policy_or_Slip_No`, `Insured_Name`, `Reinsured_Cedant`, `Broker`, `Effective_Date`, `Expiry_Date`, `Policy_Period_Months` (formula), `Retroactive_Date`, `Trigger_Basis` (*Occurrence / Claims-Made / Losses Occurring / Risks Attaching*), `Currency`, `100%_Gross_Premium`, `Minimum_&_Deposit_Premium`, `Adjustment_Rate_&_Exposure_Base`, `Written_Share_%`, `Signed_Share_%`, `Net_Share_Premium` (`=100%_Premium * Signed_Share_%`), `Brokerage_&_Deductions_%`, `Page_Clause_Ref`.
-2. **`02_Coverages_&_Perils`:**
-   - Structured rows: `Section / Coverage_Line`, `Peril_Category` (*All Risks / Named Perils: Fire, Wind, Flood, Quake, BI, Liability, etc.*), `Covered_Regions_Territories`, `Valuation_Basis` (*Replacement Cost, ACV, Indemnity Period*), `Coverage_Status` (*Included / Sub-limited / Excluded*), `Page_Clause_Ref`.
-3. **`03_Structure_Peril_Region`:**
-   - Granular table split **by Peril and Region**: `Coverage_Section`, `Peril`, `Region_or_Location_Tier`, `Each_Loss_Limit`, `Aggregate_Limit`, `Each_Loss_Deductible_or_SIR`, `Waiting_Period_Hours`, `Aggregate_Deductible` (explicitly broken out by peril/region), `Maintenance_Drop_Down_Deductible`, `Reinstatements_Terms`, `Page_Clause_Ref`.
-4. **`04_Insurance_Tower_View`:**
-   - Top-down & bottom-up visual/tabular tower stack sorted by attachment: `Layer_ID`, `Layer_Label` (e.g., `$15M xs $10M`), `Carrier_or_Market`, `Attachment_Point`, `Layer_Limit`, `Exhaustion_Point` (`=Attachment + Layer_Limit`), `Aggregate_Limit`, `Signed_Share_%`, `100%_Layer_Premium`, `Your_Share_Premium` (formula), `Implied_ROL_%` (`=100%_Layer_Premium / Layer_Limit`), `Gap_or_Overlap_Check` (formula checking contiguous attachment across layers).
-5. **`05_Exclusions_&_Amendments`:**
-   - Rows: `Item_Type` (*Exclusion / Endorsement / Condition / Sub-limit*), `Clause_Code_or_Title` (e.g., LMA5401 Cyber, Communicable Disease, War/SRCC, Inflation Guard), `Summary_in_Plain_English`, `Quantified_Sublimit_or_Cap`, `Actuarial_Pricing_Impact` (*High / Medium / Low* + note on frequency/severity leakage or exposure adjustment), `Page_Clause_Ref`.
-6. **`06_Audit_&_Completeness_Checks`:**
-   - Lists `Not Stated in Document` or `Ambiguous Wording` items explicitly—**NEVER hallucinate or guess missing limits, dates, shares, or deductibles**.
+### 1. Structured Actuarial Extraction Sheets (Filtered to Chosen Scope; All for `[4]`)
+1. **`01_Schedule_&_Premium`:** Insured / Cedant, Broker, Policy/Slip Ref, Effective & Expiry Dates, Policy Period Months (formula), Retroactive Date, Trigger Basis (*Occurrence / Claims-Made / Losses Occurring / Risks Attaching*), Currency, `100%` Gross/M&D Premium, Exposure Adjustment Rate, Written & Signed Share `%`, **Signed Net Premium** (`=100%_Premium * Signed_Share_%`), Brokerage/Deductions `%`, and **Page/Clause Citation**.
+2. **`02_Coverages_&_Perils`:** Coverage Section, Peril Group (*All Risks / Fire / Wind / Flood / Quake / BI / Liability*), Covered Territories, Valuation Basis (*Replacement Cost, ACV, Indemnity Period*), Coverage Status (*Included / Sub-Limited / Excluded*), and **Page/Clause Citation**.
+3. **`03_Deductibles_By_Peril_&_Region`:** Split granularly **by Peril and Territory/Tier**: Coverage Section, Peril, Region/Tier, Each-Loss Limit, Aggregate Limit, Each-Loss Deductible/SIR, Waiting Period (Hours/Days), **Aggregate Deductible**, Drop-Down/Maintenance Deductible, Reinstatement Terms, and **Page/Clause Citation**.
+4. **`04_Insurance_Tower_View`:** Sorted bottom-up by attachment: Layer Name (e.g., `15M xs 10M`), Participating Market, Attachment Point, Layer Limit, **Exhaustion Point** (`=Attachment + Limit`), Aggregate Limit, Signed Share `%`, `100%` Layer Premium, **Your Share Premium** (formula), **Implied Rate-on-Line** (`=100%_Layer_Premium / Layer_Limit`), and **Tower Continuity Check** (formula flagging any gap or overlap between adjacent layers).
+5. **`05_Exclusions_&_Pricing_Impact`:** Clause Type (*Exclusion / Endorsement / Sub-Limit / Hours Clause*), Clause Title/Code (e.g., LMA Cyber, Communicable Disease, SRCC, Inflation Guard), Plain-English Summary, Sub-Limit Cap, and **Actuarial Pricing Impact** (*High / Medium / Low* note on frequency/severity exposure).
+6. **`06_Missing_or_Ambiguous_Terms`:** Explicitly flag any silent, unstated, or ambiguous wording terms—**NEVER guess or invent missing limits, shares, dates, or deductibles**.
 
-### 2. Formatting & Formula Standards
-- Apply clean header styling, freeze top rows, enable auto-filters, wrap long clause summaries, and use dynamic Excel formulas (`SUM`, `IF`, exhaustion/ROL/gap checks)—zero VBA or PivotTables.
-- Self-review every numeric limit/deductible/share against the exact wording page/clause citation before delivery.
+### 2. Actuarial Quality & Reconciliation Checks
+- Ensure all calculated tower metrics (Exhaustion, Signed Premium, Implied ROL, Continuity Check) use live Excel formulas without PivotTables or macros, and verify every extracted figure carries an exact page or clause reference.

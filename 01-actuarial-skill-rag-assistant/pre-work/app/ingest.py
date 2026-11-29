@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Offline $0 Local Skill Indexer (ingest.py).
+"""Offline $0 Local Skill Indexer (ingest.py — v2.0).
 
-Parses prompts/00_common_orchestrator.md and skills/01..07_*.md, extracts YAML Block 0,
-Stage 1, Stage 2, selectable Stage-1 intake options, token counts, and both:
-  1. Contrastive Block-0 TF-IDF + Bigram vectors (Primary $0 RAG Router)
-  2. Naive Full-Text Keyword vectors (Baseline comparison showing why full-text stuffing misfires)
+Parses prompts/00_common_orchestrator.md and skills/01..07_*.md, extracts YAML Block 0
+(including when_not_to_use boundaries for the Pre-Flight Skill-Need Router), Stage 1,
+Stage 2, selectable Stage-1 intake options, token counts, and contrastive Block-0 vectors.
 Persists everything cleanly to app/index/skill_index.json.
 """
 
@@ -31,40 +30,40 @@ STOPWORDS = {
 
 SKILL_UI_OPTIONS: Dict[str, List[str]] = {
     "excel_governance_modeling": [
-        "Multi-Tab Flow (Docs -> Inputs -> Calc -> Outputs -> Checks)",
-        "Single-Sheet Left-to-Right Compact Calculator",
-        "Include Sensitivity Matrix + Worked Formula Guide",
+        "Multi-Tab Flow (Notes -> Inputs -> Calculations -> Summary -> Checks)",
+        "Compact Single-Sheet Left-to-Right Pricing Calculator",
+        "Include Rate-Change Sensitivity Table + Worked Formula Check",
     ],
     "consulting_ppt_builder": [
-        "[1] Low Text / High Infographic (<=25 words/slide)",
-        "[2] Medium Balanced Consulting Style (Recommended)",
-        "[3] High Detail Technical Review + Override Brand Colors",
+        "[2] Balanced Story & Chart (35-55 words/slide, Recommended)",
+        "[1] Visual-First Executive Waterfalls & Diagrams (<=25 words/slide)",
+        "[3] Detailed Pricing Committee Pack + Segment Impact Tables",
     ],
     "governed_web_app_builder": [
-        "Single-Page Web App + 100-Row Live Excel Audit Mirror",
-        "Streamlit Interactive Simulator + Full CSV & AUDIT_TRAIL.md",
-        "Self-Contained HTML App + Dual-Estimator (MLE vs Analytical) Check",
+        "Single-Screen Pricing Tool + Shared-Seed Formula Excel Audit Mirror",
+        "Spliced Body-Tail Fit + MLE vs Method-of-Moments Dual Check",
+        "Include Plain-English (i) Diagnostic Plot Guides & AUDIT_TRAIL.md",
     ],
     "policy_document_analyzer": [
-        "[4] All — Full Actuarial Extraction (Schedule, Perils, Tower, Exclusions)",
-        "[1] Structure & Insurance Tower Only (Limits & Agg Deductibles)",
-        "[2] Coverages & Perils Only",
-        "[3] Exclusions, Sub-limits & Endorsements Only",
+        "[4] Complete Actuarial Slip Review (Schedule, Perils, Tower & Exclusions)",
+        "[1] Layer Structure, Peril/Region Deductibles & Tower View Only",
+        "[2] Coverages, Perils & Territorial Scope Only",
+        "[3] Exclusions, Sub-Limits, Hours Clauses & Pricing Impact Only",
     ],
     "loss_run_extractor": [
-        "Accident Year + Full ALAE/Recovery Tie-Out + Top-10 Losses (Default)",
-        "Policy Year Grouping + Indemnity-Only Summary",
-        "Apply $250k Large-Loss Excess Capping Helper",
+        "Accident Year + Paid/Case/ALAE/Recovery Tie-Out + Top-10 Claims (Default)",
+        "Policy Year Grouping + Indemnity-Only Experience Summary",
+        "Include 250k Large-Loss Excess Capping Formula Column",
     ],
     "excel_rater_dependency_graph": [
-        "[5] All 4 Views (Factors, Relations, Full DAG & Ceteris Paribus)",
-        "[4] One-Way Ceteris Paribus Final-Premium Sensitivity Focus",
-        "[3] Full Dependency Graph + Hardcoded Magic-Number Audit",
+        "[5] Complete 4-Part Rater Audit (Factors, Lookups, Flow & Sensitivity)",
+        "[4] One-Way (Ceteris Paribus) Final-Premium Sensitivity Focus",
+        "[3] End-to-End Rating Flow + Hardcoded Magic-Constant Flags",
     ],
     "actuarial_domain_qa": [
-        "Direct Structured Actuarial Q&A (Formula + Numerical Intuition + Caveats)",
-        "US Casualty / ASOP Context Emphasis",
-        "IFRS 17 / Solvency II International Context Emphasis",
+        "Direct P&C Actuarial Answer (Takeaway + Formula + Worked Check + Caveats)",
+        "Commercial Lines / Reinsurance Pricing Emphasis",
+        "Reserving / Credibility / ASOP & IFRS 17 Emphasis",
     ],
 }
 
@@ -75,11 +74,11 @@ SAMPLE_ARTIFACT_MAP: Dict[str, Dict[str, str]] = {
     },
     "consulting_ppt_builder": {
         "filename": "",
-        "label": "Storyboard + Python-PPTX Reference-Locked Generator Blueprint",
+        "label": "Executive Action-Title & Visual Storyboard Plan (Zero Python Scripts)",
     },
     "governed_web_app_builder": {
         "filename": "governed_excel_pricing_demo.xlsx",
-        "label": "AUDIT_TRAIL.md + Seed-Matched Formula Excel Mirror (.xlsx)",
+        "label": "AUDIT_TRAIL.md + Shared-Seed Formula Excel Audit Mirror (.xlsx)",
     },
     "policy_document_analyzer": {
         "filename": "policy_tower_analysis_demo.xlsx",
@@ -87,15 +86,15 @@ SAMPLE_ARTIFACT_MAP: Dict[str, Dict[str, str]] = {
     },
     "loss_run_extractor": {
         "filename": "loss_run_reconciled_demo.xlsx",
-        "label": "loss_run_reconciled_demo.xlsx (PDF Tie-Out + SUMIF/COUNTIF Sheets)",
+        "label": "loss_run_reconciled_demo.xlsx (Carrier Tie-Out + SUMIFS/COUNTIFS Tabs)",
     },
     "excel_rater_dependency_graph": {
         "filename": "rater_dependency_explorer_demo.html",
-        "label": "rater_dependency_explorer_demo.html (Interactive 4-Tab DAG & Sensitivity)",
+        "label": "rater_dependency_explorer_demo.html (Sample Interactive Rater Audit Demo)",
     },
     "actuarial_domain_qa": {
         "filename": "",
-        "label": "Single-Turn Governed Actuarial Domain Answer (Zero File Friction)",
+        "label": "Single-Turn P&C Actuarial Advisory Answer (Zero Intake Friction)",
     },
 }
 
@@ -175,7 +174,7 @@ def extract_stage1_bullets(stage1_text: str) -> List[str]:
             clean = re.sub(r"\*\*(.*?)\*\*", r"\1", clean)
             clean = clean.replace("`", "")
             bullets.append(clean)
-    return bullets[:4] or ["Direct Actuarial Q&A: Answers in a single governed turn without file-upload gates."]
+    return bullets[:4] or ["Direct Actuarial Q&A: Answers immediately in a single turn without intake gates."]
 
 
 def build_index() -> Dict[str, object]:
@@ -228,6 +227,7 @@ def build_index() -> Dict[str, object]:
                 "title": str(meta["title"]),
                 "domain": str(meta["domain"]),
                 "intent_summary": str(meta["intent_summary"]),
+                "when_not_to_use": str(meta.get("when_not_to_use", "")),
                 "output_artifacts": meta.get("output_artifacts", []),
                 "trigger_queries": meta.get("trigger_queries", []),
                 "negative_triggers": meta.get("negative_triggers", []),
@@ -266,7 +266,7 @@ def build_index() -> Dict[str, object]:
         skills_indexed.append(item)
 
     payload = {
-        "schema_version": "1.0",
+        "schema_version": "2.0",
         "builder_threshold": 0.32,
         "qa_fallback_skill_id": "actuarial_domain_qa",
         "common_orchestrator_prompt": common_prompt,
@@ -279,7 +279,7 @@ def build_index() -> Dict[str, object]:
 
     INDEX_OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     INDEX_OUT_PATH.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-    print(f"Indexed {len(skills_indexed)} skills -> {INDEX_OUT_PATH} (Full library = {total_library_llm_tokens} tok)")
+    print(f"Indexed {len(skills_indexed)} v2.0 skills -> {INDEX_OUT_PATH} (Full library = {total_library_llm_tokens} tok)")
     return payload
 
 
