@@ -1,0 +1,287 @@
+#!/usr/bin/env python3
+"""Offline $0 Local Skill Indexer (ingest.py).
+
+Parses prompts/00_common_orchestrator.md and skills/01..07_*.md, extracts YAML Block 0,
+Stage 1, Stage 2, selectable Stage-1 intake options, token counts, and both:
+  1. Contrastive Block-0 TF-IDF + Bigram vectors (Primary $0 RAG Router)
+  2. Naive Full-Text Keyword vectors (Baseline comparison showing why full-text stuffing misfires)
+Persists everything cleanly to app/index/skill_index.json.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import re
+from collections import Counter
+from pathlib import Path
+from typing import Dict, List
+
+PREWORK_DIR = Path(__file__).resolve().parent.parent
+SKILLS_DIR = PREWORK_DIR / "skills"
+COMMON_PROMPT_PATH = PREWORK_DIR / "prompts" / "00_common_orchestrator.md"
+INDEX_OUT_PATH = Path(__file__).resolve().parent / "index" / "skill_index.json"
+STAGE_DELIMITER = "<!-- STAGE_SPLIT -->"
+
+STOPWORDS = {
+    "a", "an", "and", "are", "as", "at", "be", "by", "for", "from", "how", "in",
+    "into", "is", "it", "my", "of", "on", "or", "our", "that", "the", "these",
+    "this", "to", "up", "with", "all", "make", "create", "build",
+}
+
+SKILL_UI_OPTIONS: Dict[str, List[str]] = {
+    "excel_governance_modeling": [
+        "Multi-Tab Flow (Docs -> Inputs -> Calc -> Outputs -> Checks)",
+        "Single-Sheet Left-to-Right Compact Calculator",
+        "Include Sensitivity Matrix + Worked Formula Guide",
+    ],
+    "consulting_ppt_builder": [
+        "[1] Low Text / High Infographic (<=25 words/slide)",
+        "[2] Medium Balanced Consulting Style (Recommended)",
+        "[3] High Detail Technical Review + Override Brand Colors",
+    ],
+    "governed_web_app_builder": [
+        "Single-Page Web App + 100-Row Live Excel Audit Mirror",
+        "Streamlit Interactive Simulator + Full CSV & AUDIT_TRAIL.md",
+        "Self-Contained HTML App + Dual-Estimator (MLE vs Analytical) Check",
+    ],
+    "policy_document_analyzer": [
+        "[4] All — Full Actuarial Extraction (Schedule, Perils, Tower, Exclusions)",
+        "[1] Structure & Insurance Tower Only (Limits & Agg Deductibles)",
+        "[2] Coverages & Perils Only",
+        "[3] Exclusions, Sub-limits & Endorsements Only",
+    ],
+    "loss_run_extractor": [
+        "Accident Year + Full ALAE/Recovery Tie-Out + Top-10 Losses (Default)",
+        "Policy Year Grouping + Indemnity-Only Summary",
+        "Apply $250k Large-Loss Excess Capping Helper",
+    ],
+    "excel_rater_dependency_graph": [
+        "[5] All 4 Views (Factors, Relations, Full DAG & Ceteris Paribus)",
+        "[4] One-Way Ceteris Paribus Final-Premium Sensitivity Focus",
+        "[3] Full Dependency Graph + Hardcoded Magic-Number Audit",
+    ],
+    "actuarial_domain_qa": [
+        "Direct Structured Actuarial Q&A (Formula + Numerical Intuition + Caveats)",
+        "US Casualty / ASOP Context Emphasis",
+        "IFRS 17 / Solvency II International Context Emphasis",
+    ],
+}
+
+SAMPLE_ARTIFACT_MAP: Dict[str, Dict[str, str]] = {
+    "excel_governance_modeling": {
+        "filename": "governed_excel_pricing_demo.xlsx",
+        "label": "governed_excel_pricing_demo.xlsx (5 Left-to-Right Formula Tabs)",
+    },
+    "consulting_ppt_builder": {
+        "filename": "",
+        "label": "Storyboard + Python-PPTX Reference-Locked Generator Blueprint",
+    },
+    "governed_web_app_builder": {
+        "filename": "governed_excel_pricing_demo.xlsx",
+        "label": "AUDIT_TRAIL.md + Seed-Matched Formula Excel Mirror (.xlsx)",
+    },
+    "policy_document_analyzer": {
+        "filename": "policy_tower_analysis_demo.xlsx",
+        "label": "policy_tower_analysis_demo.xlsx (Schedule, Perils, Tower & Exclusions)",
+    },
+    "loss_run_extractor": {
+        "filename": "loss_run_reconciled_demo.xlsx",
+        "label": "loss_run_reconciled_demo.xlsx (PDF Tie-Out + SUMIF/COUNTIF Sheets)",
+    },
+    "excel_rater_dependency_graph": {
+        "filename": "rater_dependency_explorer_demo.html",
+        "label": "rater_dependency_explorer_demo.html (Interactive 4-Tab DAG & Sensitivity)",
+    },
+    "actuarial_domain_qa": {
+        "filename": "",
+        "label": "Single-Turn Governed Actuarial Domain Answer (Zero File Friction)",
+    },
+}
+
+
+def estimate_bpe_tokens(text: str) -> int:
+    cleaned = re.sub(r"[-=]{3,}", "---", text)
+    return max(int(round(len(cleaned.split()) * 1.33)), int(round(len(cleaned) / 4.2)))
+
+
+def parse_simple_yaml(yaml_text: str) -> Dict[str, object]:
+    data: Dict[str, object] = {}
+    lines = yaml_text.strip().splitlines()
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if not line.strip() or line.strip().startswith("#"):
+            i += 1
+            continue
+        m = re.match(r"^([a-zA-Z0-9_]+):\s*(.*)$", line)
+        if not m:
+            i += 1
+            continue
+        key, rest = m.group(1), m.group(2).strip()
+        if rest == ">":
+            folded: List[str] = []
+            i += 1
+            while i < len(lines) and (lines[i].startswith("  ") or not lines[i].strip()):
+                if lines[i].strip():
+                    folded.append(lines[i].strip())
+                i += 1
+            data[key] = " ".join(folded)
+        elif rest == "":
+            items: List[str] = []
+            i += 1
+            while i < len(lines) and (lines[i].startswith("  ") or not lines[i].strip()):
+                stripped = lines[i].strip()
+                if stripped.startswith("- "):
+                    items.append(stripped[2:].strip().strip('"').strip("'"))
+                i += 1
+            data[key] = items
+        elif rest.startswith("[") and rest.endswith("]"):
+            inner = rest[1:-1].strip()
+            data[key] = [x.strip().strip('"').strip("'") for x in inner.split(",") if x.strip()]
+            i += 1
+        else:
+            data[key] = rest.strip('"').strip("'")
+            i += 1
+    return data
+
+
+def normalize_stem(word: str) -> str:
+    w = word.lower()
+    for suffix in ("ing", "tion", "ions", "ed", "es", "s"):
+        if len(w) > len(suffix) + 3 and w.endswith(suffix):
+            return w[: -len(suffix)]
+    return w
+
+
+def tokenize_features(text: str, include_bigrams: bool = True) -> List[str]:
+    raw_words = [
+        normalize_stem(w)
+        for w in re.findall(r"[a-zA-Z0-9]+", text.lower())
+        if w.lower() not in STOPWORDS and len(w) > 1
+    ]
+    if not include_bigrams:
+        return raw_words
+    bigrams = [f"{raw_words[j]}_{raw_words[j + 1]}" for j in range(len(raw_words) - 1)]
+    return raw_words + bigrams
+
+
+def extract_stage1_bullets(stage1_text: str) -> List[str]:
+    bullets: List[str] = []
+    for line in stage1_text.splitlines():
+        s = line.strip()
+        if re.match(r"^(\d+\.|-)\s+\*\*", s):
+            clean = re.sub(r"^(\d+\.|-)\s+", "", s)
+            clean = re.sub(r"\*\*(.*?)\*\*", r"\1", clean)
+            clean = clean.replace("`", "")
+            bullets.append(clean)
+    return bullets[:4] or ["Direct Actuarial Q&A: Answers in a single governed turn without file-upload gates."]
+
+
+def build_index() -> Dict[str, object]:
+    common_prompt = COMMON_PROMPT_PATH.read_text(encoding="utf-8").strip()
+    common_tokens = estimate_bpe_tokens(common_prompt)
+
+    skills_raw = []
+    df_block0: Counter[str] = Counter()
+    df_naive: Counter[str] = Counter()
+
+    for path in sorted(SKILLS_DIR.glob("*.md")):
+        raw = path.read_text(encoding="utf-8")
+        m = re.match(r"^---\n(.*?)\n---\n(.*)$", raw, flags=re.DOTALL)
+        if not m:
+            continue
+        yaml_raw, body = m.group(1), m.group(2)
+        meta = parse_simple_yaml(yaml_raw)
+        stage1, stage2 = body.split(STAGE_DELIMITER, 1)
+        stage1 = stage1.strip()
+        stage2 = stage2.strip()
+
+        sid = str(meta["skill_id"])
+        pos_text = " ".join(
+            [
+                str(meta["title"]) * 2,
+                str(meta["domain"]),
+                str(meta["intent_summary"]) * 2,
+                " ".join(meta.get("trigger_queries", [])),  # type: ignore[arg-type]
+            ]
+        )
+        neg_text = " ".join(meta.get("negative_triggers", []))  # type: ignore[arg-type]
+
+        pos_feats = tokenize_features(pos_text, include_bigrams=True)
+        neg_feats = tokenize_features(neg_text, include_bigrams=True)
+        naive_feats = tokenize_features(body, include_bigrams=False)
+
+        for t in set(pos_feats + neg_feats):
+            df_block0[t] += 1
+        for t in set(naive_feats):
+            df_naive[t] += 1
+
+        s1_tok = estimate_bpe_tokens(stage1)
+        s2_tok = estimate_bpe_tokens(stage2)
+        hdr_tok = estimate_bpe_tokens(yaml_raw)
+
+        skills_raw.append(
+            {
+                "file": path.name,
+                "skill_id": sid,
+                "title": str(meta["title"]),
+                "domain": str(meta["domain"]),
+                "intent_summary": str(meta["intent_summary"]),
+                "output_artifacts": meta.get("output_artifacts", []),
+                "trigger_queries": meta.get("trigger_queries", []),
+                "negative_triggers": meta.get("negative_triggers", []),
+                "stage1_markdown": stage1,
+                "stage2_markdown": stage2,
+                "stage1_questions": extract_stage1_bullets(stage1),
+                "ui_options": SKILL_UI_OPTIONS.get(sid, ["Use Recommended Actuarial Defaults"]),
+                "sample_artifact": SAMPLE_ARTIFACT_MAP.get(sid, {"filename": "", "label": ""}),
+                "tokens": {
+                    "header_index_only": hdr_tok,
+                    "stage1": s1_tok,
+                    "stage2": s2_tok,
+                    "llm_full": s1_tok + s2_tok,
+                },
+                "_pos_feats": pos_feats,
+                "_neg_feats": neg_feats,
+                "_naive_feats": naive_feats,
+            }
+        )
+
+    n = len(skills_raw)
+    idf_b0 = {t: round(math.log((1.0 + n) / (1.0 + f)) + 1.0, 5) for t, f in df_block0.items()}
+    idf_naive = {t: round(math.log((1.0 + n) / (1.0 + f)) + 1.0, 5) for t, f in df_naive.items()}
+
+    def vec(feats: List[str], idf_map: Dict[str, float]) -> Dict[str, float]:
+        tf = Counter(feats)
+        return {t: round((1.0 + math.log(c)) * idf_map.get(t, 1.4), 5) for t, c in tf.items()}
+
+    skills_indexed = []
+    total_library_llm_tokens = common_tokens
+    for item in skills_raw:
+        item["pos_vec"] = vec(item.pop("_pos_feats"), idf_b0)
+        item["neg_vec"] = vec(item.pop("_neg_feats"), idf_b0)
+        item["naive_vec"] = vec(item.pop("_naive_feats"), idf_naive)
+        total_library_llm_tokens += item["tokens"]["llm_full"]
+        skills_indexed.append(item)
+
+    payload = {
+        "schema_version": "1.0",
+        "builder_threshold": 0.32,
+        "qa_fallback_skill_id": "actuarial_domain_qa",
+        "common_orchestrator_prompt": common_prompt,
+        "common_orchestrator_tokens": common_tokens,
+        "full_library_stuffing_tokens": total_library_llm_tokens,
+        "idf_block0": idf_b0,
+        "idf_naive": idf_naive,
+        "skills": skills_indexed,
+    }
+
+    INDEX_OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    INDEX_OUT_PATH.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    print(f"Indexed {len(skills_indexed)} skills -> {INDEX_OUT_PATH} (Full library = {total_library_llm_tokens} tok)")
+    return payload
+
+
+if __name__ == "__main__":
+    build_index()

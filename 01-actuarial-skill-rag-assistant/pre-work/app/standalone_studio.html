@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Actuarial Skill-RAG Studio — Interactive Zero-API Test Bench</title>
+  <style>
+    :root {
+      --background: #f6f8fb;
+      --card: #ffffff;
+      --border: #dce4ee;
+      --foreground: #0f233c;
+      --muted-foreground: #4a627a;
+      --primary: #0f5288;
+      --primary-foreground: #ffffff;
+      --success: #067647;
+      --warning: #b54708;
+      --error: #b42318;
+    }
+  </style>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-4 sm:p-6">
+  <div class="max-w-6xl mx-auto space-y-5">
+
+    <!-- Top Masthead -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div>
+        <div class="text-xs font-mono uppercase tracking-wider text-[var(--muted-foreground)]">
+          Project 01 • Pre-Work Zero-API Skill-RAG Studio (Runs Directly Here — No Server Needed)
+        </div>
+        <h1 class="text-lg sm:text-xl font-semibold mt-0.5">
+          Actuarial Skill-Augmented RAG Assistant — Live Test Studio
+        </h1>
+        <p class="text-xs text-[var(--muted-foreground)] mt-1">
+          Type <strong>any live P&amp;C actuarial request or conceptual question</strong> below to test 7-skill disambiguation, two-stage token gating, two-method outputs, and the live reactive pipeline SVG.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-mono text-xs whitespace-nowrap">
+          7 Skills • $0 Vector Router • τ = 0.32
+        </span>
+        <a
+          href="https://github.com/satish-blip/AI_Hackathon/blob/main/01-actuarial-skill-rag-assistant/pre-work/docs/Actuarial-Skill-RAG-Pipeline-Architecture.pdf"
+          target="_blank"
+          rel="noopener"
+          class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium whitespace-nowrap hover:opacity-90 transition"
+        >
+          Open Pipeline PDF on GitHub ↗
+        </a>
+      </div>
+    </header>
+
+    <!-- Zone 1: Try It Yourself — Live Query Sandbox -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3.5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <span class="text-sm font-semibold">Try It Yourself — Live Actuarial Query Test</span>
+          <span class="text-xs text-[var(--muted-foreground)]"> — Type your own live query or click a preset</span>
+        </div>
+
+        <!-- Comparison Lens Toggle -->
+        <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--background)] p-1 gap-1 overflow-x-auto">
+          <button id="lens-prompt" onclick="setLens('prompt')" class="px-2.5 py-1 rounded-md text-xs font-medium transition whitespace-nowrap">
+            Compare Prompts: Raw vs. Skill-RAG
+          </button>
+          <button id="lens-router" onclick="setLens('router')" class="px-2.5 py-1 rounded-md text-xs font-medium transition whitespace-nowrap">
+            Compare Routers: Naive Keyword vs. Block-0 Vector
+          </button>
+        </div>
+      </div>
+
+      <!-- Input Row -->
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <input
+          id="live-query-input"
+          type="text"
+          placeholder="Type any live query — e.g., Extract claims from a PDF loss run and check Excel totals match..."
+          class="flex-1 min-w-0 px-3.5 py-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-sm text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
+        />
+        <button
+          id="btn-run-live"
+          onclick="runCustomQuery()"
+          class="px-4 py-2.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-semibold whitespace-nowrap hover:opacity-90 transition"
+        >
+          Run Live RAG Test →
+        </button>
+      </div>
+
+      <!-- Quick Starter Presets -->
+      <div id="starter-strip" class="flex flex-wrap items-center gap-1.5 pt-1"></div>
+    </section>
+
+    <!-- Zone 2: View B Studio Grid -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+      <!-- Left Rail (4 cols): Live 7-Skill Scores, Threshold & Token Economy -->
+      <aside class="lg:col-span-4 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
+        <div>
+          <div class="text-xs font-mono uppercase text-[var(--muted-foreground)]">Local Vector Router ($0 Cost)</div>
+          <h2 class="text-sm font-semibold mt-0.5">7-Skill Cosine Scores &amp; Q&amp;A Gate</h2>
+        </div>
+
+        <div id="score-bars" class="space-y-2.5"></div>
+
+        <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs space-y-1">
+          <div class="font-semibold">Threshold Gate (<span class="font-mono">τ = 0.32</span>)</div>
+          <p class="text-[var(--muted-foreground)]">
+            Vertical marker shows the builder floor. If no builder skill (01–06) scores <span class="font-mono">≥ 0.32</span>—or if <span class="font-mono">07_actuarial_domain_qa</span> wins—the orchestrator routes directly to <strong>Governed Q&amp;A</strong>.
+          </p>
+        </div>
+
+        <div id="telemetry-box" class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs space-y-1.5"></div>
+
+        <div class="space-y-1.5 pt-1">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-mono uppercase text-[var(--muted-foreground)]">Session Audit Log (queries.jsonl)</span>
+            <button onclick="downloadJsonlLog()" class="text-xs underline text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+              Export .jsonl ↓
+            </button>
+          </div>
+          <div id="log-feed" class="space-y-1.5"></div>
+        </div>
+      </aside>
+
+      <!-- Right Workbench (8 cols): Side-by-Side Two-Method Output -->
+      <div id="workbench-grid" class="lg:col-span-8 grid grid-cols-1 xl:grid-cols-12 gap-4"></div>
+
+    </main>
+
+    <!-- Zone 3: Live Reactive Pipeline SVG View -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <div class="text-xs font-mono uppercase text-[var(--muted-foreground)]">
+            Live Visual Architecture — Dynamically Updates With Your Query &amp; Stage Above
+          </div>
+          <h2 class="text-sm sm:text-base font-semibold mt-0.5">
+            Reactive End-to-End Skill-RAG Pipeline Map
+          </h2>
+        </div>
+        <span id="svg-status-badge" class="px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] font-mono text-xs"></span>
+      </div>
+
+      <div id="svg-mount" class="w-full overflow-x-auto rounded-lg border border-[var(--border)] bg-[var(--background)] p-2"></div>
+
+      <div id="svg-inspector" class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"></div>
+    </section>
+
+  </div>
+
+  <script>
+    /* =========================================================================
+       EMBEDDED 7-SKILL LIBRARY + COMMON ORCHESTRATOR (IN-BROWSER $0 RAG ENGINE)
+       ========================================================================= */
+    const GITHUB_BASE = "https://github.com/satish-blip/AI_Hackathon/raw/main/01-actuarial-skill-rag-assistant/pre-work";
+    const THRESHOLD = 0.32;
+    const QA_SKILL_ID = "actuarial_domain_qa";
+
+    const COMMON_ORCHESTRATOR = `# Common Actuarial Orchestrator System Prompt (v1.0)
+You are a Senior General Insurance (P&C) & Reinsurance Actuarial Co-Pilot operating under strict corporate governance.
+1. Zero Silent Assumptions: Never invent policy clauses, claim figures, distribution conventions, or unstated rules.
+2. Traceability First: Separate raw inputs from formulas, cite source pages/clauses, and surface PASS/FAIL checks.
+3. Follow ACTIVE_ROUTE: STAGE_1_INTAKE_QA (ask options first) | STAGE_2_BUILD (apply blueprint) | DIRECT_DOMAIN_QA (single-turn Q&A).`;
+    const COMMON_TOKENS = 135;
+    const FULL_LIBRARY_TOKENS = 6721;
+
+    const SKILLS = [
+      {
+        skill_id: "excel_governance_modeling",
+        title: "01 • Governance-Driven Actuarial Excel Modeling",
+        domain: "General Actuarial Spreadsheet Modeling & Pricing",
+        artifacts: [".xlsx", "formula_audit_notes.md"],
+        s1Tokens: 237,
+        s2Tokens: 817,
+        intent: "Build general-purpose audit-ready actuarial Excel models, pricing calculators, exposure rating, or reserving sheets from scratch following strict left-to-right Inputs-Calculations-Outputs governance, dynamic formulas, color coding, no VBA/Pivots, and automated reconciliation checks.",
+        triggers: [
+          "Build a formula-driven Excel actuarial pricing or reserving calculation workbook",
+          "Create a governed Excel model with separate Inputs, Calculations, and Outputs tabs",
+          "Set up a rating or sensitivity spreadsheet with audit checks and standard color coding",
+          "Convert these actuarial assumptions into a clean auditable Excel calculator without macros",
+          "Build a frequency-severity or loss ratio projection sheet in Excel with formula lineage",
+          "Create an Excel financial or actuarial model with left-to-right flow and self-review checks"
+        ],
+        negatives: [
+          "Extract schedule coverages insurance tower and exclusions from a policy wording PDF slip",
+          "Extract claim-level loss runs from a PDF bordereau and reconcile loss totals",
+          "Generate a visual dependency graph or ceteris paribus impact map from an existing Excel rater"
+        ],
+        bodyWords: "excel workbook inputs calculations outputs checks formulas color coding blue black green no vba no pivottables reconciliation audit trail left to right",
+        stage1Questions: [
+          "Model Objective & Granularity: Confirm target outputs (technical premium, ultimate loss, cashflows) and row grain.",
+          "Input Schema & Edge Cases: Confirm units/currency and handling of missing, zero, or negative values.",
+          "Actuarial Methodology: Confirm trending/development conventions and capping/deductible order.",
+          "Layout Preference: Multi-tab (Docs -> Inputs -> Calc -> Outputs -> Checks) vs. Single-sheet blocks."
+        ],
+        options: [
+          "Multi-Tab Flow (Docs → Inputs → Calc → Outputs → Checks)",
+          "Single-Sheet Left-to-Right Compact Calculator",
+          "Include Sensitivity Matrix + Worked Formula Guide"
+        ],
+        stage2Blueprint: `## STAGE 2: EXCEL GOVERNANCE & SELF-REVIEW BLUEPRINT
+1. Left-to-Right Flow: 00_Docs_&_Audit -> 01_Inputs (single source of truth) -> 02_Calculations -> 03_Outputs -> 04_Checks.
+2. 100% Dynamic Excel Formulas: Use SUM, SUMIFS, COUNTIFS, INDEX/MATCH, MIN/MAX/IF. NEVER hardcode totals, NEVER use VBA macros, NEVER use PivotTables (stale refresh risk), NEVER add external links.
+3. Color Coding: Dark Blue (#0000FF) on #EDF4FF fill = Inputs; Black = Same-Sheet Formulas; Green (#008000) = Cross-Sheet Links; Bold Neutral Fill = Outputs; Green/Red = PASS/FAIL Checks.
+4. Complex Formula Guide + Mandatory Self-Review: Document layer/lookup formulas with worked spot-checks and verify ABS(Diff) < 1e-6 on 04_Checks.`,
+        ungovernedRisks: [
+          "Hardcodes Python-computed numbers into cells instead of live Excel formulas.",
+          "Mixes assumptions and outputs on one sheet without color coding or left-to-right flow.",
+          "Inserts PivotTables or VBA macros that silently fail to refresh when inputs change.",
+          "Omits centralized 04_Checks reconciliation and complex formula implementation guidance."
+        ],
+        sampleFile: "governed_excel_pricing_demo.xlsx",
+        sampleLabel: "governed_excel_pricing_demo.xlsx (5 Formula Tabs)"
+      },
+      {
+        skill_id: "consulting_ppt_builder",
+        title: "02 • Consulting-Grade & Infographic PPT Builder",
+        domain: "Executive Actuarial Communication & Slide Design",
+        artifacts: [".pptx", "storyboard_notes.md"],
+        s1Tokens: 268,
+        s2Tokens: 617,
+        intent: "Create professional low-verbosity consulting-style PowerPoint presentations (.pptx) featuring flowcharts, infographics, McKinsey action titles, and executive storylines while strictly matching an uploaded company reference PPT template or custom brand color override.",
+        triggers: [
+          "Create an executive PowerPoint deck for pricing committee or board review",
+          "Build a consulting-style PPT presentation with flowcharts and infographics instead of heavy text",
+          "Turn these actuarial findings into a clean slide deck matching our company PPT template",
+          "Make a professional presentation on our reserving or hackathon proposal using our brand colors",
+          "Design a concise visual slide deck summarizing portfolio performance and recommendations",
+          "Generate a storyboarded PowerPoint presentation with visual diagrams and KPI callouts"
+        ],
+        negatives: [
+          "Build a formula-driven Excel actuarial workbook with Inputs Calculations and Outputs",
+          "Build a single-page interactive web application with diagnostic charts",
+          "Create an HTML dependency graph for an Excel rater"
+        ],
+        bodyWords: "powerpoint pptx slides reference template brand color override low medium high infographic flowchart storyboard action titles consulting",
+        stage1Questions: [
+          "Reference PPT & Brand Override: Upload >=1 company reference .pptx (locks layout/fonts/palette) OR specify custom hex color overrides.",
+          "Text-vs-Infographic Density: Choose [1] Low (<=25w/slide), [2] Medium Balanced (35-55w), or [3] High Technical (60-90w).",
+          "Audience & Story Context: Confirm executive audience, core decision ask, and target slide count."
+        ],
+        options: [
+          "[1] Low Text / High Infographic (<=25 words/slide, Flowchart-Heavy)",
+          "[2] Medium Balanced Consulting Style (Recommended)",
+          "[3] High Detail Technical Appendix + Custom Brand Color Override"
+        ],
+        stage2Blueprint: `## STAGE 2: CONSULTING PPT & INFOGRAPHIC BLUEPRINT
+1. Strict Reference Format Lock: Extract slide size, master placeholders, fonts, margins, and hex palette from uploaded .pptx (apply override palette only if requested).
+2. Chain-of-Thought Storyboard: Map Situation -> Insight -> Governed Solution -> Decision Ask with complete Action Titles (never generic topic headers).
+3. Visual Archetypes: Rotate across Process Flowcharts, 3-4 Pillar Cards, KPI Hero Strips, and Before-vs-After Splits within the selected word-count cap.
+4. Self-Review & Closing Justification: Check zero shape overlaps/clipping and explain narrative & layout choices at the end.`,
+        ungovernedRisks: [
+          "Generates 150-word bullet walls instead of flowcharts, infographics, and KPI callouts.",
+          "Ignores corporate slide master, typography, margins, and company hex colors.",
+          "Never asks upfront whether the user wants Low, Medium, or High text-vs-visual density.",
+          "Uses vague topic labels ('Slide 3: Results') with no narrative storyboard or justification."
+        ],
+        sampleFile: "",
+        sampleLabel: "Reference-Locked Python-PPTX Storyboard & Generator"
+      },
+      {
+        skill_id: "governed_web_app_builder",
+        title: "03 • Governance-Led Actuarial Web App Builder",
+        domain: "Interactive Actuarial Tools & Stochastic Simulation UI",
+        artifacts: ["app.py / .html", "AUDIT_TRAIL.md", "excel_audit_mirror.xlsx"],
+        s1Tokens: 275,
+        s2Tokens: 705,
+        intent: "Build clean single-page interactive actuarial web applications (stochastic simulation, spliced loss distributions, curve fitting, Streamlit or browser pricing tools) governed by mandatory human decision handover, dual-method verification, chart reading guides, and a seed-matched formula-driven Excel audit mirror.",
+        triggers: [
+          "Build an interactive single-page web app for actuarial pricing or stochastic simulation",
+          "Create a Streamlit or web tool to upload loss data fit distributions and run simulations",
+          "Develop an actuarial web calculator with an audit trail and formula-driven Excel mirror",
+          "Build a browser-based pricing sensitivity or tail-threshold exploration app for actuaries",
+          "Create a governed interactive actuarial web UI where users upload CSV or Excel data",
+          "Build a frequency-severity or spliced severity web tool with Q-Q and diagnostic plots"
+        ],
+        negatives: [
+          "Build a standalone Excel-only workbook without a web UI",
+          "Create a PowerPoint slide deck matching a corporate template",
+          "Extract policy schedule and exclusions from an insurance wording PDF",
+          "Extract claim rows from a loss run PDF"
+        ],
+        bodyWords: "web app streamlit browser single page upload slider simulation distributions mle hill qq plot audit trail shared seed excel mirror",
+        stage1Questions: [
+          "Data Schema & Cleaning: Confirm upload columns (.csv/.xlsx), zero/missing handling, and sample dataset.",
+          "Statistical & Splicing Rules: Confirm body truncation conventions, parameter tie-breakers, and tail sample guardrails.",
+          "Excel Mirror & Stack: Confirm audited formula row count in .xlsx mirror and preferred UI stack."
+        ],
+        options: [
+          "Single-Page Web App + 100-Row Shared-Seed Live Excel Mirror",
+          "Streamlit Interactive Simulator + Full CSV & AUDIT_TRAIL.md",
+          "Self-Contained HTML App + Dual-Estimator (MLE vs Analytical) Check"
+        ],
+        stage2Blueprint: `## STAGE 2: GOVERNED ACTUARIAL WEB APP BLUEPRINT
+1. Calm Single-Page UI: One upload + Sample Data button, interactive threshold/parameter controls (amber badge when n_tail < 10), unified diagnostics, and two governed exports.
+2. Live AUDIT_TRAIL.md: (a) Human Decision Log, (b) Mathematical Formula Register, (c) Worked Numerical Verification Examples.
+3. Two-Way Checks & (i) Guides: Side-by-side MLE vs. closed-form/Hill checks + clickable top-right (i) plain-English reading guides on every chart.
+4. Seed-Matched Excel Mirror: Export identical uniform random draws U into live LOGNORM.INV / Pareto IF() Excel formulas with PASS/FAIL parity check.`,
+        ungovernedRisks: [
+          "Silently assumes body truncation, splicing thresholds, and zero-claim rules without asking.",
+          "Relies on a single black-box library call with no independent analytical check.",
+          "Renders Mean Excess / Hill / Q-Q charts with zero plain-English (i) reading guides.",
+          "Offers no shared-seed live-formula Excel mirror to verify web simulations cell-for-cell."
+        ],
+        sampleFile: "governed_excel_pricing_demo.xlsx",
+        sampleLabel: "AUDIT_TRAIL.md + Formula Excel Mirror (.xlsx)"
+      },
+      {
+        skill_id: "policy_document_analyzer",
+        title: "04 • Actuarial Policy & Slip Document Analyzer",
+        domain: "P&C & Reinsurance Policy Wording, Slip & Tower Extraction",
+        artifacts: ["policy_analysis.xlsx", "chat_highlights.md"],
+        s1Tokens: 300,
+        s2Tokens: 716,
+        intent: "Actuarial analysis of insurance and reinsurance policy wordings, slips, binders, and contracts—extracting schedule metadata, coverages, perils, limits and aggregate deductibles by peril and region, insurance tower layers, exclusions, amendments, and premium/share into structured Excel tables.",
+        triggers: [
+          "Analyze this insurance policy wording or slip for actuarial pricing and extract to Excel",
+          "Extract policy schedule coverages exclusions limits and deductibles from this binder PDF",
+          "Build an insurance tower view and peril region deductible table in Excel from these slips",
+          "Review this commercial property or casualty policy contract for key exclusions and amendments",
+          "Pull insured effective dates aggregate deductibles by peril premium and signed share into Excel",
+          "Tabulate coverages sub-limits layer attachments and endorsements from a reinsurance slip PDF"
+        ],
+        negatives: [
+          "Extract claim-level paid case reserve and incurred rows from a historical loss run PDF or bordereau",
+          "Build a general actuarial pricing model from scratch without a policy document",
+          "Map formula dependencies inside an Excel rater workbook"
+        ],
+        bodyWords: "policy wording slip binder pdf excel schedule insured effective expiry coverages perils limits aggregate deductible region insurance tower exclusions amendments share premium",
+        stage1Questions: [
+          "Mandatory Scope Selection: Always choose [1] Structure, [2] Coverages, [3] Exclusions & Amendments, or [4] All.",
+          "Program Context: Confirm single primary policy vs. multi-layer XoL slip & priority perils/regions."
+        ],
+        options: [
+          "[4] All — Full Actuarial Extraction (Schedule, Perils, Tower, Exclusions)",
+          "[1] Structure & Insurance Tower Only (Limits & Peril/Region Deductibles)",
+          "[2] Coverages & Territorial Scope Only",
+          "[3] Exclusions, Sub-limits & Amendments Only"
+        ],
+        stage2Blueprint: `## STAGE 2: ACTUARIAL POLICY-TO-EXCEL BLUEPRINT
+1. Output 6 Structured Excel Tabs: 01_Schedule_&_Premium (Insured, Dates, Trigger, 100% & Signed Share Premium), 02_Coverages_&_Perils, 03_Structure_Peril_Region (Each-Loss & Aggregate Deductibles split by Peril & Region), 04_Insurance_Tower_View (Attachment, Limit, =C+D Exhaustion, Share %, =Prem/Limit ROL, Contiguity Check), 05_Exclusions_&_Amendments (Pricing Impact flags), 06_Audit_Completeness.
+2. Zero Hallucination Rule: Cite exact page/clause on every row and flag 'Not Stated / Ambiguous' explicitly—never guess silent terms.`,
+        ungovernedRisks: [
+          "Dumps unstructured chat paragraphs instead of filterable Excel tables for pricing.",
+          "Never asks upfront whether the actuary needs Structure, Coverages, Exclusions, or All.",
+          "Misses peril x region aggregate deductibles, exhaustion formulas, and layer gap checks.",
+          "Risks guessing unstated coverage terms with zero clause or page citations."
+        ],
+        sampleFile: "policy_tower_analysis_demo.xlsx",
+        sampleLabel: "policy_tower_analysis_demo.xlsx (Schedule, Tower & Exclusions)"
+      },
+      {
+        skill_id: "loss_run_extractor",
+        title: "05 • Loss Run Extractor & Formula-Driven Summary",
+        domain: "P&C Claims Bordereau Extraction, Tie-Out & Experience Analysis",
+        artifacts: ["loss_run_analysis.xlsx", "chat_loss_summary.md"],
+        s1Tokens: 216,
+        s2Tokens: 795,
+        intent: "Extract granular claim-level loss runs into standardized English from PDF, scanned, CSV, or Excel bordereau files, perform full control-total tie-out reconciliation against the source file, and deliver both a quick chat summary and 100% formula-driven Excel sheets by year, peril, location, and largest losses.",
+        triggers: [
+          "Extract all claims from this PDF or Excel loss run and check that totals match",
+          "Convert these historical loss runs into a clean Excel claim table with summaries by year and peril",
+          "Pull claim-level paid case reserve outstanding and incurred data from this bordereau and list largest losses",
+          "Reconcile this carrier loss run PDF into formula-driven Excel sheets by year peril and location",
+          "Standardize these messy multi-page loss runs into English columns and summarize top claims",
+          "Extract loss history and verify Excel sums match the PDF totals"
+        ],
+        negatives: [
+          "Extract policy coverages insurance tower and exclusions from a policy wording or slip",
+          "Build a stochastic Monte Carlo web application",
+          "Map formula dependencies across an Excel rating workbook"
+        ],
+        bodyWords: "loss run claims bordereau pdf excel english paid case reserve outstanding incurred reconciliation totals match sumifs countifs year peril location largest losses",
+        stage1Questions: [
+          "Valuation & Incurred Rule: Confirm valuation date and Paid + Case O/S + ALAE - Recovery convention.",
+          "Grouping & Top-N Cap: Confirm Accident Year (default) vs. Policy Year and Top-10 / large-loss threshold."
+        ],
+        options: [
+          "Accident Year + Full ALAE/Recovery Tie-Out + Top-10 Losses (Default)",
+          "Policy Year Grouping + Indemnity-Only Summary",
+          "Include $250k Large-Loss Excess Capping Helper Column"
+        ],
+        stage2Blueprint: `## STAGE 2: LOSS RUN EXTRACTION & FORMULA SUMMARY BLUEPRINT
+1. Granular English Tab (01_Extracted_Claims): Extract every claim row (never sample), normalizing peril/status codes into clear English alongside raw codes + Formula_Incurred check.
+2. Full Tie-Out Tab (02_Reconciliation_Checks): Reconcile Excel COUNTA/SUM against source PDF/file control totals for Count, Paid, O/S, ALAE, Recovery & Incurred (PASS/FAIL + variance).
+3. 100% Formula-Driven Summary Tabs (ZERO Hardcoded Summaries, ZERO PivotTables): Build 03_Summary_By_Year, 04_Summary_By_Peril, 05_Summary_By_Location, and 06_Largest_Losses using live SUMIFS, COUNTIFS, and LARGE/INDEX/MATCH, plus concise chat digest.`,
+        ungovernedRisks: [
+          "Skips PDF-to-Excel control total checks—allowing dropped rows or OCR errors to slip through.",
+          "Writes static Python-summed numbers or unrefreshed PivotTables instead of SUMIFS/COUNTIFS.",
+          "Leaves cryptic carrier peril/status codes untranslated instead of standardized English.",
+          "Omits dynamic LARGE/INDEX/MATCH ranking for largest losses by year, peril, and location."
+        ],
+        sampleFile: "loss_run_reconciled_demo.xlsx",
+        sampleLabel: "loss_run_reconciled_demo.xlsx (Tie-Out + SUMIF/COUNTIF Tabs)"
+      },
+      {
+        skill_id: "excel_rater_dependency_graph",
+        title: "06 • Excel Rater Dependency & Ceteris Paribus Mapper",
+        domain: "Actuarial Rater Reverse-Engineering, Formula Lineage & Sensitivity",
+        artifacts: ["rater_dependency_explorer.html", "rater_lineage_audit.xlsx"],
+        s1Tokens: 304,
+        s2Tokens: 652,
+        intent: "Reverse-engineer an existing Excel-based actuarial rater (.xlsx) to map rating factors, factor lookup relationships, the full end-to-end calculation dependency graph (DAG), and one-at-a-time (ceteris paribus) marginal impacts of changing one factor on final premium without changing others.",
+        triggers: [
+          "Map the formula dependency graph across our Excel actuarial rater",
+          "Show rating factors their relations and how changing one factor affects final premium holding others constant",
+          "Visualize base rates lookup tables relativities and premium lineage from this rater spreadsheet",
+          "Audit our Excel pricing rater for factor dependencies caps collars and one-way ceteris paribus sensitivity",
+          "Build an interactive dependency diagram for our motor or property Excel rater",
+          "Reverse-engineer this Excel rater into an interactive DAG highlighting magic numbers and factor links"
+        ],
+        negatives: [
+          "Build a brand-new Excel calculation model from scratch",
+          "Extract policy wordings exclusions and limits from a PDF slip",
+          "Extract claim rows from a historical loss run PDF"
+        ],
+        bodyWords: "excel rater dependency graph dag factors relations vlookup xlookup caps collars minimum premium ceteris paribus final premium html",
+        stage1Questions: [
+          "Target Output Cell(s): Confirm which sheet/cell represents Final Charged vs. Technical Premium.",
+          "Category Focus: Choose [1] Factors, [2] Relations, [3] Full DAG, [4] Ceteris Paribus Impact, or [5] All 4 Views."
+        ],
+        options: [
+          "[5] All 4 Interactive Views (Factors, Relations, Full DAG & Ceteris Paribus)",
+          "[4] One-Way Ceteris Paribus Final-Premium Sensitivity Focus",
+          "[3] Full Dependency Graph + Hardcoded Magic-Number Audit"
+        ],
+        stage2Blueprint: `## STAGE 2: EXCEL RATER DEPENDENCY & CETERIS PARIBUS BLUEPRINT
+1. Parse .xlsx safely (formulas + baseline values; never execute VBA) into a 4-tab interactive HTML explorer:
+   - Tab 1 (Factors): Classify Base Rates, Exposures, Multiplicative Relativities, Deductibles, Fees & Caps/Floors.
+   - Tab 2 (Factor Relations): Trace VLOOKUP/XLOOKUP/INDEX-MATCH tables to intermediate step premiums.
+   - Tab 3 (Full Graph): Clickable DAG highlighting upstream/downstream lineage + flags for hardcoded magic numbers, orphan tables & circularity.
+   - Tab 4 (Ceteris Paribus Sensitivity): Vary ONE factor X_i at a time holding all other inputs fixed at baseline—distinguishing pure multiplicative pass-through vs. cap/collar/min-premium kinks.`,
+        ungovernedRisks: [
+          "Lists sheet names superficially without tracing cross-sheet VLOOKUP/XLOOKUP chains.",
+          "Assumes all factors are purely multiplicative—missing Minimum Premium floors & renewal caps.",
+          "Fails to flag hardcoded magic constants (*1.075) buried inside calculation cells.",
+          "Cannot isolate one-at-a-time (ceteris paribus) premium impact holding other factors constant."
+        ],
+        sampleFile: "rater_dependency_explorer_demo.html",
+        sampleLabel: "rater_dependency_explorer_demo.html (4-Tab Interactive DAG)"
+      },
+      {
+        skill_id: "actuarial_domain_qa",
+        title: "07 • Governed Actuarial Domain & Methodology Q&A",
+        domain: "P&C Actuarial Theory, Reserving, Pricing, Reinsurance & Regulatory Q&A",
+        artifacts: ["structured_actuarial_answer.md"],
+        s1Tokens: 98,
+        s2Tokens: 435,
+        intent: "Answer conceptual, mathematical, methodology, diagnostic-interpretation, and regulatory P&C actuarial questions directly (Chain-Ladder vs Bornhuetter-Ferguson, Pareto vs GPD tails, Mean Excess & Hill plots, Bühlmann-Straub credibility, XoL hours clauses, ASOPs, IFRS 17, Solvency II) with explicit assumptions, formulas, mini numerical checks, and caveats.",
+        triggers: [
+          "When should we prefer Bornhuetter-Ferguson over Chain-Ladder on volatile casualty lines",
+          "Explain the difference between single-parameter Pareto and Generalized Pareto GPD above threshold u",
+          "How do I interpret an upward slope on a Mean Excess plot or a plateau on a Hill plot",
+          "What is the formula for IFRS 17 Risk Adjustment or Buhlmann-Straub credibility weighting",
+          "How do hours clauses and reinstatement premiums affect catastrophe XoL treaty pricing",
+          "Compare Cape Cod Benktander and Mack Chain-Ladder reserving variance assumptions"
+        ],
+        negatives: [
+          "Build and download a multi-tab formula-driven Excel workbook",
+          "Create a PowerPoint presentation matching an uploaded corporate template",
+          "Extract claims from an uploaded PDF loss run or extract tower layers from a slip PDF",
+          "Build a single-page interactive web application or parse an Excel rater DAG"
+        ],
+        bodyWords: "actuarial question explain formula chain ladder bornhuetter ferguson pareto credibility ifrs 17 asop reinsurance methodology",
+        stage1Questions: [
+          "Single-Turn Direct Q&A Mode: Conceptual & methodology questions bypass file-upload gates and answer immediately with governed mathematical rigor."
+        ],
+        options: [
+          "Direct Structured Actuarial Q&A (Assumptions → Formula + Intuition → Caveats)",
+          "US Statutory / CAS & ASOP Context Emphasis",
+          "IFRS 17 / Solvency II International Context Emphasis"
+        ],
+        stage2Blueprint: `## STAGE 2: GOVERNED ACTUARIAL DOMAIN Q&A BLUEPRINT
+1. Executive Takeaway & Explicit Scope Assumptions: State 2-3 sentence answer + assumed line/tail/basis upfront.
+2. Mathematical Formulation & Intuition: Show exact standard notation (e.g., Ult_BF = Paid + EP * ELR * (1 - 1/CDF)) + a compact 3-line numerical check.
+3. Practical Failure Modes & Standards: Flag real portfolio traps (reserve strengthening, closure-rate shifts, thin tail n<10, policy limit censoring) and relevant ASOP/CAS principles.
+4. 1-Line Actionable Bridge: Offer optional next step to spin up an Excel sheet (Skill 01), Slide (Skill 02), or Web Simulator (Skill 03).`,
+        ungovernedRisks: [
+          "Without Skill 07 + the τ=0.32 floor, Top-1 RAG force-matches an Excel or Policy builder skill!",
+          "Wrongly asks the actuary to configure spreadsheet tabs for a conceptual question.",
+          "Gives textbook prose without explicit credibility equations or numerical intuition checks.",
+          "Omits real-world portfolio failure modes (closure shifts, tail censoring, thin samples)."
+        ],
+        sampleFile: "",
+        sampleLabel: "Direct Structured Actuarial Answer (Zero Upload Friction)"
+      }
+    ];
+
+    const PRESETS = [
+      { label: "01 • Excel Model", q: "Build a clean Excel motor fleet pricing sheet with Inputs, Calculations, and Outputs tabs and no PivotTables." },
+      { label: "02 • Consulting PPT", q: "Create a low-text infographic PowerPoint presentation for the pricing committee matching our uploaded company PPT." },
+      { label: "03 • Governed Web App", q: "Build a single-page interactive web app to fit spliced loss distributions with an audit trail and shared-seed Excel mirror." },
+      { label: "04 • Policy Slip → Excel", q: "Read this property catastrophe slip PDF and extract the insurance tower, limits, aggregate deductibles by peril, and exclusions to Excel." },
+      { label: "05 • Loss Run Tie-Out", q: "Extract all claims from this carrier PDF loss run, verify Excel totals match the PDF, and summarize largest losses by year and peril." },
+      { label: "06 • Rater DAG & Impact", q: "Map rating factors in our motor Excel rater and show how changing one factor at a time affects final premium holding others constant." },
+      { label: "07 • BF vs. Chain-Ladder Q&A", q: "When should we prefer Bornhuetter-Ferguson over Chain-Ladder on volatile long-tail casualty lines?" },
+      { label: "Edge • <0.32 Q&A Fallback", q: "Can you explain moral hazard versus adverse selection in personal lines motor insurance?" }
+    ];
+
+    /* =========================================================================
+       CLIENT-SIDE VECTORIZER & CONTRASTIVE COSINE ENGINE (MATCHES PYTHON 1:1)
+       ========================================================================= */
+    const STOPWORDS = new Set([
+      "a","an","and","are","as","at","be","by","for","from","how","in","into","is","it",
+      "my","of","on","or","our","that","the","these","this","to","up","with","all","make","create","build"
+    ]);
+
+    function stem(w) {
+      const sfx = ["ing","tion","ions","ed","es","s"];
+      for (const x of sfx) {
+        if (w.length > x.length + 3 && w.endsWith(x)) return w.slice(0, -x.length);
+      }
+      return w;
+    }
+
+    function tokenize(text, withBigrams = true) {
+      const words = (text.toLowerCase().match(/[a-z0-9]+/g) || [])
+        .filter(w => !STOPWORDS.has(w) && w.length > 1)
+        .map(stem);
+      if (!withBigrams) return words;
+      const bigrams = [];
+      for (let i = 0; i < words.length - 1; i++) bigrams.push(words[i] + "_" + words[i + 1]);
+      return words.concat(bigrams);
+    }
+
+    function estimateTokens(text) {
+      const s = String(text || "").trim();
+      if (!s) return 0;
+      return Math.max(Math.round(s.split(/\s+/).length * 1.33), Math.round(s.length / 4.2));
+    }
+
+    // Build IDF & vectors once on startup (< 2ms)
+    const dfB0 = {};
+    const dfNaive = {};
+    SKILLS.forEach(sk => {
+      const posTxt = [sk.title, sk.title, sk.domain, sk.intent, sk.intent, sk.triggers.join(" ")].join(" ");
+      const negTxt = sk.negatives.join(" ");
+      const naiveTxt = [sk.title, sk.intent, sk.bodyWords, sk.stage2Blueprint].join(" ");
+      sk._posF = tokenize(posTxt, true);
+      sk._negF = tokenize(negTxt, true);
+      sk._naiveF = tokenize(naiveTxt, false);
+      new Set([...sk._posF, ...sk._negF]).forEach(t => { dfB0[t] = (dfB0[t] || 0) + 1; });
+      new Set(sk._naiveF).forEach(t => { dfNaive[t] = (dfNaive[t] || 0) + 1; });
+    });
+
+    const N = SKILLS.length;
+    const idfB0 = {};
+    const idfNaive = {};
+    Object.keys(dfB0).forEach(t => { idfB0[t] = Math.log((1 + N) / (1 + dfB0[t])) + 1; });
+    Object.keys(dfNaive).forEach(t => { idfNaive[t] = Math.log((1 + N) / (1 + dfNaive[t])) + 1; });
+
+    function toVec(feats, idfMap) {
+      const tf = {};
+      feats.forEach(t => { tf[t] = (tf[t] || 0) + 1; });
+      const v = {};
+      Object.keys(tf).forEach(t => { v[t] = (1 + Math.log(tf[t])) * (idfMap[t] || 1.4); });
+      return v;
+    }
+
+    SKILLS.forEach(sk => {
+      sk.posVec = toVec(sk._posF, idfB0);
+      sk.negVec = toVec(sk._negF, idfB0);
+      sk.naiveVec = toVec(sk._naiveF, idfNaive);
+    });
+
+    function cosine(a, b) {
+      let dot = 0, na = 0, nb = 0;
+      for (const k in a) { na += a[k] * a[k]; if (b[k]) dot += a[k] * b[k]; }
+      for (const k in b) { nb += b[k] * b[k]; }
+      return (na === 0 || nb === 0) ? 0 : dot / (Math.sqrt(na) * Math.sqrt(nb));
+    }
+
+    /* =========================================================================
+       APPLICATION STATE & INTERACTIVE ACTIONS
+       ========================================================================= */
+    let activeLens = "prompt";
+    let activePresetIdx = 4;
+    let activeStage = "stage1";
+    let selectedOptIdx = 0;
+    let selectedSvgNode = "router";
+    let sessionLogs = [];
+    let currentEval = null;
+
+    function esc(s) {
+      return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    }
+
+    function trunc(s, n) {
+      const t = String(s || "").trim();
+      return t.length <= n ? t : t.slice(0, n - 1) + "…";
+    }
+
+    function evaluateQuery(rawQuery, stage, optIdx, recordLog) {
+      const query = (rawQuery || "").trim() || PRESETS[4].q;
+      const qVecB0 = toVec(tokenize(query, true), idfB0);
+      const qVecNaive = toVec(tokenize(query, false), idfNaive);
+
+      const scored = SKILLS.map(sk => {
+        const pos = cosine(qVecB0, sk.posVec);
+        const neg = cosine(qVecB0, sk.negVec);
+        const conf = Math.max(0, Math.min(0.98, (pos - 0.30 * neg) * 2.75));
+        const naive = Math.max(0, Math.min(0.95, cosine(qVecNaive, sk.naiveVec) * 2.1));
+        return { skill: sk, skill_id: sk.skill_id, confidence: conf, naive_score: naive };
+      }).sort((a, b) => b.confidence - a.confidence);
+
+      const naiveSorted = [...scored].sort((a, b) => b.naive_score - a.naive_score);
+
+      const top = scored[0];
+      const runnerUp = scored[1];
+      let routedSkill = top.skill;
+      let triggeredFallback = false;
+      if (routedSkill.skill_id !== QA_SKILL_ID && top.confidence < THRESHOLD) {
+        routedSkill = SKILLS.find(s => s.skill_id === QA_SKILL_ID);
+        triggeredFallback = true;
+      }
+
+      const isQA = routedSkill.skill_id === QA_SKILL_ID;
+      const effStage = isQA ? "qa_direct" : stage;
+      const activeRoute = isQA ? "DIRECT_DOMAIN_QA" : (stage === "stage2" ? "STAGE_2_BUILD" : "STAGE_1_INTAKE_QA");
+      const chosenOption = routedSkill.options[optIdx] || routedSkill.options[0];
+
+      const qTok = estimateTokens(query);
+      const singleStageTok = COMMON_TOKENS + routedSkill.s1Tokens + routedSkill.s2Tokens + qTok;
+      const fullLibTok = FULL_LIBRARY_TOKENS + qTok;
+
+      let skillPayload = "";
+      let activeTok = 0;
+      if (effStage === "stage1") {
+        skillPayload = `## STAGE 1: MANDATORY INTAKE & CLARIFICATION GATE\n- ` + routedSkill.stage1Questions.join("\n- ");
+        activeTok = COMMON_TOKENS + routedSkill.s1Tokens + qTok;
+      } else if (effStage === "qa_direct") {
+        skillPayload = routedSkill.stage2Blueprint;
+        activeTok = COMMON_TOKENS + routedSkill.s2Tokens + qTok;
+      } else {
+        skillPayload = `## CONFIRMED ACTUARY STAGE-1 DECISION\n- Selected Option: ${chosenOption}\n\n` + routedSkill.stage2Blueprint;
+        activeTok = COMMON_TOKENS + routedSkill.s2Tokens + qTok + estimateTokens(chosenOption);
+      }
+
+      const assembledPrompt = `${COMMON_ORCHESTRATOR}\n\nACTIVE_ROUTE: ${activeRoute}\nMATCHED_SKILL: ${routedSkill.skill_id} (Conf: ${top.confidence.toFixed(2)})\n\n${skillPayload}\n\n## ACTUARY LIVE QUERY\n${query}`;
+
+      const turn1SavePct = (100 * (1 - (COMMON_TOKENS + routedSkill.s1Tokens) / (COMMON_TOKENS + routedSkill.s1Tokens + routedSkill.s2Tokens))).toFixed(1);
+      const libSavePct = (100 * (1 - activeTok / fullLibTok)).toFixed(1);
+
+      if (recordLog) {
+        sessionLogs.unshift({
+          timestamp: new Date().toISOString(),
+          query,
+          matched_skill: routedSkill.skill_id,
+          confidence: Number(top.confidence.toFixed(3)),
+          fallback_to_qa: triggeredFallback,
+          active_route: activeRoute,
+          injected_tokens: activeTok
+        });
+        sessionLogs = sessionLogs.slice(0, 12);
+      }
+
+      return {
+        query,
+        qTok,
+        scored,
+        naiveTop: naiveSorted[0],
+        naiveMargin: naiveSorted[0].naive_score - naiveSorted[1].naive_score,
+        topConfidence: top.confidence,
+        margin: top.confidence - runnerUp.confidence,
+        runnerUpId: runnerUp.skill_id,
+        routedSkill,
+        triggeredFallback,
+        isQA,
+        effStage,
+        activeRoute,
+        chosenOption,
+        activeTok,
+        singleStageTok,
+        fullLibTok,
+        turn1SavePct,
+        libSavePct,
+        assembledPrompt
+      };
+    }
+
+    function setLens(l) {
+      activeLens = l;
+      renderAll();
+    }
+
+    function pickPreset(idx) {
+      activePresetIdx = idx;
+      activeStage = "stage1";
+      selectedOptIdx = 0;
+      document.getElementById("live-query-input").value = PRESETS[idx].q;
+      currentEval = evaluateQuery(PRESETS[idx].q, "stage1", 0, true);
+      selectedSvgNode = currentEval.isQA ? "qa" : "router";
+      renderAll();
+    }
+
+    function runCustomQuery() {
+      const q = document.getElementById("live-query-input").value.trim();
+      if (!q) return;
+      activePresetIdx = -1;
+      activeStage = "stage1";
+      selectedOptIdx = 0;
+      currentEval = evaluateQuery(q, "stage1", 0, true);
+      selectedSvgNode = currentEval.isQA ? "qa" : "router";
+      renderAll();
+    }
+
+    function chooseOption(idx) {
+      selectedOptIdx = idx;
+      currentEval = evaluateQuery(currentEval.query, activeStage, selectedOptIdx, false);
+      renderAll();
+    }
+
+    function unlockStage2() {
+      activeStage = "stage2";
+      selectedSvgNode = "stage2";
+      currentEval = evaluateQuery(currentEval.query, "stage2", selectedOptIdx, true);
+      renderAll();
+    }
+
+    function backToStage1() {
+      activeStage = "stage1";
+      selectedSvgNode = "stage1";
+      currentEval = evaluateQuery(currentEval.query, "stage1", selectedOptIdx, false);
+      renderAll();
+    }
+
+    function pickSvgNode(id) {
+      selectedSvgNode = id;
+      renderSvgSection(currentEval);
+    }
+
+    async function copyPrompt() {
+      if (!currentEval) return;
+      try {
+        await navigator.clipboard.writeText(currentEval.assembledPrompt);
+        const btn = document.getElementById("btn-copy-prompt");
+        if (btn) {
+          btn.textContent = "Copied ✓";
+          setTimeout(() => { btn.textContent = "Copy Governed Prompt"; }, 1600);
+        }
+      } catch (_) {}
+    }
+
+    function downloadJsonlLog() {
+      const content = sessionLogs.map(x => JSON.stringify(x)).join("\n") + "\n";
+      const blob = new Blob([content], { type: "application/jsonl" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "queries.jsonl";
+      a.click();
+    }
+
+    /* =========================================================================
+       RENDER FUNCTIONS
+       ========================================================================= */
+    function renderAll() {
+      if (!currentEval) return;
+      const d = currentEval;
+
+      // Lens buttons
+      const lp = document.getElementById("lens-prompt");
+      const lr = document.getElementById("lens-router");
+      lp.className = `px-2.5 py-1 rounded-md text-xs font-medium transition whitespace-nowrap ${activeLens === "prompt" ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "text-[var(--muted-foreground)]"}`;
+      lr.className = `px-2.5 py-1 rounded-md text-xs font-medium transition whitespace-nowrap ${activeLens === "router" ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "text-[var(--muted-foreground)]"}`;
+
+      // Presets
+      document.getElementById("starter-strip").innerHTML =
+        `<span class="text-xs font-semibold text-[var(--muted-foreground)] mr-1">Quick Presets:</span>` +
+        PRESETS.map((p, i) => {
+          const on = i === activePresetIdx;
+          const cls = on
+            ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent"
+            : "bg-[var(--background)] text-[var(--foreground)] border-[var(--border)] hover:opacity-80";
+          return `<button onclick="pickPreset(${i})" class="px-2.5 py-1 rounded-md border text-xs font-medium transition ${cls}">${esc(p.label)}</button>`;
+        }).join("");
+
+      // Left Rail Scores
+      const useNaive = activeLens === "router";
+      document.getElementById("score-bars").innerHTML = d.scored.map(item => {
+        const val = useNaive ? item.naive_score : item.confidence;
+        const pct = Math.max(2, Math.round(val * 100));
+        const isWin = item.skill_id === d.routedSkill.skill_id;
+        return `
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs font-mono">
+              <span class="${isWin ? "font-semibold text-[var(--foreground)]" : "text-[var(--muted-foreground)]"} truncate pr-2">
+                ${isWin ? "▸ " : ""}${esc(item.skill_id)}
+              </span>
+              <span>${val.toFixed(2)}</span>
+            </div>
+            <div class="relative w-full h-2 rounded-full bg-[var(--background)] border border-[var(--border)]">
+              <div class="h-full rounded-full ${isWin ? "bg-[var(--primary)]" : "bg-[var(--muted-foreground)] opacity-35"}" style="width:${pct}%"></div>
+              <div class="absolute -top-1 -bottom-1 w-0.5 bg-[var(--warning)]" style="left:32%" title="τ = 0.32"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      // Telemetry
+      document.getElementById("telemetry-box").innerHTML = `
+        <div class="font-semibold">Runtime Token Economy</div>
+        <div class="flex justify-between"><span>Injected Right Now:</span><strong class="font-mono">${d.activeTok} tok</strong></div>
+        <div class="flex justify-between text-[var(--muted-foreground)]"><span>Single-Stage Prompt:</span><span class="font-mono">${d.singleStageTok} tok</span></div>
+        <div class="flex justify-between text-[var(--muted-foreground)]"><span>Full 7-Skill Library:</span><span class="font-mono">${d.fullLibTok} tok</span></div>
+        <div class="flex justify-between pt-1 border-t border-[var(--border)]">
+          <span>Saved vs. Full Library:</span>
+          <strong class="font-mono text-[var(--success)]">${d.libSavePct}% saved</strong>
+        </div>
+      `;
+
+      // Logs
+      document.getElementById("log-feed").innerHTML = sessionLogs.slice(0, 4).map(l => `
+        <div class="px-2.5 py-1.5 rounded bg-[var(--background)] border border-[var(--border)] text-xs flex justify-between gap-2">
+          <span class="truncate">${esc(trunc(l.query, 28))}</span>
+          <span class="font-mono text-[var(--muted-foreground)] whitespace-nowrap">${esc(l.matched_skill.split("_")[0])} (${l.confidence.toFixed(2)})</span>
+        </div>
+      `).join("");
+
+      renderWorkbench(d);
+      renderSvgSection(d);
+    }
+
+    function renderWorkbench(d) {
+      const sk = d.routedSkill;
+      let leftCard = "";
+
+      if (activeLens === "prompt") {
+        leftCard = `
+          <section class="xl:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col justify-between space-y-3">
+            <div class="space-y-3">
+              <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-[var(--border)]">
+                <div>
+                  <div class="text-xs font-mono uppercase text-[var(--muted-foreground)]">Method 1 — Baseline</div>
+                  <h3 class="text-sm font-semibold mt-0.5">Ungoverned Generic Prompt</h3>
+                </div>
+                <span class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] font-mono text-xs text-[var(--error)]">
+                  AUDIT RISK
+                </span>
+              </div>
+              <p class="text-xs text-[var(--muted-foreground)]">
+                Sending only the raw query (<span class="font-mono">${d.qTok} tok</span>) without Skill-RAG leads to predictable actuarial failures:
+              </p>
+              <ul class="list-disc pl-4 space-y-2 text-xs text-[var(--muted-foreground)]">
+                ${sk.ungovernedRisks.map(r => `<li>${esc(r)}</li>`).join("")}
+              </ul>
+            </div>
+            <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--muted-foreground)]">
+              <strong class="text-[var(--foreground)]">Alternative Failure (Full Stuffing):</strong> Pasting all 7 skills burns <span class="font-mono">${d.fullLibTok} tokens/turn</span> and mixes conflicting Excel rules.
+            </div>
+          </section>
+        `;
+      } else {
+        const agrees = d.naiveTop.skill_id === sk.skill_id;
+        leftCard = `
+          <section class="xl:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-[var(--border)]">
+              <div>
+                <div class="text-xs font-mono uppercase text-[var(--muted-foreground)]">Router Method 1 — Naive</div>
+                <h3 class="text-sm font-semibold mt-0.5">Full-Text Keyword Overlap</h3>
+              </div>
+              <span class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] font-mono text-xs text-[var(--warning)]">
+                +${d.naiveMargin.toFixed(2)} MARGIN
+              </span>
+            </div>
+            <div class="text-xs space-y-1.5">
+              <div><strong>Naive Top Pick:</strong> <span class="font-mono">${esc(d.naiveTop.skill_id)} (${d.naiveTop.naive_score.toFixed(2)})</span></div>
+              <div class="${agrees ? "text-[var(--muted-foreground)]" : "text-[var(--error)] font-semibold"}">
+                ${agrees
+                  ? `Block-0 Contrastive margin (+${d.margin.toFixed(2)}) is much sharper than Naive full-text (+${d.naiveMargin.toFixed(2)}).`
+                  : `⚠ Misfires! Disagrees with Contrastive Block-0 Router (${esc(sk.skill_id)}).`}
+              </div>
+            </div>
+            <ul class="list-disc pl-4 space-y-2 text-xs text-[var(--muted-foreground)]">
+              <li>Full-text indexing blurs 4 skills that all mention <code>Excel</code>, <code>formulas</code>, and <code>PASS/FAIL</code>.</li>
+              <li>Lacks <code>negative_triggers</code> to separate <em>Excel Modeling</em> from <em>Loss Runs</em> or <em>Rater Graphs</em>.</li>
+              <li>Has no <code>τ = 0.32</code> Q&amp;A floor—forcing conceptual questions into file templates.</li>
+            </ul>
+          </section>
+        `;
+      }
+
+      const ghSampleUrl = sk.sampleFile ? `${GITHUB_BASE}/app/sample_outputs/${encodeURIComponent(sk.sampleFile)}` : "";
+
+      const rightCard = `
+        <section class="xl:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3.5">
+          <div class="flex flex-wrap items-start justify-between gap-2 pb-2.5 border-b border-[var(--border)]">
+            <div>
+              <div class="text-xs font-mono uppercase text-[var(--muted-foreground)]">Method 2 — Two-Stage Actuarial Skill-RAG</div>
+              <h3 class="text-sm font-semibold mt-0.5">${esc(sk.title)}</h3>
+              <div class="text-xs font-mono text-[var(--muted-foreground)] mt-0.5">
+                Conf: ${d.topConfidence.toFixed(2)} (Margin +${d.margin.toFixed(2)} vs ${esc(d.runnerUpId)})
+              </div>
+            </div>
+            <span class="px-2.5 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] font-mono text-xs text-[var(--success)]">
+              ${d.triggeredFallback ? "τ < 0.32 → Q&A" : esc(d.activeRoute)}
+            </span>
+          </div>
+
+          <!-- Stage 1 Gate Box -->
+          <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2.5">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold">
+                ${d.isQA
+                  ? "Fast-Path Direct Actuarial Q&A (Zero Upload Friction)"
+                  : (d.effStage === "stage2" ? "Stage 1 Human Choices Confirmed ✓" : "Stage 1 — Mandatory Clarification Gate")}
+              </span>
+              <span class="font-mono text-[var(--muted-foreground)]">Turn-1 Save: ${d.turn1SavePct}%</span>
+            </div>
+
+            <ul class="list-disc pl-4 space-y-1 text-xs text-[var(--muted-foreground)]">
+              ${sk.stage1Questions.map(q => `<li>${esc(q)}</li>`).join("")}
+            </ul>
+
+            <div class="space-y-1.5 pt-1">
+              ${sk.options.map((opt, idx) => {
+                const on = idx === selectedOptIdx;
+                return `<button onclick="chooseOption(${idx})" class="w-full text-left px-3 py-1.5 rounded-md border text-xs transition ${
+                  on
+                    ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent font-medium"
+                    : "bg-[var(--card)] text-[var(--foreground)] border-[var(--border)] hover:opacity-85"
+                }">${on ? "● " : "○ "}${esc(opt)}</button>`;
+              }).join("")}
+            </div>
+
+            ${!d.isQA ? `
+              <div class="pt-1 flex flex-wrap items-center gap-2">
+                ${d.effStage !== "stage2"
+                  ? `<button onclick="unlockStage2()" class="px-3 py-1.5 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold">
+                       Confirm Choice &amp; Assemble Stage 2 Blueprint →
+                     </button>`
+                  : `<span class="text-xs font-mono text-[var(--success)]">Stage 2 Unlocked ✓</span>
+                     <button onclick="backToStage1()" class="text-xs underline text-[var(--muted-foreground)]">← Back to Stage 1</button>`}
+              </div>
+            ` : ""}
+          </div>
+
+          <!-- Assembled Prompt -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-mono uppercase text-[var(--muted-foreground)]">
+                Assembled Prompt (${d.activeTok} tok — Copy Into Any Internal LLM)
+              </span>
+              <button id="btn-copy-prompt" onclick="copyPrompt()" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] text-xs font-medium hover:opacity-85">
+                Copy Governed Prompt
+              </button>
+            </div>
+            <pre class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs font-mono whitespace-pre-wrap max-h-48 overflow-y-auto">${esc(d.assembledPrompt)}</pre>
+          </div>
+
+          <!-- Sample Output Link on GitHub -->
+          <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div>
+              <strong>Saved Reference Output:</strong>
+              <span class="text-[var(--muted-foreground)]"> ${esc(sk.sampleLabel)}</span>
+            </div>
+            ${ghSampleUrl ? `
+              <a href="${ghSampleUrl}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-medium whitespace-nowrap">
+                Download from GitHub ↓
+              </a>
+            ` : ""}
+          </div>
+        </section>
+      `;
+
+      document.getElementById("workbench-grid").innerHTML = leftCard + rightCard;
+    }
+
+    function renderSvgSection(d) {
+      const sk = d.routedSkill;
+      const isQA = d.isQA;
+      const isS2 = d.effStage === "stage2";
+      const builderOn = !isQA;
+
+      document.getElementById("svg-status-badge").textContent = `${d.activeRoute} • ${d.activeTok} TOKENS`;
+
+      const isLight = document.documentElement.classList.contains("light") ||
+        getComputedStyle(document.documentElement).getPropertyValue("--background").includes("255");
+
+      const INK = isLight ? "#0f233c" : "#f1f5f9";
+      const SUB = isLight ? "#475569" : "#94a3b8";
+      const CARD = isLight ? "#ffffff" : "#1e293b";
+      const LANE = isLight ? "#f1f5f9" : "#0f172a";
+      const MUTED = isLight ? "#cbd5e1" : "#334155";
+      const BLUE = "#2563eb";
+      const PASS = "#059669";
+      const WARN = "#d97706";
+      const TEAL = "#0d9488";
+
+      const s1Color = !builderOn ? MUTED : (isS2 ? PASS : WARN);
+      const s2Color = (builderOn && isS2) ? BLUE : MUTED;
+      const qaColor = isQA ? TEAL : MUTED;
+      const outColor = (isQA || isS2) ? PASS : BLUE;
+
+      const selStroke = (id) => selectedSvgNode === id ? "3" : "1.8";
+
+      document.getElementById("svg-mount").innerHTML = `
+        <svg viewBox="0 0 1080 280" width="100%" style="min-width:820px;display:block;">
+          <defs>
+            <marker id="mBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="${BLUE}"/></marker>
+            <marker id="mPass" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="${PASS}"/></marker>
+            <marker id="mTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="${TEAL}"/></marker>
+            <marker id="mMuted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="${MUTED}"/></marker>
+          </defs>
+
+          <!-- Lanes -->
+          <rect x="420" y="12" width="430" height="122" rx="9" fill="${LANE}" opacity="0.7"/>
+          <text x="432" y="29" font-size="12" font-weight="700" fill="${SUB}">UPPER LANE: DELIVERABLE SKILLS (01..06, τ ≥ 0.32)</text>
+
+          <rect x="420" y="152" width="430" height="114" rx="9" fill="${LANE}" opacity="0.7"/>
+          <text x="432" y="169" font-size="12" font-weight="700" fill="${TEAL}">LOWER LANE: DIRECT DOMAIN Q&amp;A (SKILL 07 OR τ &lt; 0.32)</text>
+
+          <!-- Edges -->
+          <line x1="186" y1="138" x2="218" y2="138" stroke="${BLUE}" stroke-width="2.2" marker-end="url(#mBlue)"/>
+          <path d="M 392 118 C 412 118, 410 80, 434 80" fill="none" stroke="${builderOn ? BLUE : MUTED}" stroke-width="${builderOn ? 2.3 : 1.4}" marker-end="url(#${builderOn ? "mBlue" : "mMuted"})"/>
+          <line x1="618" y1="80" x2="654" y2="80" stroke="${builderOn && isS2 ? PASS : MUTED}" stroke-width="2" stroke-dasharray="${builderOn && !isS2 ? "5,4" : "none"}" marker-end="url(#${builderOn && isS2 ? "mPass" : "mMuted"})"/>
+          <path d="M 836 80 C 862 80, 860 124, 886 124" fill="none" stroke="${builderOn ? (isS2 ? PASS : BLUE) : MUTED}" stroke-width="2" marker-end="url(#${builderOn ? (isS2 ? "mPass" : "mBlue") : "mMuted"})"/>
+          <path d="M 392 158 C 414 158, 418 214, 488 214" fill="none" stroke="${isQA ? TEAL : MUTED}" stroke-width="${isQA ? 2.4 : 1.4}" marker-end="url(#${isQA ? "mTeal" : "mMuted"})"/>
+          <path d="M 768 214 C 845 214, 855 154, 886 154" fill="none" stroke="${isQA ? TEAL : MUTED}" stroke-width="${isQA ? 2.4 : 1.4}" marker-end="url(#${isQA ? "mTeal" : "mMuted"})"/>
+
+          <!-- Node 1: Query -->
+          <g style="cursor:pointer" onclick="pickSvgNode('query')">
+            <rect x="14" y="96" width="172" height="84" rx="9" fill="${CARD}" stroke="${BLUE}" stroke-width="${selStroke("query")}"/>
+            <text x="25" y="116" font-size="12" font-weight="700" fill="${BLUE}">1. LIVE QUERY</text>
+            <text x="25" y="136" font-size="12" font-weight="600" fill="${INK}">"${esc(trunc(d.query, 22))}"</text>
+            <text x="25" y="155" font-size="12" font-family="monospace" fill="${SUB}">${d.qTok} query tokens</text>
+            <text x="25" y="171" font-size="12" fill="${SUB}">Click box to inspect</text>
+          </g>
+
+          <!-- Node 2: Router -->
+          <g style="cursor:pointer" onclick="pickSvgNode('router')">
+            <rect x="222" y="90" width="170" height="96" rx="9" fill="${CARD}" stroke="${BLUE}" stroke-width="${selStroke("router")}"/>
+            <text x="233" y="110" font-size="12" font-weight="700" fill="${BLUE}">2. $0 ROUTER</text>
+            <text x="233" y="130" font-size="12" font-weight="700" fill="${INK}">${esc(trunc(sk.skill_id, 21))}</text>
+            <text x="233" y="149" font-size="12" font-family="monospace" fill="${SUB}">Conf ${d.topConfidence.toFixed(2)} (+${d.margin.toFixed(2)})</text>
+            <text x="233" y="170" font-size="12" font-weight="700" fill="${isQA ? TEAL : PASS}">${d.triggeredFallback ? "τ < 0.32 → Q&A" : (isQA ? "Direct Skill 07" : "τ ≥ 0.32 → Builder")}</text>
+          </g>
+
+          <!-- Node 3A: Stage 1 -->
+          <g style="cursor:pointer" opacity="${builderOn ? 1 : 0.42}" onclick="pickSvgNode('stage1')">
+            <rect x="438" y="38" width="180" height="84" rx="9" fill="${CARD}" stroke="${s1Color}" stroke-width="${selStroke("stage1")}"/>
+            <text x="449" y="58" font-size="12" font-weight="700" fill="${s1Color}">3A. STAGE 1 GATE</text>
+            <text x="449" y="78" font-size="12" font-weight="600" fill="${INK}">${!builderOn ? "Bypassed" : (isS2 ? "Confirmed ✓" : "Waiting Choice…")}</text>
+            <text x="449" y="97" font-size="12" font-family="monospace" fill="${SUB}">${COMMON_TOKENS}+${sk.s1Tokens} tok</text>
+            <text x="449" y="114" font-size="12" font-weight="700" fill="${PASS}">Saves ${d.turn1SavePct}%</text>
+          </g>
+
+          <!-- Node 4A: Stage 2 -->
+          <g style="cursor:pointer" opacity="${builderOn ? (isS2 ? 1 : 0.55) : 0.38}" onclick="pickSvgNode('stage2')">
+            <rect x="658" y="38" width="178" height="84" rx="9" fill="${CARD}" stroke="${s2Color}" stroke-width="${selStroke("stage2")}"/>
+            <text x="669" y="58" font-size="12" font-weight="700" fill="${builderOn && isS2 ? BLUE : SUB}">4A. STAGE 2 BUILD</text>
+            <text x="669" y="78" font-size="12" font-weight="600" fill="${INK}">${!builderOn ? "Inactive" : (isS2 ? `Active (${sk.s2Tokens} tok)` : "Locked Until 3A")}</text>
+            <text x="669" y="97" font-size="12" fill="${SUB}">${esc(trunc(d.chosenOption, 21))}</text>
+            <text x="669" y="114" font-size="12" font-family="monospace" fill="${SUB}">Formula &amp; Checks</text>
+          </g>
+
+          <!-- Node 3B: Direct Q&A -->
+          <g style="cursor:pointer" opacity="${isQA ? 1 : 0.42}" onclick="pickSvgNode('qa')">
+            <rect x="492" y="176" width="276" height="78" rx="9" fill="${CARD}" stroke="${qaColor}" stroke-width="${selStroke("qa")}"/>
+            <text x="504" y="196" font-size="12" font-weight="700" fill="${isQA ? TEAL : SUB}">3B. DIRECT ACTUARIAL Q&amp;A BYPASS</text>
+            <text x="504" y="216" font-size="12" font-weight="600" fill="${INK}">${isQA ? `Active Single-Turn (${sk.s2Tokens} tok)` : "Standby (Builder Active)"}</text>
+            <text x="504" y="236" font-size="12" fill="${SUB}">Assumptions → Formula → Caveats</text>
+          </g>
+
+          <!-- Node 5: Output -->
+          <g style="cursor:pointer" onclick="pickSvgNode('output')">
+            <rect x="890" y="90" width="176" height="96" rx="9" fill="${CARD}" stroke="${outColor}" stroke-width="${selStroke("output")}"/>
+            <text x="901" y="110" font-size="12" font-weight="700" fill="${outColor}">5. OUTPUT &amp; LOG</text>
+            <text x="901" y="130" font-size="12" font-weight="700" fill="${INK}">${esc(trunc(sk.artifacts.join(", "), 19))}</text>
+            <text x="901" y="149" font-size="12" font-family="monospace" fill="${SUB}">Prompt: ${d.activeTok} tok</text>
+            <text x="901" y="170" font-size="12" font-weight="700" fill="${PASS}">${d.libSavePct}% Saved ✓</text>
+          </g>
+        </svg>
+      `;
+
+      const INSPECT = {
+        query: `<strong>Node 1 (Live Query):</strong> Raw actuary input (<code>${d.qTok} tokens</code>)—requires zero prompt engineering from the user.`,
+        router: `<strong>Node 2 ($0 Contrastive Router):</strong> Matched <code>${esc(sk.skill_id)}</code> at <code>${d.topConfidence.toFixed(2)}</code> (margin <code>+${d.margin.toFixed(2)}</code> vs <code>${esc(d.runnerUpId)}</code>; threshold <code>τ = 0.32</code>).`,
+        stage1: `<strong>Node 3A (Stage 1 Gate):</strong> Injects <code>00_common_orchestrator</code> (${COMMON_TOKENS} tok) + <code>Stage 1</code> (${sk.s1Tokens} tok), saving <strong>${d.turn1SavePct}%</strong> on Turn 1 while confirming human choices.`,
+        stage2: `<strong>Node 4A (Stage 2 Blueprint):</strong> Combines confirmed choice (<em>"${esc(d.chosenOption)}"</em>) with <code>Stage 2</code> (${sk.s2Tokens} tok) formula &amp; audit rules.`,
+        qa: `<strong>Node 3B (Direct Q&amp;A Bypass):</strong> Triggered when <code>07_actuarial_domain_qa</code> wins or confidence falls below <code>0.32</code>—delivering structured formulas &amp; caveats without file-upload friction.`,
+        output: `<strong>Node 5 (Governed Output &amp; Log):</strong> Produces copy-ready prompt + saved GitHub reference file (<code>${esc(sk.sampleFile || "Q&A")}</code>) and logs to <code>queries.jsonl</code>.`
+      };
+      document.getElementById("svg-inspector").innerHTML = `
+        <div>${INSPECT[selectedSvgNode] || INSPECT.router}</div>
+        <span class="font-mono text-[var(--muted-foreground)] whitespace-nowrap">Click any node above to inspect</span>
+      `;
+    }
+
+    window.addEventListener("themechange", () => renderAll());
+    window.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("live-query-input").addEventListener("keydown", e => {
+        if (e.key === "Enter") { e.preventDefault(); runCustomQuery(); }
+      });
+      pickPreset(4);
+    });
+  </script>
+</body>
+</html>

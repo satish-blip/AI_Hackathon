@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Zero-API-Key Actuarial Skill-Augmented RAG Studio: test live P&C actuarial queries, compare ungoverned vs. two-stage governed RAG, and inspect the live reactive pipeline SVG." />
+  <title>Actuarial Skill-RAG Studio — Pre-Work Test Bench (Zero-API Mode)</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+
+    <!-- Top Masthead -->
+    <header class="masthead">
+      <div>
+        <div class="masthead-kicker">Project 01 • Pre-Work Skill Library &amp; Zero-API Test Studio</div>
+        <h1>Actuarial Skill-Augmented RAG Assistant</h1>
+        <p class="masthead-sub">
+          Type any live P&amp;C actuarial task or domain question below to test 7-skill disambiguation, two-stage token gating, two-method comparison, and the live pipeline map.
+        </p>
+      </div>
+      <div class="masthead-actions">
+        <span class="status-chip" id="hdr-status-chip">7 Skills • $0 Local Vector Index • τ = 0.32</span>
+        <a class="btn-secondary-link" id="btn-open-pdf" href="/docs/Actuarial-Skill-RAG-Pipeline-Architecture.pdf" target="_blank" rel="noopener">
+          View Pipeline Architecture PDF ↗
+        </a>
+      </div>
+    </header>
+
+    <!-- Zone 1: Try It Yourself — Live Query Sandbox -->
+    <section class="query-sandbox" aria-labelledby="sandbox-heading">
+      <div class="sandbox-top">
+        <div>
+          <span class="sandbox-title" id="sandbox-heading">Try It Yourself — Live Actuarial Query Test</span>
+          <span class="sandbox-hint"> — Write your own query or click a starter preset below</span>
+        </div>
+        <div class="lens-toggle" role="tablist" aria-label="Comparison Mode">
+          <button id="lens-prompt" class="lens-btn active" onclick="setLens('prompt')">
+            Compare Outputs: Raw Prompt vs. Skill-RAG
+          </button>
+          <button id="lens-router" class="lens-btn" onclick="setLens('router')">
+            Compare Routers: Naive Keyword vs. Block-0 Vector
+          </button>
+        </div>
+      </div>
+
+      <div class="query-input-row">
+        <input
+          id="live-query-input"
+          type="text"
+          class="query-input"
+          placeholder="e.g., Extract all claims from this carrier PDF loss run, check totals match, and summarize top losses by peril..."
+          aria-label="Live actuarial query"
+        />
+        <button id="btn-run-query" class="btn-primary" onclick="runCustomQuery()">
+          Run Live RAG Test →
+        </button>
+      </div>
+
+      <div class="starter-strip" id="starter-strip">
+        <span class="starter-label">Quick Presets:</span>
+      </div>
+    </section>
+
+    <!-- Zone 2: View B Studio Workspace -->
+    <main class="studio-grid">
+
+      <!-- Left Rail: Live Router Scores, Threshold & Token Telemetry -->
+      <aside class="panel-card">
+        <div class="panel-kicker">Local Vector Disambiguation ($0 API Cost)</div>
+        <h2 class="panel-heading">7-Skill Cosine Scores &amp; Q&amp;A Gate</h2>
+
+        <div id="score-bars" class="score-list"></div>
+
+        <div class="threshold-note">
+          <strong>Threshold Gate (<span class="mono">τ = 0.32</span>):</strong>
+          Vertical amber marker shows the builder floor. Queries below <span class="mono">0.32</span> on Skills 01–06 (or matching Skill 07) route automatically to <strong>Direct Actuarial Q&amp;A</strong>.
+        </div>
+
+        <div id="telemetry-panel" class="telemetry-box"></div>
+
+        <div style="margin-top: 16px;">
+          <div class="panel-kicker">Live Audit Log (logs/queries.jsonl)</div>
+          <div id="recent-logs" class="log-list"></div>
+        </div>
+      </aside>
+
+      <!-- Right Workbench: Side-by-Side Two-Method Output & Two-Stage Gate -->
+      <div id="methods-workbench" class="methods-grid"></div>
+
+    </main>
+
+    <!-- Zone 3: Live Reactive Pipeline SVG View -->
+    <section class="svg-pipeline-card" id="pipeline-svg-section" aria-labelledby="svg-heading">
+      <div class="svg-header">
+        <div>
+          <div class="panel-kicker">Live Architecture Trace — Updates Dynamically With Above Controls</div>
+          <h2 class="panel-heading" id="svg-heading" style="margin-bottom:0;">
+            Reactive End-to-End Skill-RAG Pipeline Map
+          </h2>
+        </div>
+        <span id="svg-route-pill" class="badge badge-pass">ACTIVE ROUTE: STAGE_1_INTAKE_QA</span>
+      </div>
+
+      <div class="svg-wrapper" id="reactive-svg-container"></div>
+
+      <div class="svg-inspector" id="svg-node-inspector"></div>
+    </section>
+
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

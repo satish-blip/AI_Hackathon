@@ -1,0 +1,4 @@
+__pycache__/
+*.py[cod]
+.venv/
+01-actuarial-skill-rag-assistant/pre-work/app/logs/*.jsonl
