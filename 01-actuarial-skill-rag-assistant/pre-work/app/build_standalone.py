@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
-"""Bundles styles.css + index.html + index/skill_index.json into a 100% self-contained,
-zero-CDN standalone_studio.html ready for GitHub Pages and offline browser execution.
+"""Bundles styles.css + skill_index.json into standalone_studio.html with:
+  1. Blank initial outputs on page open (zero pre-fed canned answers)
+  2. Live browser-direct Gemini REST API execution (Without RAG vs. With Skill-RAG in parallel)
+  3. Cost-saving 'Execution Plan & Formula Spec' mode vs. 'Full Deliverable' mode
+  4. Both 1-Click Direct Proof and 2-Turn Interactive Gate -> Stage 2 live Gemini workflows
+  5. Live API proof strip (real latency, real Gemini usageMetadata token counts, raw JSON inspector)
+  6. Dynamic Reactive SVG Pipeline transitioning IDLE -> CALLING GEMINI -> LIVE COMPLETE
 """
 
 from __future__ import annotations
@@ -12,8 +17,6 @@ APP_DIR = Path(__file__).resolve().parent
 CSS_PATH = APP_DIR / "static" / "styles.css"
 IDX_PATH = APP_DIR / "index" / "skill_index.json"
 OUT_PATH = APP_DIR / "standalone_studio.html"
-
-from rag_engine import UNGOVERNED_RISKS_BY_SKILL
 
 
 def build_standalone() -> None:
@@ -27,8 +30,6 @@ def build_standalone() -> None:
         "common_orchestrator_tokens": idx["common_orchestrator_tokens"],
         "full_library_stuffing_tokens": idx["full_library_stuffing_tokens"],
         "idf_block0": idx["idf_block0"],
-        "idf_naive": idx["idf_naive"],
-        "ungoverned_risks": UNGOVERNED_RISKS_BY_SKILL,
         "skills": [
             {
                 "skill_id": s["skill_id"],
@@ -37,13 +38,11 @@ def build_standalone() -> None:
                 "output_artifacts": s["output_artifacts"],
                 "stage1_markdown": s["stage1_markdown"],
                 "stage2_markdown": s["stage2_markdown"],
-                "stage1_questions": s["stage1_questions"],
                 "ui_options": s["ui_options"],
                 "sample_artifact": s["sample_artifact"],
                 "tokens": s["tokens"],
                 "pos_vec": s["pos_vec"],
                 "neg_vec": s["neg_vec"],
-                "naive_vec": s["naive_vec"],
             }
             for s in idx["skills"]
         ],
@@ -56,8 +55,8 @@ def build_standalone() -> None:
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Zero-API-Key Actuarial Skill-Augmented RAG Studio: test live P&C actuarial queries, compare ungoverned vs. two-stage governed RAG, and inspect the live reactive pipeline SVG." />
-  <title>Actuarial Skill-RAG Studio — Live Test Bench (Zero-API Mode)</title>
+  <meta name="description" content="Live Gemini API Actuarial Skill-RAG Test Bench: compare unassisted Gemini vs. Skill-Augmented Gemini side-by-side in real time." />
+  <title>Actuarial Skill-RAG Studio — Live Gemini Comparison</title>
   <style>
 {css}
   </style>
@@ -68,34 +67,69 @@ def build_standalone() -> None:
     <!-- Top Masthead -->
     <header class="masthead">
       <div>
-        <div class="masthead-kicker">Project 01 • Pre-Work Skill Library &amp; Zero-API Test Studio</div>
-        <h1>Actuarial Skill-Augmented RAG Assistant</h1>
+        <div class="masthead-kicker">Project 01 • Live LLM Benchmark — Unassisted Gemini vs. Actuarial Skill-RAG</div>
+        <h1>Actuarial Skill-Augmented RAG Assistant — Live Proof Studio</h1>
         <p class="masthead-sub">
-          Type any live P&amp;C actuarial task or domain question below to test 7-skill disambiguation, two-stage token gating, two-method comparison, and the live pipeline map.
+          Outputs start completely blank. Enter your Gemini API key, type any live actuarial task or question, and watch <strong>Without Skill-RAG</strong> vs. <strong>With Skill-RAG</strong> generate live from Gemini side-by-side.
         </p>
       </div>
       <div class="masthead-actions">
-        <span class="status-chip">7 Skills • $0 Local Vector Index • τ = 0.32</span>
         <a class="btn-secondary-link" href="../docs/Actuarial-Skill-RAG-Pipeline-Architecture.pdf" target="_blank" rel="noopener">
-          View Pipeline Architecture PDF ↗
+          Pipeline Architecture PDF ↗
         </a>
       </div>
     </header>
 
-    <!-- Zone 1: Try It Yourself — Live Query Sandbox -->
+    <!-- Live Gemini API Connection & Cost-Control Bar -->
+    <section class="api-bar" aria-label="Gemini API Connection">
+      <div class="api-controls">
+        <span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <label class="api-label" for="gemini-key-input">Gemini API Key:</label>
+          <input
+            id="gemini-key-input"
+            type="password"
+            class="api-key-input"
+            placeholder="AIzaSy... (sessionStorage only)"
+            autocomplete="off"
+          />
+          <button id="btn-verify-key" class="btn-small" onclick="verifyGeminiKey()">Verify Key</button>
+        </span>
+
+        <span style="display:inline-flex;align-items:center;gap:6px;">
+          <label class="api-label" for="gemini-model-select">Model:</label>
+          <select id="gemini-model-select" class="select-control">
+            <option value="gemini-2.5-flash" selected>gemini-2.5-flash (Fast &amp; Low Cost)</option>
+            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (Lowest Cost)</option>
+            <option value="gemini-2.5-pro">gemini-2.5-pro (Deepest Reasoning)</option>
+            <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+          </select>
+        </span>
+
+        <span style="display:inline-flex;align-items:center;gap:6px;">
+          <label class="api-label" for="depth-mode-select">Output Depth:</label>
+          <select id="depth-mode-select" class="select-control">
+            <option value="plan" selected>Execution Plan &amp; Formula Spec (Low Credit Cost)</option>
+            <option value="full">Full Deliverable / Code Generation</option>
+          </select>
+        </span>
+
+        <span style="display:inline-flex;align-items:center;gap:6px;">
+          <label class="api-label" for="flow-mode-select">RAG Flow:</label>
+          <select id="flow-mode-select" class="select-control">
+            <option value="direct_compare" selected>1-Click Full Compare (Raw vs. Full Skill-RAG)</option>
+            <option value="two_turn">2-Turn Gate (Stage 1 Questions → Confirm → Stage 2)</option>
+          </select>
+        </span>
+      </div>
+      <span id="key-status-badge" class="badge badge-neutral">Key stays in browser memory only</span>
+    </section>
+
+    <!-- Zone 1: Live Query Input -->
     <section class="query-sandbox" aria-labelledby="sandbox-heading">
       <div class="sandbox-top">
         <div>
-          <span class="sandbox-title" id="sandbox-heading">Try It Yourself — Live Actuarial Query Test</span>
-          <span class="sandbox-hint"> — Write your own query or click a starter preset below</span>
-        </div>
-        <div class="lens-toggle" role="tablist" aria-label="Comparison Mode">
-          <button id="lens-prompt" class="lens-btn active" onclick="setLens('prompt')">
-            Compare Outputs: Raw Prompt vs. Skill-RAG
-          </button>
-          <button id="lens-router" class="lens-btn" onclick="setLens('router')">
-            Compare Routers: Naive Keyword vs. Block-0 Vector
-          </button>
+          <span class="sandbox-title" id="sandbox-heading">Try It Yourself — Live Model Test</span>
+          <span class="sandbox-hint"> — Type any live P&amp;C request (or click a preset to fill the box), then hit <strong>Run Live Gemini Comparison</strong></span>
         </div>
       </div>
 
@@ -104,47 +138,50 @@ def build_standalone() -> None:
           id="live-query-input"
           type="text"
           class="query-input"
-          placeholder="e.g., Extract all claims from this carrier PDF loss run, check totals match, and summarize top losses by peril..."
+          placeholder="Type any actuarial query here — e.g., Extract claims from a carrier PDF loss run, tie out totals, and summarize top losses by peril..."
           aria-label="Live actuarial query"
         />
-        <button id="btn-run-query" class="btn-primary" onclick="runCustomQuery()">
-          Run Live RAG Test →
+        <button id="btn-run-query" class="btn-primary" onclick="runLiveComparison()">
+          Run Live Gemini Comparison →
         </button>
       </div>
 
       <div class="starter-strip" id="starter-strip">
-        <span class="starter-label">Quick Presets:</span>
+        <span class="starter-label">Fill Sample Query:</span>
       </div>
     </section>
 
-    <!-- Zone 2: View B Studio Workspace -->
+    <!-- Zone 2: Studio Workspace Grid -->
     <main class="studio-grid">
 
-      <!-- Left Rail: Live Router Scores, Threshold & Token Telemetry -->
+      <!-- Left Rail: Live Router Scores & Token Economy -->
       <aside class="panel-card">
         <div class="panel-kicker">Local Vector Disambiguation ($0 API Cost)</div>
         <h2 class="panel-heading">7-Skill Cosine Scores &amp; Q&amp;A Gate</h2>
 
         <div id="score-bars" class="score-list"></div>
 
-        <div class="threshold-note">
-          <strong>Threshold Gate (<span class="mono">τ = 0.32</span>):</strong>
-          Vertical amber marker shows the builder floor. Queries below <span class="mono">0.32</span> on Skills 01–06 (or matching Skill 07) route automatically to <strong>Direct Actuarial Q&amp;A</strong>.
-        </div>
-
         <div id="telemetry-panel" class="telemetry-box"></div>
 
-        <div style="margin-top: 16px;">
+        <div style="margin-top: 14px;">
           <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span class="panel-kicker">Session Audit Log (queries.jsonl)</span>
-            <button class="btn-link-subtle" onclick="exportJsonl()">Export .jsonl ↓</button>
+            <span class="panel-kicker">Live Session Runs (queries.jsonl)</span>
+            <button style="background:none;border:none;font-size:11.5px;text-decoration:underline;cursor:pointer;color:var(--ink-500);" onclick="exportJsonl()">Export .jsonl ↓</button>
           </div>
-          <div id="recent-logs" class="log-list"></div>
+          <div id="recent-logs" style="margin-top:8px; display:flex; flex-direction:column; gap:6px;"></div>
         </div>
       </aside>
 
-      <!-- Right Workbench: Side-by-Side Two-Method Output & Two-Stage Gate -->
-      <div id="methods-workbench" class="methods-grid"></div>
+      <!-- Right Workbench: Side-by-Side Live LLM Outputs (Starts Blank!) -->
+      <div class="methods-grid">
+
+        <!-- LEFT CARD: WITHOUT SKILL-RAG (RAW GEMINI) -->
+        <section class="method-card" id="card-without-rag"></section>
+
+        <!-- RIGHT CARD: WITH ACTUARIAL SKILL-RAG (GOVERNED GEMINI) -->
+        <section class="method-card governed" id="card-with-rag"></section>
+
+      </div>
 
     </main>
 
@@ -152,12 +189,12 @@ def build_standalone() -> None:
     <section class="svg-pipeline-card" id="pipeline-svg-section" aria-labelledby="svg-heading">
       <div class="svg-header">
         <div>
-          <div class="panel-kicker">Live Architecture Trace — Updates Dynamically With Above Controls</div>
+          <div class="panel-kicker">Live Pipeline State — Reacts to Routing &amp; Live Gemini API Calls Above</div>
           <h2 class="panel-heading" id="svg-heading" style="margin-bottom:0;">
             Reactive End-to-End Skill-RAG Pipeline Map
           </h2>
         </div>
-        <span id="svg-route-pill" class="badge badge-pass">ACTIVE ROUTE: STAGE_1_INTAKE_QA</span>
+        <span id="svg-route-pill" class="badge badge-neutral">IDLE — WAITING FOR LIVE QUERY</span>
       </div>
 
       <div class="svg-wrapper" id="reactive-svg-container"></div>
@@ -171,19 +208,18 @@ def build_standalone() -> None:
     const INDEX = {index_json_str};
 
     const STARTER_PRESETS = [
-      {{ label: "01 • Excel Pricing Model", query: "Build a clean Excel motor fleet pricing sheet with Inputs, Calculations, and Outputs tabs and no PivotTables." }},
-      {{ label: "02 • Consulting PPT Deck", query: "Create a low-text infographic PowerPoint presentation for the pricing committee matching our uploaded company PPT." }},
-      {{ label: "03 • Governed Web App", query: "Build a single-page interactive web app to fit spliced loss distributions with an audit trail and shared-seed Excel mirror." }},
-      {{ label: "04 • Policy Slip → Excel", query: "Read this property catastrophe slip PDF and extract the insurance tower, limits, aggregate deductibles by peril, and exclusions to Excel." }},
-      {{ label: "05 • Loss Run Tie-Out", query: "Extract all claims from this carrier PDF loss run, verify Excel totals match the PDF, and summarize largest losses by year and peril." }},
-      {{ label: "06 • Rater DAG & Sensitivity", query: "Map rating factors in our motor Excel rater and show how changing one factor at a time affects final premium holding others constant." }},
-      {{ label: "07 • BF vs. Chain-Ladder Q&A", query: "When should we prefer Bornhuetter-Ferguson over Chain-Ladder on volatile long-tail casualty lines?" }},
-      {{ label: "Edge Case • <0.32 Q&A Fallback", query: "Can you explain moral hazard versus adverse selection in personal lines motor insurance?" }}
+      {{ label: "01 • Excel Pricing Model", query: "Build an actuarial motor fleet pricing model in Excel for 3 vehicle segments with exposure, frequency, severity, and expense loadings." }},
+      {{ label: "02 • Consulting PPT Deck", query: "Create a 5-slide executive PowerPoint deck for the Pricing Committee presenting our commercial property rate adequacy review." }},
+      {{ label: "03 • Governed Web App", query: "Build a single-page web application to fit a Poisson frequency and spliced Lognormal-Pareto severity model to uploaded yearly loss data." }},
+      {{ label: "04 • Policy Slip → Excel", query: "We have a 35-page commercial property catastrophe reinsurance slip PDF. Analyze it for our pricing actuaries." }},
+      {{ label: "05 • Loss Run Tie-Out", query: "We received a multi-page carrier PDF loss run for a commercial habitational account. Extract the claims and summarize the loss experience in Excel." }},
+      {{ label: "06 • Excel Rater Graph", query: "Reverse-engineer our commercial motor Excel rater workbook so actuaries can see all rating factors, relationships, and how changing one factor impacts final premium." }},
+      {{ label: "07 • BF vs. Chain-Ladder Q&A", query: "When should we prefer Bornhuetter-Ferguson over Chain-Ladder on volatile long-tail casualty lines?" }}
     ];
 
     const STOPWORDS = new Set([
       "a","an","and","are","as","at","be","by","for","from","how","in","into","is","it",
-      "my","of","on","or","our","that","the","these","this","to","up","with","all","make","create","build"
+      "my","of","on","or","our","that","the","these","this","to","up","with","all","make","create","build","we","have"
     ]);
 
     function normalizeStem(w) {{
@@ -194,28 +230,27 @@ def build_standalone() -> None:
       return w;
     }}
 
-    function tokenizeFeatures(text, includeBigrams) {{
+    function tokenizeFeatures(text) {{
       const raw = (String(text || "").toLowerCase().match(/[a-z0-9]+/g) || [])
         .filter(w => !STOPWORDS.has(w) && w.length > 1)
         .map(normalizeStem);
-      if (!includeBigrams) return raw;
       const bg = [];
       for (let i = 0; i < raw.length - 1; i++) bg.push(raw[i] + "_" + raw[i + 1]);
       return raw.concat(bg);
     }}
 
     function estimateTokens(text) {{
-      const cleaned = String(text || "").replace(/[-=]{{3,}}/g, "---").trim();
-      if (!cleaned) return 0;
-      return Math.max(Math.round(cleaned.split(/\\s+/).length * 1.33), Math.round(cleaned.length / 4.2));
+      const s = String(text || "").trim();
+      if (!s) return 0;
+      return Math.max(Math.round(s.split(/\\s+/).length * 1.33), Math.round(s.length / 4.2));
     }}
 
-    function queryVec(query, includeBigrams, idfMap) {{
-      const feats = tokenizeFeatures(query, includeBigrams);
+    function queryVec(query) {{
+      const feats = tokenizeFeatures(query);
       const tf = {{}};
       feats.forEach(t => {{ tf[t] = (tf[t] || 0) + 1; }});
       const v = {{}};
-      Object.keys(tf).forEach(t => {{ v[t] = (1 + Math.log(tf[t])) * (idfMap[t] || 1.4); }});
+      Object.keys(tf).forEach(t => {{ v[t] = (1 + Math.log(tf[t])) * (INDEX.idf_block0[t] || 1.4); }});
       return v;
     }}
 
@@ -229,448 +264,584 @@ def build_standalone() -> None:
     const SKILLS_BY_ID = {{}};
     INDEX.skills.forEach(s => {{ SKILLS_BY_ID[s.skill_id] = s; }});
 
-    let currentLens = "prompt";
-    let currentData = null;
-    let currentStage = "stage1";
-    let currentSelectedOption = null;
-    let selectedSvgNode = "router";
-    let activeStarterIdx = 4;
-    let recentLogs = [];
+    /* =========================================================================
+       LIVE STATE (STARTS COMPLETELY BLANK!)
+       ========================================================================= */
+    let appState = {{
+      phase: "idle", // 'idle' | 'running' | 'complete' | 'error'
+      query: "",
+      activePresetIdx: -1,
+      routing: null,
+      selectedSvgNode: "router",
+      left: {{ status: "blank", text: "", promptSent: "", latencyMs: 0, inTok: 0, outTok: 0, model: "", timestamp: "", error: "" }},
+      right: {{ status: "blank", text: "", promptSent: "", latencyMs: 0, inTok: 0, outTok: 0, model: "", timestamp: "", error: "", awaitingStage2: false, userStage1Reply: "" }},
+      logs: []
+    }};
 
-    function escapeHtml(str) {{
+    let timerHandle = null;
+    let runStartTime = 0;
+
+    function esc(str) {{
       return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }}
 
-    function truncateText(str, maxLen) {{
+    function trunc(str, n) {{
       const s = String(str || "").trim();
-      return s.length <= maxLen ? s : s.slice(0, maxLen - 1) + "…";
+      return s.length <= n ? s : s.slice(0, n - 1) + "…";
     }}
 
-    function evaluateInBrowser(query, stage, selectedOption, logEvent) {{
-      const qClean = (query || "").trim() || STARTER_PRESETS[4].query;
-      const qVecB0 = queryVec(qClean, true, INDEX.idf_block0);
-      const qVecNaive = queryVec(qClean, false, INDEX.idf_naive);
+    /* Safe lightweight Markdown -> HTML renderer for live Gemini responses */
+    function renderMarkdown(md) {{
+      if (!md) return "";
+      let safe = esc(md);
 
-      const scored = INDEX.skills.map(s => {{
-        const posC = cosineSim(qVecB0, s.pos_vec);
-        const negC = cosineSim(qVecB0, s.neg_vec);
-        const conf = Number(Math.max(0, Math.min(0.98, (posC - 0.30 * negC) * 2.75)).toFixed(3));
-        const naiveC = Number(Math.max(0, Math.min(0.95, cosineSim(qVecNaive, s.naive_vec) * 2.1)).toFixed(3));
-        return {{ skill_id: s.skill_id, title: s.title, confidence: conf, naive_score: naiveC }};
+      // Extract fenced code blocks first
+      const codeBlocks = [];
+      safe = safe.replace(/```([a-zA-Z0-9_-]*)\\n([\\s\\S]*?)```/g, (_, lang, code) => {{
+        const idx = codeBlocks.length;
+        codeBlocks.push(`<pre><code>${{code.trim()}}</code></pre>`);
+        return `@@CODEBLOCK_${{idx}}@@`;
+      }});
+
+      // Render Markdown tables
+      const lines = safe.split("\\n");
+      const outLines = [];
+      let i = 0;
+      while (i < lines.length) {{
+        if (lines[i].trim().startsWith("|") && i + 1 < lines.length && /^\\|[\\s:-]+\\|/.test(lines[i + 1].trim())) {{
+          const headers = lines[i].trim().slice(1, -1).split("|").map(c => `<th>${{formatInline(c.trim())}}</th>`).join("");
+          i += 2;
+          const bodyRows = [];
+          while (i < lines.length && lines[i].trim().startsWith("|")) {{
+            const cells = lines[i].trim().slice(1, -1).split("|").map(c => `<td>${{formatInline(c.trim())}}</td>`).join("");
+            bodyRows.push(`<tr>${{cells}}</tr>`);
+            i++;
+          }}
+          outLines.push(`<table><thead><tr>${{headers}}</tr></thead><tbody>${{bodyRows.join("")}}</tbody></table>`);
+          continue;
+        }}
+        outLines.push(lines[i]);
+        i++;
+      }}
+
+      let html = outLines.join("\\n");
+      html = html.replace(/^####\\s+(.*)$/gm, "<h4>$1</h4>");
+      html = html.replace(/^###\\s+(.*)$/gm, "<h3>$1</h3>");
+      html = html.replace(/^##\\s+(.*)$/gm, "<h2>$1</h2>");
+      html = html.replace(/^#\\s+(.*)$/gm, "<h1>$1</h1>");
+
+      // Bullet and numbered lists
+      html = html.replace(/^(?:\\s*[-*]\\s+.+\\n?)+/gm, block => {{
+        const items = block.trim().split("\\n").map(l => `<li>${{formatInline(l.replace(/^\\s*[-*]\\s+/, ""))}}</li>`).join("");
+        return `<ul>${{items}}</ul>\\n`;
+      }});
+      html = html.replace(/^(?:\\s*\\d+\\.\\s+.+\\n?)+/gm, block => {{
+        const items = block.trim().split("\\n").map(l => `<li>${{formatInline(l.replace(/^\\s*\\d+\\.\\s+/, ""))}}</li>`).join("");
+        return `<ol>${{items}}</ol>\\n`;
+      }});
+
+      // Paragraphs
+      html = html.split(/\\n{{2,}}/).map(chunk => {{
+        const c = chunk.trim();
+        if (!c) return "";
+        if (/^<(h[1-4]|ul|ol|table|pre)|^@@CODEBLOCK_/.test(c)) return c;
+        return `<p>${{formatInline(c).replace(/\\n/g, "<br/>")}}</p>`;
+      }}).join("\\n");
+
+      codeBlocks.forEach((cb, idx) => {{
+        html = html.replace(`@@CODEBLOCK_${{idx}}@@`, cb);
+      }});
+      return html;
+    }}
+
+    function formatInline(s) {{
+      return s
+        .replace(/`([^`]+)`/g, "<code>$1</code>")
+        .replace(/\\*\\*([^*]+)\\*\\*/g, "<strong>$1</strong>")
+        .replace(/\\*([^*]+)\\*/g, "<em>$1</em>");
+    }}
+
+    /* =========================================================================
+       LOCAL $0 VECTOR ROUTER
+       ========================================================================= */
+    function routeQueryLocally(query) {{
+      const qv = queryVec(query);
+      const scores = INDEX.skills.map(s => {{
+        const pos = cosineSim(qv, s.pos_vec);
+        const neg = cosineSim(qv, s.neg_vec);
+        const conf = Number(Math.max(0, Math.min(0.98, (pos - 0.30 * neg) * 2.75)).toFixed(3));
+        return {{ skill_id: s.skill_id, title: s.title, confidence: conf }};
       }}).sort((a, b) => b.confidence - a.confidence);
 
-      const naiveScored = [...scored].sort((a, b) => b.naive_score - a.naive_score);
-      const top = scored[0];
-      const runnerUp = scored[1];
-      const threshold = INDEX.builder_threshold;
-      const qaSid = INDEX.qa_fallback_skill_id;
-
-      let triggeredFallback = false;
+      const top = scores[0];
+      const runnerUp = scores[1];
       let routedSid = top.skill_id;
-      if (routedSid !== qaSid && top.confidence < threshold) {{
-        routedSid = qaSid;
+      let triggeredFallback = false;
+      if (routedSid !== INDEX.qa_fallback_skill_id && top.confidence < INDEX.builder_threshold) {{
+        routedSid = INDEX.qa_fallback_skill_id;
         triggeredFallback = true;
       }}
 
-      const isQa = routedSid === qaSid;
-      const matchedSkill = SKILLS_BY_ID[routedSid];
-      const margin = Number((top.confidence - runnerUp.confidence).toFixed(3));
-
-      let activeRoute = "STAGE_1_INTAKE_QA";
-      let effectiveStage = "stage1";
-      if (isQa) {{
-        activeRoute = "DIRECT_DOMAIN_QA";
-        effectiveStage = "qa_direct";
-      }} else if (stage === "stage2") {{
-        activeRoute = "STAGE_2_BUILD";
-        effectiveStage = "stage2";
-      }}
-
-      const chosenOpt = selectedOption || matchedSkill.ui_options[0];
-      const commonPrompt = INDEX.common_orchestrator_prompt;
-      const commonTok = INDEX.common_orchestrator_tokens;
-      const s1Tok = matchedSkill.tokens.stage1;
-      const s2Tok = matchedSkill.tokens.stage2;
-      const fullSkillTok = commonTok + s1Tok + s2Tok;
-      const fullLibTok = INDEX.full_library_stuffing_tokens;
-      const qTok = estimateTokens(qClean);
-
-      let injectedBlock = "";
-      let injectedTok = 0;
-      if (effectiveStage === "stage1") {{
-        injectedBlock = matchedSkill.stage1_markdown;
-        injectedTok = commonTok + s1Tok + qTok;
-      }} else if (effectiveStage === "qa_direct") {{
-        injectedBlock = matchedSkill.stage2_markdown;
-        injectedTok = commonTok + s2Tok + qTok;
-      }} else {{
-        injectedBlock = `## CONFIRMED ACTUARY STAGE-1 DECISIONS\\n- Selected Direction: ${{chosenOpt}}\\n\\n` + matchedSkill.stage2_markdown;
-        injectedTok = commonTok + s2Tok + qTok + estimateTokens(chosenOpt);
-      }}
-
-      const assembledPrompt = `${{commonPrompt}}\\n\\nACTIVE_ROUTE: ${{activeRoute}}\\nMATCHED_SKILL: ${{routedSid}} (Confidence: ${{top.confidence.toFixed(2)}})\\n\\n${{injectedBlock}}\\n\\n## ACTUARY LIVE REQUEST\\n${{qClean}}`;
-
-      const saveVsSingle = Number((100 * (1 - (commonTok + s1Tok) / Math.max(1, fullSkillTok))).toFixed(1));
-      const saveVsLib = Number((100 * (1 - injectedTok / Math.max(1, fullLibTok + qTok))).toFixed(1));
-
-      if (logEvent) {{
-        recentLogs.unshift({{
-          timestamp: new Date().toISOString(),
-          query: qClean,
-          matched_skill: routedSid,
-          confidence: top.confidence,
-          active_route: activeRoute,
-          injected_tokens: injectedTok
-        }});
-        recentLogs = recentLogs.slice(0, 10);
-      }}
-
       return {{
-        query: qClean,
-        query_tokens: qTok,
-        routing: {{
-          routed_skill_id: routedSid,
-          routed_title: matchedSkill.title,
-          confidence: top.confidence,
-          margin_vs_runner_up: margin,
-          runner_up_id: runnerUp.skill_id,
-          threshold,
-          is_qa_route: isQa,
-          triggered_fallback: triggeredFallback,
-          scores: scored
-        }},
-        token_telemetry: {{
-          common_orchestrator_tokens: commonTok,
-          stage1_tokens: s1Tok,
-          stage2_tokens: s2Tok,
-          active_injected_tokens: injectedTok,
-          single_stage_skill_tokens: fullSkillTok + qTok,
-          full_library_stuffing_tokens: fullLibTok + qTok,
-          turn1_savings_vs_single_stage_pct: saveVsSingle,
-          savings_vs_full_library_pct: saveVsLib
-        }},
-        method_1_baseline: {{
-          raw_tokens: qTok,
-          ungoverned_risks: INDEX.ungoverned_risks[routedSid] || [],
-          naive_keyword_router: {{
-            top_skill_id: naiveScored[0].skill_id,
-            score: naiveScored[0].naive_score,
-            margin: Number((naiveScored[0].naive_score - naiveScored[1].naive_score).toFixed(3)),
-            agrees_with_contrastive_rag: naiveScored[0].skill_id === routedSid
-          }}
-        }},
-        method_2_skill_rag: {{
-          active_route: activeRoute,
-          effective_stage: effectiveStage,
-          output_artifacts: matchedSkill.output_artifacts,
-          stage1_questions: matchedSkill.stage1_questions,
-          ui_options: matchedSkill.ui_options,
-          selected_option: chosenOpt,
-          assembled_prompt: assembledPrompt,
-          sample_artifact: matchedSkill.sample_artifact
-        }},
-        recent_logs: recentLogs
+        routed_skill_id: routedSid,
+        skill: SKILLS_BY_ID[routedSid],
+        confidence: top.confidence,
+        margin: Number((top.confidence - runnerUp.confidence).toFixed(3)),
+        runner_up_id: runnerUp.skill_id,
+        is_qa: routedSid === INDEX.qa_fallback_skill_id,
+        triggered_fallback: triggeredFallback,
+        scores
       }};
     }}
 
-    function setLens(lens) {{
-      currentLens = lens;
-      document.getElementById("lens-prompt").classList.toggle("active", lens === "prompt");
-      document.getElementById("lens-router").classList.toggle("active", lens === "router");
-      if (currentData) renderAll();
+    /* =========================================================================
+       DIRECT GEMINI REST API CALLER (CORS-ENABLED IN BROWSER)
+       ========================================================================= */
+    function getApiKey() {{
+      const el = document.getElementById("gemini-key-input");
+      const k = (el.value || "").trim();
+      if (k) sessionStorage.setItem("gemini_api_key_session", k);
+      return k;
     }}
 
-    function renderStarterChips() {{
-      const strip = document.getElementById("starter-strip");
-      const chipsHtml = STARTER_PRESETS.map((p, idx) => {{
-        const activeCls = idx === activeStarterIdx ? "active" : "";
-        return `<button class="starter-chip ${{activeCls}}" onclick="pickStarter(${{idx}})">${{escapeHtml(p.label)}}</button>`;
-      }}).join("");
-      strip.innerHTML = `<span class="starter-label">Quick Presets:</span>${{chipsHtml}}`;
-    }}
-
-    function pickStarter(idx) {{
-      activeStarterIdx = idx;
-      const preset = STARTER_PRESETS[idx];
-      document.getElementById("live-query-input").value = preset.query;
-      currentStage = "stage1";
-      currentSelectedOption = null;
-      renderStarterChips();
-      currentData = evaluateInBrowser(preset.query, "stage1", null, true);
-      currentSelectedOption = currentData.method_2_skill_rag.selected_option;
-      selectedSvgNode = currentData.routing.is_qa_route ? "qa" : "router";
-      renderAll();
-    }}
-
-    function runCustomQuery() {{
-      const val = document.getElementById("live-query-input").value.trim();
-      if (!val) return;
-      activeStarterIdx = -1;
-      currentStage = "stage1";
-      currentSelectedOption = null;
-      renderStarterChips();
-      currentData = evaluateInBrowser(val, "stage1", null, true);
-      currentSelectedOption = currentData.method_2_skill_rag.selected_option;
-      selectedSvgNode = currentData.routing.is_qa_route ? "qa" : "router";
-      renderAll();
-    }}
-
-    function chooseStage1Option(idx) {{
-      if (!currentData) return;
-      const opts = currentData.method_2_skill_rag.ui_options || [];
-      currentSelectedOption = opts[idx] || opts[0];
-      currentData = evaluateInBrowser(currentData.query, currentStage, currentSelectedOption, false);
-      renderAll();
-    }}
-
-    function unlockStage2() {{
-      if (!currentData) return;
-      currentStage = "stage2";
-      selectedSvgNode = "stage2";
-      currentData = evaluateInBrowser(currentData.query, "stage2", currentSelectedOption, true);
-      renderAll();
-    }}
-
-    function resetToStage1() {{
-      if (!currentData) return;
-      currentStage = "stage1";
-      selectedSvgNode = "stage1";
-      currentData = evaluateInBrowser(currentData.query, "stage1", currentSelectedOption, false);
-      renderAll();
-    }}
-
-    async function copyGovernedPrompt() {{
-      if (!currentData) return;
+    async function verifyGeminiKey() {{
+      const key = getApiKey();
+      const badge = document.getElementById("key-status-badge");
+      if (!key) {{
+        badge.className = "badge badge-warn";
+        badge.textContent = "Paste your Gemini API key first";
+        return;
+      }}
+      badge.className = "badge badge-neutral";
+      badge.textContent = "Checking key…";
       try {{
-        await navigator.clipboard.writeText(currentData.method_2_skill_rag.assembled_prompt);
-        const btn = document.getElementById("btn-copy-prompt");
-        if (btn) {{
-          const prev = btn.textContent;
-          btn.textContent = "Copied to Clipboard ✓";
-          setTimeout(() => {{ btn.textContent = prev; }}, 1800);
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${{encodeURIComponent(key)}}`);
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.error?.message || `HTTP ${{r.status}}`);
+        badge.className = "badge badge-pass";
+        badge.textContent = `Key Verified ✓ (${{(data.models || []).length}} models accessible)`;
+      }} catch (err) {{
+        badge.className = "badge badge-risk";
+        badge.textContent = `Key Error: ${{trunc(err.message, 38)}}`;
+      }}
+    }}
+
+    async function callGeminiAPI({{ apiKey, model, systemInstruction, userPrompt, maxOutputTokens = 2200 }}) {{
+      const t0 = performance.now();
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${{encodeURIComponent(model)}}:generateContent?key=${{encodeURIComponent(apiKey)}}`;
+      const body = {{
+        contents: [{{ role: "user", parts: [{{ text: userPrompt }}] }}],
+        generationConfig: {{
+          temperature: 0.2,
+          maxOutputTokens
         }}
-      }} catch (_) {{}}
+      }};
+      if (systemInstruction) {{
+        body.systemInstruction = {{ parts: [{{ text: systemInstruction }}] }};
+      }}
+
+      const resp = await fetch(url, {{
+        method: "POST",
+        headers: {{ "Content-Type": "application/json" }},
+        body: JSON.stringify(body)
+      }});
+      const json = await resp.json();
+      const latencyMs = Math.round(performance.now() - t0);
+
+      if (!resp.ok) {{
+        throw new Error(json.error?.message || `Gemini HTTP ${{resp.status}}`);
+      }}
+
+      const parts = json.candidates?.[0]?.content?.parts || [];
+      const text = parts.map(p => p.text || "").join("\\n").trim() || "(Empty model response)";
+      const usage = json.usageMetadata || {{}};
+      return {{
+        text,
+        latencyMs,
+        inTok: usage.promptTokenCount || estimateTokens((systemInstruction || "") + userPrompt),
+        outTok: usage.candidatesTokenCount || estimateTokens(text),
+        timestamp: new Date().toLocaleTimeString(),
+        rawMeta: usage
+      }};
+    }}
+
+    /* =========================================================================
+       LIVE COMPARISON RUNNER (PARALLEL WITHOUT-RAG VS WITH-RAG)
+       ========================================================================= */
+    function fillPreset(idx) {{
+      appState.activePresetIdx = idx;
+      document.getElementById("live-query-input").value = STARTER_PRESETS[idx].query;
+      renderStarterStrip();
+    }}
+
+    async function runLiveComparison() {{
+      const apiKey = getApiKey();
+      const badge = document.getElementById("key-status-badge");
+      if (!apiKey) {{
+        badge.className = "badge badge-risk";
+        badge.textContent = "Required: Enter Gemini API Key above to run live";
+        document.getElementById("gemini-key-input").focus();
+        return;
+      }}
+
+      const query = document.getElementById("live-query-input").value.trim();
+      if (!query) {{
+        document.getElementById("live-query-input").focus();
+        return;
+      }}
+
+      const model = document.getElementById("gemini-model-select").value;
+      const depthMode = document.getElementById("depth-mode-select").value; // 'plan' | 'full'
+      const flowMode = document.getElementById("flow-mode-select").value;   // 'direct_compare' | 'two_turn'
+
+      const routing = routeQueryLocally(query);
+      const sk = routing.skill;
+
+      // Fair output-depth instruction applied equally when 'plan' cost-saving mode is chosen
+      const planSuffix = depthMode === "plan" && !routing.is_qa
+        ? "\\n\\n[COST-SAVING PLAN MODE: Do NOT write full Python scripts yet. Instead, output a concrete, structured Actuarial Execution Plan covering: (1) Clarifying questions / assumptions to confirm, (2) Exact tab/slide/screen architecture, (3) Exact Excel/mathematical formulas and color-coding rules to implement, and (4) Mandatory reconciliation & audit checks.]"
+        : "";
+
+      // Method 1 (Left): Pure raw user query (plus fair depth instruction if plan mode is selected)
+      const rawUserPrompt = query + planSuffix;
+
+      // Method 2 (Right): Governed Skill-RAG system instruction + user query
+      let rightSysPrompt = "";
+      let awaitingStage2 = false;
+      if (routing.is_qa) {{
+        rightSysPrompt = `${{INDEX.common_orchestrator_prompt}}\\n\\nACTIVE_ROUTE: DIRECT_DOMAIN_QA\\nMATCHED_SKILL: ${{sk.skill_id}}\\n\\n${{sk.stage2_markdown}}`;
+      }} else if (flowMode === "two_turn") {{
+        rightSysPrompt = `${{INDEX.common_orchestrator_prompt}}\\n\\nACTIVE_ROUTE: STAGE_1_INTAKE_QA\\nMATCHED_SKILL: ${{sk.skill_id}}\\n\\n${{sk.stage1_markdown}}`;
+        awaitingStage2 = true;
+      }} else {{
+        // 1-Click Full Compare: shows BOTH the mandatory questions to confirm AND the complete Stage-2 governed specification!
+        rightSysPrompt = `${{INDEX.common_orchestrator_prompt}}\\n\\nACTIVE_ROUTE: STAGE_2_BUILD (1-Click Live Benchmark Mode: First list the brief Stage-1 Governance Questions you require sign-off on, then immediately present the complete Stage-2 Governed Architecture, Exact Formulas, Color Standards, and Self-Review Checks using recommended actuarial defaults.)\\nMATCHED_SKILL: ${{sk.skill_id}}\\n\\n${{sk.stage1_markdown}}\\n\\n${{sk.stage2_markdown}}`;
+      }}
+      const rightUserPrompt = query + planSuffix;
+
+      appState.phase = "running";
+      appState.query = query;
+      appState.routing = routing;
+      appState.selectedSvgNode = routing.is_qa ? "qa" : "router";
+      appState.left = {{ status: "loading", text: "", promptSent: rawUserPrompt, latencyMs: 0, inTok: 0, outTok: 0, model, timestamp: "", error: "" }};
+      appState.right = {{
+        status: "loading",
+        text: "",
+        promptSent: `[SYSTEM INSTRUCTION]\\n${{rightSysPrompt}}\\n\\n[USER]\\n${{rightUserPrompt}}`,
+        latencyMs: 0,
+        inTok: 0,
+        outTok: 0,
+        model,
+        timestamp: "",
+        error: "",
+        awaitingStage2,
+        userStage1Reply: sk.ui_options[0] || ""
+      }};
+
+      const btn = document.getElementById("btn-run-query");
+      btn.disabled = true;
+      runStartTime = performance.now();
+      if (timerHandle) clearInterval(timerHandle);
+      timerHandle = setInterval(() => {{
+        const elapsed = ((performance.now() - runStartTime) / 1000).toFixed(1);
+        document.querySelectorAll(".live-elapsed").forEach(el => {{ el.textContent = `${{elapsed}}s`; }});
+      }}, 150);
+
+      renderAll();
+
+      const maxTok = depthMode === "plan" ? 1800 : 3200;
+
+      // Fire BOTH Gemini calls in parallel so user sees real live timing & outputs!
+      const pLeft = callGeminiAPI({{ apiKey, model, systemInstruction: "", userPrompt: rawUserPrompt, maxOutputTokens: maxTok }})
+        .then(res => {{
+          appState.left = {{ ...appState.left, status: "done", ...res }};
+          renderWorkbench();
+        }})
+        .catch(err => {{
+          appState.left = {{ ...appState.left, status: "error", error: err.message }};
+          renderWorkbench();
+        }});
+
+      const pRight = callGeminiAPI({{ apiKey, model, systemInstruction: rightSysPrompt, userPrompt: rightUserPrompt, maxOutputTokens: maxTok }})
+        .then(res => {{
+          appState.right = {{ ...appState.right, status: "done", ...res }};
+          badge.className = "badge badge-pass";
+          badge.textContent = `Live Gemini Connected (${{model}})`;
+          renderWorkbench();
+        }})
+        .catch(err => {{
+          appState.right = {{ ...appState.right, status: "error", error: err.message }};
+          badge.className = "badge badge-risk";
+          badge.textContent = `API Error: ${{trunc(err.message, 32)}}`;
+          renderWorkbench();
+        }});
+
+      await Promise.allSettled([pLeft, pRight]);
+      if (timerHandle) clearInterval(timerHandle);
+      btn.disabled = false;
+      appState.phase = (appState.left.status === "error" && appState.right.status === "error") ? "error" : "complete";
+
+      appState.logs.unshift({{
+        timestamp: new Date().toISOString(),
+        query,
+        matched_skill: routing.routed_skill_id,
+        confidence: routing.confidence,
+        model,
+        raw_prompt_tokens: appState.left.inTok,
+        rag_prompt_tokens: appState.right.inTok,
+        rag_latency_ms: appState.right.latencyMs
+      }});
+      appState.logs = appState.logs.slice(0, 12);
+      renderAll();
+    }}
+
+    /* Turn 2 Handler when user runs '2-Turn Gate' mode and replies to Stage-1 questions */
+    async function runStage2FollowUp() {{
+      const apiKey = getApiKey();
+      if (!apiKey || !appState.routing) return;
+      const replyInput = document.getElementById("stage1-reply-input");
+      const userReply = (replyInput ? replyInput.value : appState.right.userStage1Reply).trim() || "Proceed with recommended actuarial defaults.";
+      const model = document.getElementById("gemini-model-select").value;
+      const depthMode = document.getElementById("depth-mode-select").value;
+      const sk = appState.routing.skill;
+
+      const planSuffix = depthMode === "plan"
+        ? "\\n\\n[COST-SAVING PLAN MODE: Output the complete governed Execution Plan, Tab/Screen Architecture, Exact Excel/Mathematical Formulas, Color-Coding Map, and Self-Review Reconciliation Checklist rather than full raw script code.]"
+        : "";
+
+      const sysPrompt = `${{INDEX.common_orchestrator_prompt}}\\n\\nACTIVE_ROUTE: STAGE_2_BUILD\\nMATCHED_SKILL: ${{sk.skill_id}}\\n\\n## CONFIRMED ACTUARY STAGE-1 ANSWERS\\n${{userReply}}\\n\\n${{sk.stage2_markdown}}`;
+      const usrPrompt = appState.query + planSuffix;
+
+      appState.phase = "running";
+      appState.selectedSvgNode = "stage2";
+      appState.right.status = "loading";
+      appState.right.awaitingStage2 = false;
+      appState.right.userStage1Reply = userReply;
+      appState.right.promptSent = `[SYSTEM INSTRUCTION]\\n${{sysPrompt}}\\n\\n[USER]\\n${{usrPrompt}}`;
+      runStartTime = performance.now();
+      renderAll();
+
+      try {{
+        const res = await callGeminiAPI({{ apiKey, model, systemInstruction: sysPrompt, userPrompt: usrPrompt, maxOutputTokens: depthMode === "plan" ? 2000 : 3500 }});
+        appState.right = {{ ...appState.right, status: "done", ...res, awaitingStage2: false }};
+        appState.phase = "complete";
+      }} catch (err) {{
+        appState.right = {{ ...appState.right, status: "error", error: err.message }};
+        appState.phase = "error";
+      }}
+      renderAll();
+    }}
+
+    function fillStage1Reply(text) {{
+      appState.right.userStage1Reply = text;
+      const inp = document.getElementById("stage1-reply-input");
+      if (inp) inp.value = text;
     }}
 
     function exportJsonl() {{
-      const content = recentLogs.map(x => JSON.stringify(x)).join("\\n") + "\\n";
+      if (!appState.logs.length) return;
+      const content = appState.logs.map(x => JSON.stringify(x)).join("\\n") + "\\n";
       const blob = new Blob([content], {{ type: "application/jsonl" }});
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = "queries.jsonl";
+      a.download = "live_gemini_queries.jsonl";
       a.click();
     }}
 
-    function renderLeftRail(d) {{
-      const scoresEl = document.getElementById("score-bars");
-      const routedId = d.routing.routed_skill_id;
-      const useNaive = currentLens === "router";
+    function selectSvgNode(nodeId) {{
+      appState.selectedSvgNode = nodeId;
+      renderReactiveSvg();
+    }}
 
-      scoresEl.innerHTML = d.routing.scores.map(s => {{
-        const val = useNaive ? s.naive_score : s.confidence;
-        const pct = Math.max(2, Math.min(100, Math.round(val * 100)));
-        const isWin = s.skill_id === routedId;
-        const fillCls = isWin ? (d.routing.is_qa_route ? "qa-winner" : "winner") : "";
+    /* =========================================================================
+       UI RENDERERS
+       ========================================================================= */
+    function renderStarterStrip() {{
+      const strip = document.getElementById("starter-strip");
+      const chips = STARTER_PRESETS.map((p, idx) => {{
+        const cls = idx === appState.activePresetIdx ? "active" : "";
+        return `<button class="starter-chip ${{cls}}" onclick="fillPreset(${{idx}})">${{esc(p.label)}}</button>`;
+      }}).join("");
+      strip.innerHTML = `<span class="starter-label">Fill Sample Query:</span>${{chips}}`;
+    }}
+
+    function renderLeftRail() {{
+      const scoresEl = document.getElementById("score-bars");
+      const r = appState.routing;
+
+      if (!r) {{
+        scoresEl.innerHTML = INDEX.skills.map(s => `
+          <div class="score-row">
+            <div class="score-meta">
+              <span class="score-name">${{esc(s.skill_id)}}</span>
+              <span>—</span>
+            </div>
+            <div class="score-track">
+              <div class="score-fill" style="width: 0%"></div>
+              <div class="threshold-marker" title="τ = 0.32"></div>
+            </div>
+          </div>
+        `).join("");
+
+        document.getElementById("telemetry-panel").innerHTML = `
+          <div style="font-weight:700; color:var(--ink-900);">Waiting for Live Run</div>
+          <div style="color:var(--ink-500);">Click <strong>Run Live Gemini Comparison</strong> to score all 7 skills and measure live Gemini token usage.</div>
+        `;
+        document.getElementById("recent-logs").innerHTML = `<div style="font-size:12px;color:var(--ink-400);">No runs executed in this session yet.</div>`;
+        return;
+      }}
+
+      scoresEl.innerHTML = r.scores.map(s => {{
+        const pct = Math.max(2, Math.round(s.confidence * 100));
+        const isWin = s.skill_id === r.routed_skill_id;
+        const fillCls = isWin ? (r.is_qa ? "qa-winner" : "winner") : "";
         return `
           <div class="score-row">
             <div class="score-meta">
-              <span class="score-name ${{isWin ? "winner" : ""}}" title="${{escapeHtml(s.skill_id)}}">
-                ${{isWin ? "▸ " : ""}}${{escapeHtml(s.skill_id)}}
-              </span>
-              <span>${{val.toFixed(2)}}</span>
+              <span class="score-name ${{isWin ? "winner" : ""}}">${{isWin ? "▸ " : ""}}${{esc(s.skill_id)}}</span>
+              <span>${{s.confidence.toFixed(2)}}</span>
             </div>
             <div class="score-track">
               <div class="score-fill ${{fillCls}}" style="width: ${{pct}}%"></div>
-              <div class="threshold-marker" title="Builder Threshold τ = 0.32"></div>
+              <div class="threshold-marker" title="τ = 0.32"></div>
             </div>
           </div>
         `;
       }}).join("");
 
-      const t = d.token_telemetry;
+      const fullLib = INDEX.full_library_stuffing_tokens;
+      const ragIn = appState.right.inTok || (INDEX.common_orchestrator_tokens + r.skill.tokens.stage1);
+      const savePct = (100 * (1 - ragIn / (fullLib + estimateTokens(appState.query)))).toFixed(1);
+
       document.getElementById("telemetry-panel").innerHTML = `
-        <div style="font-weight:700; color: var(--ink-900); margin-bottom:2px;">Runtime Token Economy</div>
-        <div class="telemetry-row"><span>Injected Right Now:</span><strong class="mono">${{t.active_injected_tokens}} tok</strong></div>
-        <div class="telemetry-row"><span>Single-Stage Skill Prompt:</span><span class="mono">${{t.single_stage_skill_tokens}} tok</span></div>
-        <div class="telemetry-row"><span>Full 7-Skill Library Stuffing:</span><span class="mono">${{t.full_library_stuffing_tokens}} tok</span></div>
-        <div class="telemetry-row" style="padding-top:4px; border-top: 1px solid hsl(174, 42%, 80%);">
-          <span>Saved vs. Full Library:</span>
-          <strong class="mono" style="color: var(--pass-ink);">${{t.savings_vs_full_library_pct}}% saved</strong>
+        <div style="font-weight:700; color:var(--ink-900);">Live Gemini Telemetry</div>
+        <div class="telemetry-row"><span>Matched Skill:</span><strong class="mono">${{esc(trunc(r.routed_skill_id, 20))}}</strong></div>
+        <div class="telemetry-row"><span>Raw Gemini In/Out:</span><span class="mono">${{appState.left.inTok || "…"}} / ${{appState.left.outTok || "…"}} tok</span></div>
+        <div class="telemetry-row"><span>Skill-RAG In/Out:</span><strong class="mono">${{appState.right.inTok || "…"}} / ${{appState.right.outTok || "…"}} tok</strong></div>
+        <div class="telemetry-row"><span>Full 7-Skill Library:</span><span class="mono">${{fullLib}} tok</span></div>
+        <div class="telemetry-row" style="padding-top:4px; border-top:1px solid hsl(174,42%,80%);">
+          <span>Prompt Saved vs. All 7:</span>
+          <strong class="mono" style="color:var(--pass-ink);">${{savePct}}% saved</strong>
         </div>
       `;
 
-      document.getElementById("recent-logs").innerHTML = (d.recent_logs || []).map(l => `
-        <div class="log-item">
-          <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${{escapeHtml(l.query)}}">
-            ${{escapeHtml(truncateText(l.query, 32))}}
-          </span>
-          <span class="mono" style="color:var(--brand-primary); white-space:nowrap;">
-            ${{escapeHtml(l.matched_skill.replace(/_modeling|_builder|_analyzer|_extractor|_dependency_graph/g, ""))}} (${{Number(l.confidence).toFixed(2)}})
-          </span>
+      document.getElementById("recent-logs").innerHTML = appState.logs.slice(0, 4).map(l => `
+        <div style="padding:6px 8px;border-radius:6px;background:var(--bg-subtle);border:1px solid var(--border-light);font-size:11.5px;display:flex;justify-content:space-between;gap:6px;">
+          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${{esc(trunc(l.query, 24))}}</span>
+          <span class="mono" style="color:var(--brand-primary);white-space:nowrap;">${{l.rag_latency_ms}}ms</span>
         </div>
       `).join("");
     }}
 
-    function renderWorkbench(d) {{
-      const wb = document.getElementById("methods-workbench");
-      const m1 = d.method_1_baseline;
-      const m2 = d.method_2_skill_rag;
-      const r = d.routing;
-
-      let leftCardHtml = "";
-      if (currentLens === "prompt") {{
-        leftCardHtml = `
-          <section class="method-card">
-            <div class="method-header">
-              <div>
-                <div class="panel-kicker">Method 1 — Baseline Without Skill-RAG</div>
-                <h3 class="panel-heading" style="margin-bottom:0;">Ungoverned Generic Prompt</h3>
-              </div>
-              <span class="badge badge-risk">HIGH AUDIT RISK</span>
+    function renderCardBody(side, isRight) {{
+      if (side.status === "blank") {{
+        return `
+          <div class="blank-placeholder">
+            <div class="blank-title">${{isRight ? "With Actuarial Skill-RAG — Blank Until Live Run" : "Without Skill-RAG — Blank Until Live Run"}}</div>
+            <div style="max-width: 340px; font-size: 12.5px;">
+              ${{isRight
+                ? "Nothing is pre-populated here. When you click <strong>Run Live Gemini Comparison</strong>, the local router selects the top actuarial skill and calls Gemini live with the governed prompt."
+                : "Nothing is pre-populated here. When you click <strong>Run Live Gemini Comparison</strong>, your raw query is sent directly to the exact same Gemini model with zero RAG augmentation."}}
             </div>
-            <div style="font-size:12.5px; color:var(--ink-500);">
-              Sending only the raw query (<span class="mono">${{m1.raw_tokens}} tok</span>) with zero domain skill blueprint produces predictable actuarial peer-review failures:
-            </div>
-            <ul class="risk-list">
-              ${{m1.ungoverned_risks.map(item => `<li>${{escapeHtml(item)}}</li>`).join("")}}
-            </ul>
-            <div style="margin-top:auto; padding:11px; border-radius:8px; background:var(--risk-bg); border:1px solid var(--risk-border); font-size:12px; color:var(--risk-ink);">
-              <strong>Alternative Failure (Full-Library Stuffing):</strong> Pasting all 7 skills into every turn burns <span class="mono">${{d.token_telemetry.full_library_stuffing_tokens}} tokens/turn</span> and blurs Excel vs. Policy vs. Loss-Run rules.
-            </div>
-          </section>
-        `;
-      }} else {{
-        const nr = m1.naive_keyword_router;
-        const narrowMargin = nr.margin < 0.12 || !nr.agrees_with_contrastive_rag;
-        leftCardHtml = `
-          <section class="method-card">
-            <div class="method-header">
-              <div>
-                <div class="panel-kicker">Router Method 1 — Naive Full-Text Overlap</div>
-                <h3 class="panel-heading" style="margin-bottom:0;">Unstructured Full-File Indexing</h3>
-              </div>
-              <span class="badge ${{narrowMargin ? "badge-warn" : "badge-risk"}}">MARGIN: +${{nr.margin.toFixed(2)}}</span>
-            </div>
-            <div style="font-size:13px; color:var(--ink-700);">
-              <strong>Naive Top Pick:</strong> <span class="mono">${{escapeHtml(nr.top_skill_id)}}</span> (score <span class="mono">${{nr.score.toFixed(2)}}</span>)
-              ${{!nr.agrees_with_contrastive_rag
-                ? `<div style="margin-top:6px; color:var(--risk-ink); font-weight:600;">⚠ Disagrees with Contrastive Block-0 Router (${{escapeHtml(r.routed_skill_id)}})!</div>`
-                : `<div style="margin-top:6px; color:var(--ink-500);">Contrastive Block-0 margin is <strong>+${{r.margin_vs_runner_up.toFixed(2)}}</strong> vs. Naive margin <strong>+${{nr.margin.toFixed(2)}}</strong>.</div>`}}
-            </div>
-            <ul class="risk-list">
-              <li>Embedding full 1,000-token governance bodies dilutes intent because 4 skills share terms like <code>Excel</code>, <code>formulas</code>, <code>PASS/FAIL</code>, and <code>checks</code>.</li>
-              <li>Has <strong>no negative-trigger contrast</strong> to separate <em>Excel Modeling</em> from <em>Loss Run → Excel</em> or <em>Excel Rater → DAG</em>.</li>
-              <li>Lacks the <span class="mono">τ = 0.32</span> Q&amp;A floor—forcing conceptual questions into spreadsheet templates.</li>
-            </ul>
-          </section>
+          </div>
         `;
       }}
 
-      const opts = m2.ui_options || [];
-      const optionsHtml = opts.map((opt, idx) => {{
-        const isSel = opt === m2.selected_option;
-        return `<button class="option-pill ${{isSel ? "selected" : ""}}" onclick="chooseStage1Option(${{idx}})">
-          ${{isSel ? "● " : "○ "}}${{escapeHtml(opt)}}
-        </button>`;
-      }}).join("");
-
-      const sample = m2.sample_artifact || {{}};
-      const sampleDownloadHtml = sample.filename
-        ? `<div class="download-bar">
-            <div>
-              <strong style="color:var(--pass-ink);">Pre-Verified Governed Output:</strong>
-              <span style="color:var(--ink-700);"> ${{escapeHtml(sample.label)}}</span>
+      if (side.status === "loading") {{
+        return `
+          <div class="loading-box">
+            <div class="spinner"></div>
+            <div style="font-weight:700;">Calling Gemini Live (<span class="mono">${{esc(side.model)}}</span>)… <span class="live-elapsed mono">0.0s</span></div>
+            <div style="font-size:12px; color:var(--ink-500);">
+              ${{isRight ? "Streaming governed Skill-RAG request directly to generativelanguage.googleapis.com" : "Sending raw unassisted query directly to generativelanguage.googleapis.com"}}
             </div>
-            <a class="btn-secondary-link" href="./sample_outputs/${{encodeURIComponent(sample.filename)}}" target="_blank" rel="noopener">
-              ${{sample.filename.endsWith(".html") ? "Open Interactive Output ↗" : "Download Reference .xlsx ↓"}}
-            </a>
-          </div>`
-        : `<div class="download-bar">
-            <div>
-              <strong style="color:var(--pass-ink);">Governed Output Format:</strong>
-              <span style="color:var(--ink-700);"> ${{escapeHtml(sample.label || m2.output_artifacts.join(", "))}}</span>
-            </div>
-          </div>`;
-
-      const fallbackTag = r.triggered_fallback
-        ? `<span class="badge badge-warn">τ &lt; 0.32 FALLBACK → Q&amp;A</span>`
-        : `<span class="badge badge-pass">${{escapeHtml(m2.active_route)}}</span>`;
-
-      const rightCardHtml = `
-        <section class="method-card governed">
-          <div class="method-header">
-            <div>
-              <div class="panel-kicker">Method 2 — Two-Stage Actuarial Skill-RAG</div>
-              <h3 class="panel-heading" style="margin-bottom:0;">${{escapeHtml(r.routed_title)}}</h3>
-              <div class="mono" style="font-size:11.5px; color:var(--ink-500); margin-top:2px;">
-                Matched: ${{escapeHtml(r.routed_skill_id)}} • Conf: ${{r.confidence.toFixed(2)}} (Margin +${{r.margin_vs_runner_up.toFixed(2)}} over ${{escapeHtml(r.runner_up_id)}})
-              </div>
-            </div>
-            ${{fallbackTag}}
           </div>
+        `;
+      }}
 
-          <div class="stage-gate-box">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-              <strong style="font-size:13px;">
-                ${{r.is_qa_route
-                  ? "Fast-Path Direct Actuarial Q&A (No Upload Gate Required)"
-                  : (m2.effective_stage === "stage2"
-                      ? "Stage 1 Human Decisions Confirmed ✓"
-                      : "Stage 1 — Mandatory Intake & Clarification Gate")}}
-              </strong>
-              <span class="mono" style="font-size:11.5px; color:var(--ink-500);">
-                Turn-1 Save: ${{d.token_telemetry.turn1_savings_vs_single_stage_pct}}%
-              </span>
-            </div>
-
-            <ul class="question-list">
-              ${{m2.stage1_questions.map(q => `<li>${{escapeHtml(q)}}</li>`).join("")}}
-            </ul>
-
-            <div class="option-pills">${{optionsHtml}}</div>
-
-            ${{!r.is_qa_route ? `
-              <div class="stage-actions">
-                ${{m2.effective_stage !== "stage2"
-                  ? `<button class="btn-primary" onclick="unlockStage2()">Confirm Selection &amp; Assemble Stage 2 Blueprint →</button>`
-                  : `<span class="badge badge-pass">Stage 2 Blueprint Active</span>
-                     <button class="btn-link-subtle" onclick="resetToStage1()">← Return to Stage 1 Gate</button>`}}
-              </div>
-            ` : ""}}
+      if (side.status === "error") {{
+        return `
+          <div class="blank-placeholder" style="border-color:var(--risk-border); background:var(--risk-bg); color:var(--risk-ink);">
+            <div class="blank-title" style="color:var(--risk-ink);">Gemini API Error</div>
+            <div class="mono" style="font-size:12px;">${{esc(side.error)}}</div>
           </div>
+        `;
+      }}
 
+      let stage2Box = "";
+      if (isRight && side.awaitingStage2 && appState.routing) {{
+        const opts = appState.routing.skill.ui_options || [];
+        stage2Box = `
+          <div class="stage2-followup-box">
+            <div style="font-size:12.5px; font-weight:700; color:var(--ink-900);">
+              Turn 2 — Reply to Gemini's Stage-1 Questions &amp; Generate Governed Stage-2 Plan:
+            </div>
+            <div class="option-chip-row">
+              ${{opts.map(o => `<button class="starter-chip" onclick="fillStage1Reply(${{JSON.stringify(o).replace(/"/g, '&quot;')}})">${{esc(trunc(o, 44))}}</button>`).join("")}}
+            </div>
+            <div style="display:flex; gap:8px;">
+              <input id="stage1-reply-input" type="text" class="query-input" style="padding:7px 10px; font-size:12.5px;" value="${{esc(side.userStage1Reply)}}" placeholder="Type your answers or click a quick choice above..."/>
+              <button class="btn-primary" style="padding:7px 13px; font-size:12.5px;" onclick="runStage2FollowUp()">Run Stage 2 Live →</button>
+            </div>
+          </div>
+        `;
+      }}
+
+      return `
+        <div class="api-meta-strip">
+          <span>● LIVE GEMINI (${{esc(side.model)}}) @ ${{esc(side.timestamp)}}</span>
+          <span>${{side.latencyMs}} ms • In: ${{side.inTok}} tok | Out: ${{side.outTok}} tok</span>
+        </div>
+        <div class="llm-output-body">${{renderMarkdown(side.text)}}</div>
+        ${{stage2Box}}
+        <details class="prompt-details">
+          <summary>Inspect Exact Prompt Sent to Gemini (${{side.inTok}} input tokens)</summary>
+          <pre class="prompt-pre">${{esc(side.promptSent)}}</pre>
+        </details>
+      `;
+    }}
+
+    function renderWorkbench() {{
+      const r = appState.routing;
+
+      document.getElementById("card-without-rag").innerHTML = `
+        <div class="method-header">
           <div>
-            <div class="prompt-box-header" style="margin-bottom:6px;">
-              <span class="panel-kicker">
-                Assembled Prompt (${{d.token_telemetry.active_injected_tokens}} tokens — Ready for Any Internal LLM)
-              </span>
-              <button id="btn-copy-prompt" class="btn-copy" onclick="copyGovernedPrompt()">Copy Governed Prompt</button>
-            </div>
-            <pre class="prompt-pre">${{escapeHtml(m2.assembled_prompt)}}</pre>
+            <div class="panel-kicker">Method 1 — Live Model Output Without RAG</div>
+            <h3 class="panel-heading" style="margin-bottom:0;">Unassisted Raw Gemini Response</h3>
           </div>
-
-          ${{sampleDownloadHtml}}
-        </section>
+          <span class="badge ${{appState.left.status === 'done' ? 'badge-warn' : 'badge-neutral'}}">
+            ${{appState.left.status === "done" ? "RAW PROMPT ONLY" : "NO SKILL INJECTED"}}
+          </span>
+        </div>
+        ${{renderCardBody(appState.left, false)}}
       `;
 
-      wb.innerHTML = leftCardHtml + rightCardHtml;
+      const rightSub = r
+        ? `<div class="mono" style="font-size:11px; color:var(--ink-500); margin-top:2px;">Matched: ${{esc(r.routed_skill_id)}} (Conf ${{r.confidence.toFixed(2)}}, Margin +${{r.margin.toFixed(2)}})</div>`
+        : "";
+
+      document.getElementById("card-with-rag").innerHTML = `
+        <div class="method-header">
+          <div>
+            <div class="panel-kicker">Method 2 — Live Model Output With Skill-RAG</div>
+            <h3 class="panel-heading" style="margin-bottom:0;">
+              ${{r ? esc(r.skill.title) : "Skill-Augmented Gemini Response"}}
+            </h3>
+            ${{rightSub}}
+          </div>
+          <span class="badge ${{appState.right.status === 'done' ? 'badge-pass' : 'badge-neutral'}}">
+            ${{r ? (r.triggered_fallback ? "τ < 0.32 → Q&A" : (r.is_qa ? "DIRECT Q&A SKILL" : (appState.right.awaitingStage2 ? "STAGE 1 GATE LIVE" : "GOVERNED SKILL-RAG"))) : "AWAITING QUERY"}}
+          </span>
+        </div>
+        ${{renderCardBody(appState.right, true)}}
+      `;
     }}
 
-    function selectSvgNode(nodeId) {{
-      selectedSvgNode = nodeId;
-      if (currentData) renderReactiveSvg(currentData);
-    }}
-
-    function renderReactiveSvg(d) {{
-      const r = d.routing;
-      const m2 = d.method_2_skill_rag;
-      const t = d.token_telemetry;
-      const isQA = r.is_qa_route;
-      const isStage2 = m2.effective_stage === "stage2";
-
+    function renderReactiveSvg() {{
+      const r = appState.routing;
+      const phase = appState.phase;
       const pill = document.getElementById("svg-route-pill");
-      pill.textContent = `ACTIVE ROUTE: ${{m2.active_route}} (${{t.active_injected_tokens}} TOKENS)`;
-      pill.className = isQA ? "badge badge-warn" : "badge badge-pass";
 
       const C_PRIMARY = "#104e8b", C_PRIMARY_BG = "#ebf4ff";
       const C_PASS = "#067647", C_PASS_BG = "#ecfdf3";
@@ -678,33 +849,42 @@ def build_standalone() -> None:
       const C_WARN = "#b54708", C_WARN_BG = "#fffaeb";
       const C_MUTED_STROKE = "#cbd5e1", C_MUTED_BG = "#f8fafc", C_MUTED_TEXT = "#94a3b8", C_INK = "#0f233c";
 
-      const builderActive = !isQA;
-      const s1Stroke = !builderActive ? C_MUTED_STROKE : (isStage2 ? C_PASS : C_WARN);
-      const s1Fill = !builderActive ? C_MUTED_BG : (isStage2 ? C_PASS_BG : C_WARN_BG);
-      const s2Stroke = (builderActive && isStage2) ? C_PRIMARY : C_MUTED_STROKE;
-      const s2Fill = (builderActive && isStage2) ? C_PRIMARY_BG : C_MUTED_BG;
+      if (!r || phase === "idle") {{
+        pill.textContent = "IDLE — WAITING FOR LIVE QUERY";
+        pill.className = "badge badge-neutral";
+      }} else if (phase === "running") {{
+        pill.textContent = `CALLING GEMINI API LIVE (${{appState.right.model}})…`;
+        pill.className = "badge badge-warn";
+      }} else {{
+        pill.textContent = `LIVE COMPLETE • ${{r.routed_skill_id.toUpperCase()}} (${{appState.right.latencyMs}} ms)`;
+        pill.className = "badge badge-pass";
+      }}
+
+      const hasRun = !!r;
+      const isQA = hasRun && r.is_qa;
+      const builderOn = hasRun && !isQA;
+      const stage2Done = builderOn && !appState.right.awaitingStage2 && appState.right.status === "done";
+
+      const qStroke = hasRun ? C_PRIMARY : C_MUTED_STROKE;
+      const qFill = hasRun ? C_PRIMARY_BG : C_MUTED_BG;
+
+      const s1Stroke = !builderOn ? C_MUTED_STROKE : (stage2Done ? C_PASS : C_WARN);
+      const s1Fill = !builderOn ? C_MUTED_BG : (stage2Done ? C_PASS_BG : C_WARN_BG);
+
+      const s2Stroke = stage2Done ? C_PRIMARY : (builderOn && phase === "running" && !appState.right.awaitingStage2 ? C_WARN : C_MUTED_STROKE);
+      const s2Fill = stage2Done ? C_PRIMARY_BG : C_MUTED_BG;
+
       const qaStroke = isQA ? C_TEAL : C_MUTED_STROKE;
       const qaFill = isQA ? C_TEAL_BG : C_MUTED_BG;
-      const outActive = isQA || isStage2;
-      const outStroke = outActive ? C_PASS : C_PRIMARY;
-      const outFill = outActive ? C_PASS_BG : C_PRIMARY_BG;
 
-      const upperEdgeColor = builderActive ? C_PRIMARY : C_MUTED_STROKE;
-      const s1ToS2Color = (builderActive && isStage2) ? C_PASS : C_MUTED_STROKE;
-      const qaEdgeColor = isQA ? C_TEAL : C_MUTED_STROKE;
+      const llmDone = appState.right.status === "done";
+      const outStroke = llmDone ? C_PASS : (phase === "running" ? C_WARN : C_MUTED_STROKE);
+      const outFill = llmDone ? C_PASS_BG : (phase === "running" ? C_WARN_BG : C_MUTED_BG);
 
-      const qSnippet = escapeHtml(truncateText(d.query, 28));
-      const skillShort = escapeHtml(truncateText(r.routed_skill_id, 26));
-      const gateStatusText = !builderActive ? "Bypassed (Direct Q&A)" : (isStage2 ? "Approved ✓" : "Waiting for User Choice…");
-      const s2StatusText = !builderActive ? "Inactive on Q&A Route" : (isStage2 ? `Injected (${{t.stage2_tokens}} tok)` : "Locked Until Stage 1 ✓");
-      const qaStatusText = isQA
-        ? (r.triggered_fallback ? `Fallback τ<0.32 (${{t.stage2_tokens}} tok)` : `Matched Skill 07 (${{t.stage2_tokens}} tok)`)
-        : "Standby (Score ≥ 0.32 on Builder)";
-      const outArtifactText = escapeHtml(truncateText((m2.output_artifacts || [".xlsx"]).join(", "), 24));
-      const ring = (id) => selectedSvgNode === id ? `filter="url(#selGlow)"` : "";
+      const ring = (id) => appState.selectedSvgNode === id ? `filter="url(#selGlow)"` : "";
 
       document.getElementById("reactive-svg-container").innerHTML = `
-        <svg viewBox="0 0 1120 295" width="100%" style="min-width: 860px; display:block;" role="img" aria-label="Live Reactive Skill-RAG Pipeline Diagram">
+        <svg viewBox="0 0 1120 285" width="100%" style="min-width: 860px; display:block;">
           <defs>
             <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="${{C_PRIMARY}}"/></marker>
             <marker id="arr-pass" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="${{C_PASS}}"/></marker>
@@ -715,110 +895,105 @@ def build_standalone() -> None:
             </filter>
           </defs>
 
-          <rect x="435" y="14" width="435" height="128" rx="10" fill="#f1f5f9" opacity="0.65"/>
-          <text x="448" y="31" font-size="10.5" font-weight="700" fill="#475569" letter-spacing="0.05em">UPPER LANE — DELIVERABLE BUILDER SKILLS (01..06, SCORE ≥ 0.32)</text>
+          <rect x="435" y="12" width="435" height="122" rx="10" fill="#f1f5f9" opacity="0.65"/>
+          <text x="448" y="29" font-size="10.5" font-weight="700" fill="#475569" letter-spacing="0.05em">UPPER LANE — DELIVERABLE SKILLS (01..06, SCORE ≥ 0.32)</text>
 
-          <rect x="435" y="162" width="435" height="115" rx="10" fill="#f0fdfa" opacity="0.65"/>
-          <text x="448" y="179" font-size="10.5" font-weight="700" fill="#0f766e" letter-spacing="0.05em">LOWER FAST-PATH — DIRECT ACTUARIAL Q&amp;A (SKILL 07 OR τ &lt; 0.32)</text>
+          <rect x="435" y="154" width="435" height="114" rx="10" fill="#f0fdfa" opacity="0.65"/>
+          <text x="448" y="171" font-size="10.5" font-weight="700" fill="#0f766e" letter-spacing="0.05em">LOWER FAST-PATH — DIRECT ACTUARIAL Q&amp;A (SKILL 07 OR τ &lt; 0.32)</text>
 
-          <line x1="195" y1="145" x2="228" y2="145" stroke="${{C_PRIMARY}}" stroke-width="2.4" marker-end="url(#arr-blue)"/>
-          <path d="M 405 125 C 425 125, 422 84, 448 84" fill="none" stroke="${{upperEdgeColor}}" stroke-width="${{builderActive ? 2.5 : 1.5}}" marker-end="url(#${{builderActive ? "arr-blue" : "arr-muted"}})"/>
-          <line x1="636" y1="84" x2="672" y2="84" stroke="${{s1ToS2Color}}" stroke-width="${{builderActive && isStage2 ? 2.5 : 1.6}}" stroke-dasharray="${{builderActive && !isStage2 ? "5,4" : "none"}}" marker-end="url(#${{builderActive && isStage2 ? "arr-pass" : "arr-muted"}})"/>
-          <path d="M 858 84 C 885 84, 882 130, 908 130" fill="none" stroke="${{builderActive ? (isStage2 ? C_PASS : C_PRIMARY) : C_MUTED_STROKE}}" stroke-width="${{builderActive ? 2.2 : 1.4}}" marker-end="url(#${{builderActive ? (isStage2 ? "arr-pass" : "arr-blue") : "arr-muted"}})"/>
-          <path d="M 405 165 C 425 165, 425 224, 520 224" fill="none" stroke="${{qaEdgeColor}}" stroke-width="${{isQA ? 2.6 : 1.5}}" marker-end="url(#${{isQA ? "arr-teal" : "arr-muted"}})"/>
-          <path d="M 775 224 C 860 224, 875 162, 908 162" fill="none" stroke="${{qaEdgeColor}}" stroke-width="${{isQA ? 2.6 : 1.5}}" marker-end="url(#${{isQA ? "arr-teal" : "arr-muted"}})"/>
+          <line x1="195" y1="140" x2="228" y2="140" stroke="${{hasRun ? C_PRIMARY : C_MUTED_STROKE}}" stroke-width="2.2" marker-end="url(#${{hasRun ? "arr-blue" : "arr-muted"}})"/>
+          <path d="M 405 120 C 425 120, 422 80, 448 80" fill="none" stroke="${{builderOn ? C_PRIMARY : C_MUTED_STROKE}}" stroke-width="${{builderOn ? 2.4 : 1.4}}" marker-end="url(#${{builderOn ? "arr-blue" : "arr-muted"}})"/>
+          <line x1="636" y1="80" x2="672" y2="80" stroke="${{stage2Done ? C_PASS : C_MUTED_STROKE}}" stroke-width="2" stroke-dasharray="${{builderOn && !stage2Done ? "5,4" : "none"}}" marker-end="url(#${{stage2Done ? "arr-pass" : "arr-muted"}})"/>
+          <path d="M 858 80 C 885 80, 882 126, 908 126" fill="none" stroke="${{builderOn ? (llmDone ? C_PASS : C_PRIMARY) : C_MUTED_STROKE}}" stroke-width="2" marker-end="url(#${{builderOn ? (llmDone ? "arr-pass" : "arr-blue") : "arr-muted"}})"/>
+          <path d="M 405 160 C 425 160, 425 216, 520 216" fill="none" stroke="${{isQA ? C_TEAL : C_MUTED_STROKE}}" stroke-width="${{isQA ? 2.5 : 1.4}}" marker-end="url(#${{isQA ? "arr-teal" : "arr-muted"}})"/>
+          <path d="M 775 216 C 860 216, 875 156, 908 156" fill="none" stroke="${{isQA ? C_TEAL : C_MUTED_STROKE}}" stroke-width="${{isQA ? 2.5 : 1.4}}" marker-end="url(#${{isQA ? "arr-teal" : "arr-muted"}})"/>
 
           <g class="svg-node" onclick="selectSvgNode('query')" ${{ring("query")}}>
-            <rect class="node-box" x="16" y="102" width="179" height="86" rx="10" fill="${{C_PRIMARY_BG}}" stroke="${{C_PRIMARY}}" stroke-width="2"/>
-            <text x="28" y="123" font-size="10.5" font-weight="700" fill="${{C_PRIMARY}}">1. LIVE ACTUARY QUERY</text>
-            <text x="28" y="143" font-size="12" font-weight="600" fill="${{C_INK}}">"$${{qSnippet}}"</text>
-            <text x="28" y="163" font-size="11" font-family="monospace" fill="#475569">Query Tokens: ${{d.query_tokens}} tok</text>
-            <text x="28" y="178" font-size="10.5" fill="#64748b">Click any node to inspect</text>
+            <rect class="node-box" x="16" y="98" width="179" height="84" rx="10" fill="${{qFill}}" stroke="${{qStroke}}" stroke-width="2"/>
+            <text x="28" y="118" font-size="10.5" font-weight="700" fill="${{hasRun ? C_PRIMARY : C_MUTED_TEXT}}">1. LIVE QUERY</text>
+            <text x="28" y="138" font-size="11.5" font-weight="600" fill="${{C_INK}}">${{hasRun ? '"' + esc(trunc(appState.query, 24)) + '"' : "Blank (Idle)"}}</text>
+            <text x="28" y="157" font-size="10.5" font-family="monospace" fill="#475569">${{hasRun ? estimateTokens(appState.query) + " query tok" : "Enter query above"}}</text>
           </g>
 
           <g class="svg-node" onclick="selectSvgNode('router')" ${{ring("router")}}>
-            <rect class="node-box" x="232" y="95" width="173" height="100" rx="10" fill="#ffffff" stroke="${{C_PRIMARY}}" stroke-width="2.2"/>
-            <text x="244" y="116" font-size="10.5" font-weight="700" fill="${{C_PRIMARY}}">2. $0 VECTOR ROUTER</text>
-            <text x="244" y="135" font-size="11.5" font-weight="700" fill="${{C_INK}}">${{skillShort}}</text>
-            <text x="244" y="153" font-size="11" font-family="monospace" fill="#334155">Conf: ${{r.confidence.toFixed(2)}} (+${{r.margin_vs_runner_up.toFixed(2)}})</text>
-            <rect x="244" y="163" width="148" height="22" rx="5" fill="${{isQA ? C_TEAL_BG : C_PASS_BG}}"/>
-            <text x="318" y="178" text-anchor="middle" font-size="10.5" font-weight="700" font-family="monospace" fill="${{isQA ? C_TEAL : C_PASS}}">
-              ${{r.triggered_fallback ? "τ < 0.32 → Q&A Gate" : (isQA ? "Direct Skill 07 Q&A" : "Score ≥ 0.32 → Builder")}}
+            <rect class="node-box" x="232" y="92" width="173" height="96" rx="10" fill="#ffffff" stroke="${{hasRun ? C_PRIMARY : C_MUTED_STROKE}}" stroke-width="2"/>
+            <text x="244" y="112" font-size="10.5" font-weight="700" fill="${{hasRun ? C_PRIMARY : C_MUTED_TEXT}}">2. $0 VECTOR ROUTER</text>
+            <text x="244" y="132" font-size="11.5" font-weight="700" fill="${{C_INK}}">${{hasRun ? esc(trunc(r.routed_skill_id, 22)) : "Standby"}}</text>
+            <text x="244" y="150" font-size="10.5" font-family="monospace" fill="#334155">${{hasRun ? `Conf: ${{r.confidence.toFixed(2)}} (+${{r.margin.toFixed(2)}})` : "τ = 0.32 floor"}}</text>
+            <text x="244" y="170" font-size="10.5" font-weight="700" fill="${{!hasRun ? C_MUTED_TEXT : (isQA ? C_TEAL : C_PASS)}}">
+              ${{!hasRun ? "Waiting…" : (r.triggered_fallback ? "τ < 0.32 → Q&A" : (isQA ? "Skill 07 Q&A" : "τ ≥ 0.32 → Builder"))}}
             </text>
           </g>
 
-          <g class="svg-node" opacity="${{builderActive ? 1 : 0.42}}" onclick="selectSvgNode('stage1')" ${{ring("stage1")}}>
-            <rect class="node-box" x="452" y="42" width="184" height="84" rx="10" fill="${{s1Fill}}" stroke="${{s1Stroke}}" stroke-width="2"/>
-            <text x="464" y="62" font-size="10.5" font-weight="700" fill="${{builderActive ? s1Stroke : C_MUTED_TEXT}}">3A. STAGE 1 INTAKE GATE</text>
-            <text x="464" y="81" font-size="11.5" font-weight="600" fill="${{C_INK}}">${{gateStatusText}}</text>
-            <text x="464" y="99" font-size="11" font-family="monospace" fill="#334155">Common (${{t.common_orchestrator_tokens}}) + Stg1 (${{t.stage1_tokens}})</text>
-            <text x="464" y="115" font-size="10.5" font-weight="600" fill="${{C_PASS}}">Saves ${{t.turn1_savings_vs_single_stage_pct}}% on Turn 1</text>
+          <g class="svg-node" opacity="${{builderOn ? 1 : 0.45}}" onclick="selectSvgNode('stage1')" ${{ring("stage1")}}>
+            <rect class="node-box" x="452" y="38" width="184" height="82" rx="10" fill="${{s1Fill}}" stroke="${{s1Stroke}}" stroke-width="2"/>
+            <text x="464" y="58" font-size="10.5" font-weight="700" fill="${{builderOn ? s1Stroke : C_MUTED_TEXT}}">3A. STAGE 1 GATE</text>
+            <text x="464" y="77" font-size="11.5" font-weight="600" fill="${{C_INK}}">${{!builderOn ? "Inactive" : (appState.right.awaitingStage2 ? "Asking User Live…" : "Included ✓")}}</text>
+            <text x="464" y="96" font-size="10.5" font-family="monospace" fill="#334155">${{builderOn ? `Stg1: ${{r.skill.tokens.stage1}} tok` : "Clarification Gate"}}</text>
           </g>
 
-          <g class="svg-node" opacity="${{builderActive ? (isStage2 ? 1 : 0.58) : 0.38}}" onclick="selectSvgNode('stage2')" ${{ring("stage2")}}>
-            <rect class="node-box" x="676" y="42" width="182" height="84" rx="10" fill="${{s2Fill}}" stroke="${{s2Stroke}}" stroke-width="2"/>
-            <text x="688" y="62" font-size="10.5" font-weight="700" fill="${{builderActive && isStage2 ? C_PRIMARY : C_MUTED_TEXT}}">4A. STAGE 2 BLUEPRINT</text>
-            <text x="688" y="81" font-size="11.5" font-weight="600" fill="${{C_INK}}">${{s2StatusText}}</text>
-            <text x="688" y="99" font-size="10.5" fill="#475569">${{escapeHtml(truncateText(m2.selected_option, 27))}}</text>
-            <text x="688" y="115" font-size="10.5" font-family="monospace" fill="#334155">Formula &amp; Audit Rules</text>
+          <g class="svg-node" opacity="${{builderOn ? (stage2Done ? 1 : 0.55) : 0.4}}" onclick="selectSvgNode('stage2')" ${{ring("stage2")}}>
+            <rect class="node-box" x="676" y="38" width="182" height="82" rx="10" fill="${{s2Fill}}" stroke="${{s2Stroke}}" stroke-width="2"/>
+            <text x="688" y="58" font-size="10.5" font-weight="700" fill="${{stage2Done ? C_PRIMARY : C_MUTED_TEXT}}">4A. STAGE 2 BLUEPRINT</text>
+            <text x="688" y="77" font-size="11.5" font-weight="600" fill="${{C_INK}}">${{stage2Done ? "Rules Injected ✓" : (builderOn && appState.right.awaitingStage2 ? "Awaiting Reply" : "Standby")}}</text>
+            <text x="688" y="96" font-size="10.5" font-family="monospace" fill="#334155">${{builderOn ? `Stg2: ${{r.skill.tokens.stage2}} tok` : "Formula &amp; Checks"}}</text>
           </g>
 
-          <g class="svg-node" opacity="${{isQA ? 1 : 0.42}}" onclick="selectSvgNode('qa')" ${{ring("qa")}}>
-            <rect class="node-box" x="524" y="188" width="251" height="76" rx="10" fill="${{qaFill}}" stroke="${{qaStroke}}" stroke-width="2"/>
-            <text x="536" y="208" font-size="10.5" font-weight="700" fill="${{isQA ? C_TEAL : C_MUTED_TEXT}}">3B. DIRECT ACTUARIAL Q&amp;A BYPASS</text>
-            <text x="536" y="226" font-size="11.5" font-weight="600" fill="${{C_INK}}">${{qaStatusText}}</text>
-            <text x="536" y="244" font-size="10.5" fill="#334155">Assumptions → Formula + Intuition → Caveats</text>
-            <text x="536" y="258" font-size="10" font-family="monospace" fill="#0f766e">Zero Spreadsheet / File-Upload Friction</text>
+          <g class="svg-node" opacity="${{isQA ? 1 : 0.45}}" onclick="selectSvgNode('qa')" ${{ring("qa")}}>
+            <rect class="node-box" x="524" y="180" width="251" height="74" rx="10" fill="${{qaFill}}" stroke="${{qaStroke}}" stroke-width="2"/>
+            <text x="536" y="200" font-size="10.5" font-weight="700" fill="${{isQA ? C_TEAL : C_MUTED_TEXT}}">3B. DIRECT ACTUARIAL Q&amp;A BYPASS</text>
+            <text x="536" y="219" font-size="11.5" font-weight="600" fill="${{C_INK}}">${{isQA ? "Active Fast-Path ✓" : "Standby"}}</text>
+            <text x="536" y="238" font-size="10.5" fill="#334155">Assumptions → Formula → Caveats</text>
           </g>
 
           <g class="svg-node" onclick="selectSvgNode('output')" ${{ring("output")}}>
-            <rect class="node-box" x="912" y="96" width="192" height="98" rx="10" fill="${{outFill}}" stroke="${{outStroke}}" stroke-width="2.2"/>
-            <text x="924" y="117" font-size="10.5" font-weight="700" fill="${{outStroke}}">5. GOVERNED OUTPUT &amp; LOG</text>
-            <text x="924" y="136" font-size="11.5" font-weight="700" fill="${{C_INK}}">${{outArtifactText}}</text>
-            <text x="924" y="154" font-size="11" font-family="monospace" fill="#334155">Active Prompt: ${{t.active_injected_tokens}} tok</text>
-            <text x="924" y="171" font-size="10.5" font-weight="700" fill="${{C_PASS}}">Saved ${{t.savings_vs_full_library_pct}}% vs Full Library</text>
-            <text x="924" y="186" font-size="10" font-family="monospace" fill="#475569">✓ Logged: queries.jsonl</text>
+            <rect class="node-box" x="912" y="92" width="192" height="96" rx="10" fill="${{outFill}}" stroke="${{outStroke}}" stroke-width="2.2"/>
+            <text x="924" y="112" font-size="10.5" font-weight="700" fill="${{outStroke}}">5. LIVE GEMINI API</text>
+            <text x="924" y="132" font-size="11.5" font-weight="700" fill="${{C_INK}}">${{phase === "running" ? "Generating Live…" : (llmDone ? appState.right.model : "Idle (Blank)")}}</text>
+            <text x="924" y="150" font-size="10.5" font-family="monospace" fill="#334155">${{llmDone ? `In:${{appState.right.inTok}} Out:${{appState.right.outTok}}` : "Parallel Raw vs RAG"}}</text>
+            <text x="924" y="169" font-size="10.5" font-weight="700" fill="${{llmDone ? C_PASS : C_MUTED_TEXT}}">${{llmDone ? `✓ ${{appState.right.latencyMs}} ms Live` : "No Canned Output"}}</text>
           </g>
         </svg>
       `;
 
-      const NODE_DETAILS = {{
-        query: `<strong>Node 1 (Live Actuary Query):</strong> Captures raw natural-language request (<code>${{d.query_tokens}} tokens</code>) without requiring the actuary to write defensive prompt rules.`,
-        router: `<strong>Node 2 ($0 Contrastive Block-0 Router):</strong> Embeds only YAML Block-0 headers + negative triggers. Matched <code>${{escapeHtml(r.routed_skill_id)}}</code> at <code>${{r.confidence.toFixed(2)}}</code> (threshold <code>τ = 0.32</code>).`,
-        stage1: `<strong>Node 3A (Stage 1 Intake Gate):</strong> Wraps <code>00_common_orchestrator.md</code> (${{t.common_orchestrator_tokens}} tok) + <code>STAGE 1</code> (${{t.stage1_tokens}} tok) to confirm scope &amp; uploads first—cutting Turn-1 prompt cost by <strong>${{t.turn1_savings_vs_single_stage_pct}}%</strong>.`,
-        stage2: `<strong>Node 4A (Stage 2 Execution Blueprint):</strong> Injects confirmed actuary choice (<em>"${{escapeHtml(m2.selected_option)}}"</em>) + <code>STAGE 2</code> (${{t.stage2_tokens}} tok) enforcing dynamic Excel formulas, color coding, and PASS/FAIL reconciliation.`,
-        qa: `<strong>Node 3B (Direct Actuarial Domain Q&amp;A):</strong> Activated whenever <code>07_actuarial_domain_qa</code> wins or builder confidence falls below <code>0.32</code>—delivering formulas, mini worked examples, and ASOP/IFRS caveats in one turn.`,
-        output: `<strong>Node 5 (Governed Deliverable &amp; Audit Trail):</strong> Outputs copy-ready governed prompt + reference <code>${{escapeHtml((m2.output_artifacts || []).join("/"))}}</code> artifact and appends an immutable trace to <code>queries.jsonl</code>.`
+      const DETAILS = {{
+        query: hasRun ? `<strong>Node 1 (Live Query):</strong> Sent simultaneously to Raw Gemini and Skill-RAG Gemini: <em>"${{esc(trunc(appState.query, 70))}}"</em>` : `<strong>Node 1 (Idle):</strong> Waiting for you to enter a query and click <strong>Run Live Gemini Comparison</strong>.`,
+        router: hasRun ? `<strong>Node 2 ($0 Local Vector Router):</strong> Scored all 7 skills locally in &lt;2ms; matched <code>${{esc(r.routed_skill_id)}}</code> at <code>${{r.confidence.toFixed(2)}}</code>.` : `<strong>Node 2 (Idle):</strong> Will compute cosine similarity across all 7 YAML headers locally at $0 API cost.`,
+        stage1: `<strong>Node 3A (Stage 1 Gate):</strong> Enforces upfront clarification questions before locking complex actuarial assumptions.`,
+        stage2: `<strong>Node 4A (Stage 2 Blueprint):</strong> Injects strict formula-only rules, color coding, source tie-outs, and self-review checks into Gemini's system instruction.`,
+        qa: `<strong>Node 3B (Direct Q&amp;A Bypass):</strong> Routes conceptual/methodology questions straight to Gemini with structured formula &amp; ASOP rules.`,
+        output: llmDone ? `<strong>Node 5 (Live Gemini Proof):</strong> Raw Gemini took <code>${{appState.left.latencyMs}} ms</code> (${{appState.left.outTok}} out tok); Skill-RAG Gemini took <code>${{appState.right.latencyMs}} ms</code> (${{appState.right.outTok}} out tok).` : `<strong>Node 5 (Live Gemini API):</strong> Calls <code>generativelanguage.googleapis.com</code> live in parallel for both cards.`
       }};
-
       document.getElementById("svg-node-inspector").innerHTML = `
-        <div>${{NODE_DETAILS[selectedSvgNode] || NODE_DETAILS.router}}</div>
-        <span class="mono" style="font-size:11.5px; color:var(--ink-500);">Click any box in the diagram above to inspect</span>
+        <div>${{DETAILS[appState.selectedSvgNode] || DETAILS.output}}</div>
+        <span class="mono" style="font-size:11px; color:var(--ink-500);">Click any node above to inspect</span>
       `;
     }}
 
     function renderAll() {{
-      if (!currentData) return;
-      renderLeftRail(currentData);
-      renderWorkbench(currentData);
-      renderReactiveSvg(currentData);
+      renderStarterStrip();
+      renderLeftRail();
+      renderWorkbench();
+      renderReactiveSvg();
     }}
 
     window.addEventListener("DOMContentLoaded", () => {{
-      document.getElementById("live-query-input").addEventListener("keydown", (ev) => {{
-        if (ev.key === "Enter") {{ ev.preventDefault(); runCustomQuery(); }}
+      const savedKey = sessionStorage.getItem("gemini_api_key_session");
+      if (savedKey) {{
+        document.getElementById("gemini-key-input").value = savedKey;
+        document.getElementById("key-status-badge").textContent = "Key loaded from session";
+      }}
+      document.getElementById("live-query-input").addEventListener("keydown", ev => {{
+        if (ev.key === "Enter") {{ ev.preventDefault(); runLiveComparison(); }}
       }});
-      renderStarterChips();
-      pickStarter(activeStarterIdx);
+      renderAll(); // Renders COMPLETELY BLANK initial state!
     }});
   </script>
 </body>
 </html>
 """
-    # Fix accidental double-$ in SVG snippet
-    html = html.replace('>"$${qSnippet}"<', '>"${qSnippet}"<')
     OUT_PATH.write_text(html, encoding="utf-8")
-    print(f"Built zero-CDN standalone_studio.html ({OUT_PATH.stat().st_size} bytes)")
+    print(f"Built live Gemini standalone_studio.html ({OUT_PATH.stat().st_size} bytes)")
 
 
 if __name__ == "__main__":

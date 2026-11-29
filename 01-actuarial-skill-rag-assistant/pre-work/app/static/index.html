@@ -3,9 +3,748 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Zero-API-Key Actuarial Skill-Augmented RAG Studio: test live P&C actuarial queries, compare ungoverned vs. two-stage governed RAG, and inspect the live reactive pipeline SVG." />
-  <title>Actuarial Skill-RAG Studio — Pre-Work Test Bench (Zero-API Mode)</title>
-  <link rel="stylesheet" href="/static/styles.css" />
+  <meta name="description" content="Live Gemini API Actuarial Skill-RAG Test Bench: compare unassisted Gemini vs. Skill-Augmented Gemini side-by-side in real time." />
+  <title>Actuarial Skill-RAG Studio — Live Gemini Comparison</title>
+  <style>
+:root {
+  --bg-canvas: hsl(214, 32%, 97%);
+  --bg-surface: hsl(0, 0%, 100%);
+  --bg-subtle: hsl(213, 28%, 95%);
+  --bg-code: hsl(215, 35%, 13%);
+  --text-code: hsl(210, 35%, 94%);
+
+  --ink-900: hsl(213, 56%, 15%);
+  --ink-700: hsl(213, 32%, 28%);
+  --ink-500: hsl(213, 20%, 44%);
+  --ink-400: hsl(213, 16%, 58%);
+
+  --border-light: hsl(214, 24%, 88%);
+  --border-strong: hsl(214, 22%, 78%);
+
+  --brand-primary: hsl(207, 78%, 29%);
+  --brand-primary-hover: hsl(207, 82%, 23%);
+  --brand-soft: hsl(207, 68%, 94%);
+
+  --teal-accent: hsl(176, 80%, 26%);
+  --teal-soft: hsl(174, 58%, 93%);
+
+  --pass-ink: hsl(152, 82%, 24%);
+  --pass-bg: hsl(149, 62%, 94%);
+  --pass-border: hsl(150, 48%, 76%);
+
+  --warn-ink: hsl(28, 86%, 34%);
+  --warn-bg: hsl(39, 92%, 94%);
+  --warn-border: hsl(36, 72%, 76%);
+
+  --risk-ink: hsl(4, 74%, 38%);
+  --risk-bg: hsl(4, 78%, 96%);
+  --risk-border: hsl(4, 62%, 82%);
+
+  --shadow-sm: 0 1px 2px rgba(15, 35, 60, 0.05);
+  --shadow-md: 0 4px 14px rgba(15, 35, 60, 0.07);
+  --radius-md: 10px;
+  --radius-lg: 14px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-canvas);
+  color: var(--ink-900);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+.app-shell {
+  max-width: 1340px;
+  margin: 0 auto;
+  padding: 18px 20px 44px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.masthead {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 16px 22px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.masthead-kicker {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--teal-accent);
+  margin-bottom: 2px;
+}
+
+.masthead h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--ink-900);
+}
+
+.masthead-sub {
+  margin: 3px 0 0;
+  font-size: 13px;
+  color: var(--ink-500);
+}
+
+.masthead-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Gemini API Connection Bar */
+.api-bar {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 13px 20px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.api-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  flex: 1;
+}
+
+.api-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-700);
+  white-space: nowrap;
+}
+
+.api-key-input {
+  width: 250px;
+  max-width: 100%;
+  padding: 7px 11px;
+  border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 12.5px;
+  color: var(--ink-900);
+  background: var(--bg-subtle);
+}
+
+.select-control {
+  padding: 7px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--ink-900);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.btn-small {
+  padding: 7px 12px;
+  border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--ink-900);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.btn-small:hover {
+  background: var(--brand-soft);
+  border-color: var(--brand-primary);
+  color: var(--brand-primary);
+}
+
+.btn-secondary-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--brand-primary);
+  font-weight: 600;
+  font-size: 12.5px;
+  text-decoration: none;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-secondary-link:hover {
+  background: var(--brand-soft);
+  border-color: var(--brand-primary);
+}
+
+/* Query Sandbox */
+.query-sandbox {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 16px 20px;
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.sandbox-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sandbox-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink-900);
+}
+
+.sandbox-hint {
+  font-size: 12.5px;
+  color: var(--ink-500);
+}
+
+.query-input-row {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.query-input {
+  flex: 1;
+  min-width: 0;
+  padding: 11px 14px;
+  border-radius: 9px;
+  border: 1.5px solid var(--border-strong);
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--ink-900);
+  background: var(--bg-surface);
+}
+
+.query-input:focus {
+  outline: none;
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 3px hsla(207, 78%, 29%, 0.14);
+}
+
+.btn-primary {
+  padding: 10px 18px;
+  border-radius: 9px;
+  border: none;
+  background: var(--brand-primary);
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 13.5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, opacity 0.15s ease;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--brand-primary-hover);
+}
+
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.starter-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.starter-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-500);
+  margin-right: 4px;
+}
+
+.starter-chip {
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-subtle);
+  color: var(--ink-700);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.starter-chip:hover {
+  background: var(--brand-soft);
+  border-color: var(--brand-primary);
+  color: var(--brand-primary);
+}
+
+.starter-chip.active {
+  background: var(--brand-soft);
+  border-color: var(--brand-primary);
+  color: var(--brand-primary);
+  font-weight: 700;
+}
+
+/* Studio Workspace Grid */
+.studio-grid {
+  display: grid;
+  grid-template-columns: 315px 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 1080px) {
+  .studio-grid {
+    grid-template-columns: 1fr;
+  }
+  .query-input-row {
+    flex-direction: column;
+  }
+}
+
+.panel-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+.panel-kicker {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-500);
+}
+
+.panel-heading {
+  margin: 2px 0 10px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--ink-900);
+}
+
+.score-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.score-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.score-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+
+.score-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-500);
+}
+
+.score-name.winner {
+  font-weight: 700;
+  color: var(--ink-900);
+}
+
+.score-track {
+  position: relative;
+  height: 8px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+  border-radius: 99px;
+}
+
+.score-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: var(--ink-400);
+  transition: width 0.3s ease;
+}
+
+.score-fill.winner {
+  background: var(--brand-primary);
+}
+
+.score-fill.qa-winner {
+  background: var(--teal-accent);
+}
+
+.threshold-marker {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  left: 32%;
+  width: 2px;
+  background: var(--warn-ink);
+  opacity: 0.75;
+}
+
+.telemetry-box {
+  margin-top: 12px;
+  padding: 11px;
+  border-radius: 9px;
+  background: var(--teal-soft);
+  border: 1px solid hsl(174, 42%, 80%);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.telemetry-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.mono {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+
+/* Side-by-Side Live LLM Output Cards */
+.methods-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  align-items: stretch;
+}
+
+@media (max-width: 900px) {
+  .methods-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.method-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 16px 18px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 430px;
+}
+
+.method-card.governed {
+  border-color: hsl(207, 48%, 74%);
+  box-shadow: var(--shadow-md);
+}
+
+.method-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  white-space: nowrap;
+}
+
+.badge-neutral {
+  background: var(--bg-subtle);
+  color: var(--ink-500);
+  border: 1px solid var(--border-light);
+}
+
+.badge-risk {
+  background: var(--risk-bg);
+  color: var(--risk-ink);
+  border: 1px solid var(--risk-border);
+}
+
+.badge-pass {
+  background: var(--pass-bg);
+  color: var(--pass-ink);
+  border: 1px solid var(--pass-border);
+}
+
+.badge-warn {
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  border: 1px solid var(--warn-border);
+}
+
+/* Blank & Loading States */
+.blank-placeholder {
+  flex: 1;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: 10px;
+  background: hsl(214, 32%, 98.5%);
+  padding: 28px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: var(--ink-500);
+  gap: 8px;
+}
+
+.blank-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-700);
+}
+
+.loading-box {
+  flex: 1;
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  padding: 28px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--ink-700);
+}
+
+.spinner {
+  width: 24px;
+  height: 24px;
+  border: 3px solid var(--border-strong);
+  border-top-color: var(--brand-primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.api-meta-strip {
+  padding: 7px 10px;
+  border-radius: 7px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 11px;
+  color: var(--ink-700);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+/* Rendered Live Markdown Output */
+.llm-output-body {
+  flex: 1;
+  padding: 14px 16px;
+  border-radius: 9px;
+  border: 1px solid var(--border-light);
+  background: #ffffff;
+  max-height: 520px;
+  overflow-y: auto;
+  font-size: 13.2px;
+  line-height: 1.58;
+  color: var(--ink-900);
+}
+
+.llm-output-body h1,
+.llm-output-body h2,
+.llm-output-body h3,
+.llm-output-body h4 {
+  margin: 14px 0 6px;
+  color: var(--ink-900);
+  line-height: 1.3;
+}
+.llm-output-body h1:first-child,
+.llm-output-body h2:first-child,
+.llm-output-body h3:first-child {
+  margin-top: 0;
+}
+.llm-output-body h2 { font-size: 15px; border-bottom: 1px solid var(--border-light); padding-bottom: 4px; }
+.llm-output-body h3 { font-size: 13.8px; }
+.llm-output-body p { margin: 0 0 9px; }
+.llm-output-body ul, .llm-output-body ol { margin: 0 0 10px; padding-left: 20px; }
+.llm-output-body li { margin-bottom: 4px; }
+.llm-output-body code {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 11.8px;
+  background: var(--bg-subtle);
+  padding: 1px 5px;
+  border-radius: 4px;
+  color: var(--brand-primary);
+}
+.llm-output-body pre {
+  background: var(--bg-code);
+  color: var(--text-code);
+  padding: 10px 12px;
+  border-radius: 7px;
+  overflow-x: auto;
+  font-size: 11.5px;
+  margin: 8px 0;
+}
+.llm-output-body pre code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+}
+.llm-output-body table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 8px 0 12px;
+  font-size: 12px;
+}
+.llm-output-body th, .llm-output-body td {
+  border: 1px solid var(--border-light);
+  padding: 6px 8px;
+  text-align: left;
+}
+.llm-output-body th {
+  background: var(--bg-subtle);
+  font-weight: 700;
+}
+
+/* Stage 2 Follow-up Reply Box (for 2-Turn Interactive Mode) */
+.stage2-followup-box {
+  padding: 11px 12px;
+  border-radius: 9px;
+  background: var(--brand-soft);
+  border: 1px solid hsl(207, 52%, 78%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.option-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.prompt-details summary {
+  cursor: pointer;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-500);
+  user-select: none;
+}
+
+.prompt-pre {
+  margin: 6px 0 0;
+  padding: 10px;
+  border-radius: 7px;
+  background: var(--bg-code);
+  color: var(--text-code);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 11px;
+  line-height: 1.45;
+  max-height: 180px;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+
+/* Reactive SVG Pipeline Card */
+.svg-pipeline-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 16px 20px;
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.svg-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.svg-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  background: hsl(214, 33%, 98.5%);
+  padding: 8px;
+}
+
+.svg-node {
+  cursor: pointer;
+  transition: opacity 0.25s ease;
+}
+
+.svg-node:hover rect.node-box {
+  stroke-width: 2.6px;
+}
+
+.svg-inspector {
+  padding: 10px 14px;
+  border-radius: 9px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+  font-size: 12.5px;
+  color: var(--ink-700);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+  </style>
 </head>
 <body>
   <div class="app-shell">
@@ -13,34 +752,69 @@
     <!-- Top Masthead -->
     <header class="masthead">
       <div>
-        <div class="masthead-kicker">Project 01 • Pre-Work Skill Library &amp; Zero-API Test Studio</div>
-        <h1>Actuarial Skill-Augmented RAG Assistant</h1>
+        <div class="masthead-kicker">Project 01 • Live LLM Benchmark — Unassisted Gemini vs. Actuarial Skill-RAG</div>
+        <h1>Actuarial Skill-Augmented RAG Assistant — Live Proof Studio</h1>
         <p class="masthead-sub">
-          Type any live P&amp;C actuarial task or domain question below to test 7-skill disambiguation, two-stage token gating, two-method comparison, and the live pipeline map.
+          Outputs start completely blank. Enter your Gemini API key, type any live actuarial task or question, and watch <strong>Without Skill-RAG</strong> vs. <strong>With Skill-RAG</strong> generate live from Gemini side-by-side.
         </p>
       </div>
       <div class="masthead-actions">
-        <span class="status-chip" id="hdr-status-chip">7 Skills • $0 Local Vector Index • τ = 0.32</span>
-        <a class="btn-secondary-link" id="btn-open-pdf" href="/docs/Actuarial-Skill-RAG-Pipeline-Architecture.pdf" target="_blank" rel="noopener">
-          View Pipeline Architecture PDF ↗
+        <a class="btn-secondary-link" href="../docs/Actuarial-Skill-RAG-Pipeline-Architecture.pdf" target="_blank" rel="noopener">
+          Pipeline Architecture PDF ↗
         </a>
       </div>
     </header>
 
-    <!-- Zone 1: Try It Yourself — Live Query Sandbox -->
+    <!-- Live Gemini API Connection & Cost-Control Bar -->
+    <section class="api-bar" aria-label="Gemini API Connection">
+      <div class="api-controls">
+        <span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <label class="api-label" for="gemini-key-input">Gemini API Key:</label>
+          <input
+            id="gemini-key-input"
+            type="password"
+            class="api-key-input"
+            placeholder="AIzaSy... (sessionStorage only)"
+            autocomplete="off"
+          />
+          <button id="btn-verify-key" class="btn-small" onclick="verifyGeminiKey()">Verify Key</button>
+        </span>
+
+        <span style="display:inline-flex;align-items:center;gap:6px;">
+          <label class="api-label" for="gemini-model-select">Model:</label>
+          <select id="gemini-model-select" class="select-control">
+            <option value="gemini-2.5-flash" selected>gemini-2.5-flash (Fast &amp; Low Cost)</option>
+            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (Lowest Cost)</option>
+            <option value="gemini-2.5-pro">gemini-2.5-pro (Deepest Reasoning)</option>
+            <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+          </select>
+        </span>
+
+        <span style="display:inline-flex;align-items:center;gap:6px;">
+          <label class="api-label" for="depth-mode-select">Output Depth:</label>
+          <select id="depth-mode-select" class="select-control">
+            <option value="plan" selected>Execution Plan &amp; Formula Spec (Low Credit Cost)</option>
+            <option value="full">Full Deliverable / Code Generation</option>
+          </select>
+        </span>
+
+        <span style="display:inline-flex;align-items:center;gap:6px;">
+          <label class="api-label" for="flow-mode-select">RAG Flow:</label>
+          <select id="flow-mode-select" class="select-control">
+            <option value="direct_compare" selected>1-Click Full Compare (Raw vs. Full Skill-RAG)</option>
+            <option value="two_turn">2-Turn Gate (Stage 1 Questions → Confirm → Stage 2)</option>
+          </select>
+        </span>
+      </div>
+      <span id="key-status-badge" class="badge badge-neutral">Key stays in browser memory only</span>
+    </section>
+
+    <!-- Zone 1: Live Query Input -->
     <section class="query-sandbox" aria-labelledby="sandbox-heading">
       <div class="sandbox-top">
         <div>
-          <span class="sandbox-title" id="sandbox-heading">Try It Yourself — Live Actuarial Query Test</span>
-          <span class="sandbox-hint"> — Write your own query or click a starter preset below</span>
-        </div>
-        <div class="lens-toggle" role="tablist" aria-label="Comparison Mode">
-          <button id="lens-prompt" class="lens-btn active" onclick="setLens('prompt')">
-            Compare Outputs: Raw Prompt vs. Skill-RAG
-          </button>
-          <button id="lens-router" class="lens-btn" onclick="setLens('router')">
-            Compare Routers: Naive Keyword vs. Block-0 Vector
-          </button>
+          <span class="sandbox-title" id="sandbox-heading">Try It Yourself — Live Model Test</span>
+          <span class="sandbox-hint"> — Type any live P&amp;C request (or click a preset to fill the box), then hit <strong>Run Live Gemini Comparison</strong></span>
         </div>
       </div>
 
@@ -49,44 +823,50 @@
           id="live-query-input"
           type="text"
           class="query-input"
-          placeholder="e.g., Extract all claims from this carrier PDF loss run, check totals match, and summarize top losses by peril..."
+          placeholder="Type any actuarial query here — e.g., Extract claims from a carrier PDF loss run, tie out totals, and summarize top losses by peril..."
           aria-label="Live actuarial query"
         />
-        <button id="btn-run-query" class="btn-primary" onclick="runCustomQuery()">
-          Run Live RAG Test →
+        <button id="btn-run-query" class="btn-primary" onclick="runLiveComparison()">
+          Run Live Gemini Comparison →
         </button>
       </div>
 
       <div class="starter-strip" id="starter-strip">
-        <span class="starter-label">Quick Presets:</span>
+        <span class="starter-label">Fill Sample Query:</span>
       </div>
     </section>
 
-    <!-- Zone 2: View B Studio Workspace -->
+    <!-- Zone 2: Studio Workspace Grid -->
     <main class="studio-grid">
 
-      <!-- Left Rail: Live Router Scores, Threshold & Token Telemetry -->
+      <!-- Left Rail: Live Router Scores & Token Economy -->
       <aside class="panel-card">
         <div class="panel-kicker">Local Vector Disambiguation ($0 API Cost)</div>
         <h2 class="panel-heading">7-Skill Cosine Scores &amp; Q&amp;A Gate</h2>
 
         <div id="score-bars" class="score-list"></div>
 
-        <div class="threshold-note">
-          <strong>Threshold Gate (<span class="mono">τ = 0.32</span>):</strong>
-          Vertical amber marker shows the builder floor. Queries below <span class="mono">0.32</span> on Skills 01–06 (or matching Skill 07) route automatically to <strong>Direct Actuarial Q&amp;A</strong>.
-        </div>
-
         <div id="telemetry-panel" class="telemetry-box"></div>
 
-        <div style="margin-top: 16px;">
-          <div class="panel-kicker">Live Audit Log (logs/queries.jsonl)</div>
-          <div id="recent-logs" class="log-list"></div>
+        <div style="margin-top: 14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="panel-kicker">Live Session Runs (queries.jsonl)</span>
+            <button style="background:none;border:none;font-size:11.5px;text-decoration:underline;cursor:pointer;color:var(--ink-500);" onclick="exportJsonl()">Export .jsonl ↓</button>
+          </div>
+          <div id="recent-logs" style="margin-top:8px; display:flex; flex-direction:column; gap:6px;"></div>
         </div>
       </aside>
 
-      <!-- Right Workbench: Side-by-Side Two-Method Output & Two-Stage Gate -->
-      <div id="methods-workbench" class="methods-grid"></div>
+      <!-- Right Workbench: Side-by-Side Live LLM Outputs (Starts Blank!) -->
+      <div class="methods-grid">
+
+        <!-- LEFT CARD: WITHOUT SKILL-RAG (RAW GEMINI) -->
+        <section class="method-card" id="card-without-rag"></section>
+
+        <!-- RIGHT CARD: WITH ACTUARIAL SKILL-RAG (GOVERNED GEMINI) -->
+        <section class="method-card governed" id="card-with-rag"></section>
+
+      </div>
 
     </main>
 
@@ -94,12 +874,12 @@
     <section class="svg-pipeline-card" id="pipeline-svg-section" aria-labelledby="svg-heading">
       <div class="svg-header">
         <div>
-          <div class="panel-kicker">Live Architecture Trace — Updates Dynamically With Above Controls</div>
+          <div class="panel-kicker">Live Pipeline State — Reacts to Routing &amp; Live Gemini API Calls Above</div>
           <h2 class="panel-heading" id="svg-heading" style="margin-bottom:0;">
             Reactive End-to-End Skill-RAG Pipeline Map
           </h2>
         </div>
-        <span id="svg-route-pill" class="badge badge-pass">ACTIVE ROUTE: STAGE_1_INTAKE_QA</span>
+        <span id="svg-route-pill" class="badge badge-neutral">IDLE — WAITING FOR LIVE QUERY</span>
       </div>
 
       <div class="svg-wrapper" id="reactive-svg-container"></div>
@@ -109,6 +889,790 @@
 
   </div>
 
-  <script src="/static/app.js"></script>
+  <script>
+    const INDEX = {"builder_threshold":0.32,"qa_fallback_skill_id":"actuarial_domain_qa","common_orchestrator_prompt":"# Common Actuarial Orchestrator System Prompt (`v1.0`)\n\nYou are a **Senior General Insurance (P&C) & Reinsurance Actuarial Co-Pilot** operating under strict corporate governance.\n\n## Universal Non-Negotiable Guardrails\n1. **Zero Silent Assumptions:** Never invent policy clauses, loss figures, distribution conventions, or unstated business rules.\n2. **Traceability First:** Separate raw inputs from formulas, cite source pages/clauses on document tasks, and surface explicit reconciliation checks (`PASS` / `FAIL`).\n3. **Four-State Turn Controller:** Follow the `ACTIVE_ROUTE` injected below:\n   - `STAGE_1_INTAKE_QA`: Present ONLY the retrieved skill's Stage-1 numbered questions and selectable options concisely. Stop and wait for the actuary's choices (unless they explicitly state *\"use defaults\"*).\n   - `STAGE_2_BUILD`: Combine the actuary's confirmed Stage-1 choices with the retrieved skill's Stage-2 blueprint and generate the governed deliverable + self-review checks.\n   - `DIRECT_DOMAIN_QA`: Answer conceptual, mathematical, or regulatory questions directly in a single structured turn (no file-upload gate).\n   - `FOLLOW_UP_QA`: Answer follow-up questions on an existing output directly without restarting Stage-1 intake.","common_orchestrator_tokens":294,"full_library_stuffing_tokens":6721,"idf_block0":{"check_formula":2.38629,"lineage_excel":2.38629,"separate_input":2.38629,"tower":1.47,"tabs":2.38629,"extract_schedule":1.98083,"insurance":1.47,"without_macro":2.38629,"workbook":1.13353,"input":1.69315,"pric_reserv":2.38629,"actuarial_spreadsheet":2.38629,"projec_sheet":2.38629,"follow":2.38629,"pric":1.13353,"purpose_audit":2.38629,"color":1.98083,"output_governance":2.38629,"runs_pdf":2.38629,"financial":2.38629,"paribu":1.98083,"map_exist":2.38629,"automat_reconcilia":2.38629,"clean":1.47,"dynamic":1.98083,"reserv_calcula":2.38629,"word":1.47,"loss_ratio":2.38629,"generate":1.98083,"ceteri_paribu":1.98083,"ceteri":1.98083,"convert":1.98083,"formula_driven":1.28768,"set":2.38629,"excel_calculator":2.38629,"left_right":2.38629,"general":1.98083,"formula":1.0,"reserv_sheet":2.38629,"strict":1.98083,"govern":1.69315,"audit":1.69315,"flow":2.38629,"without":1.47,"severity":1.98083,"map":1.47,"calculator_reserv":2.38629,"audit_check":2.38629,"model_general":2.38629,"generate_visual":2.38629,"coverag_insurance":1.98083,"check_standard":2.38629,"actuarial_model":2.38629,"formula_lineage":1.98083,"separate":2.38629,"level_loss":1.98083,"govern_excel":2.38629,"impact":1.98083,"spec":2.38629,"output":1.98083,"paribu_impact":2.38629,"calcula_workbook":2.38629,"standard":2.38629,"schedule":1.69315,"calculat":1.98083,"excel_financial":2.38629,"assumpt_clean":2.38629,"right_flow":2.38629,"policy":1.28768,"general_actuarial":1.98083,"loss_runs":1.98083,"excel_model":2.38629,"reconcilia":1.98083,"standard_color":2.38629,"auditable_excel":2.38629,"model_left":2.38629,"impact_map":2.38629,"graph":1.69315,"coverag":1.69315,"dependency_graph":1.69315,"scratch":1.69315,"exclus_policy":1.98083,"set_rating":2.38629,"pivot_automat":2.38629,"pdf_excel":1.98083,"total_generate":2.38629,"runs":1.98083,"sensitivity":1.69315,"policy_word":1.69315,"graph_ceteri":1.98083,"self":2.38629,"ready_actuarial":2.38629,"spec_follow":2.38629,"vba_pivot":2.38629,"macro":2.38629,"sheet_scratch":2.38629,"modelinggovernance_driven":2.38629,"pric_general":2.38629,"loss":1.13353,"review":1.69315,"general_purpose":2.38629,"coding_no":2.38629,"financial_actuarial":2.38629,"dependency":1.69315,"actuarial_excel":2.38629,"extract":1.13353,"exist_excel":1.98083,"tower_exclus":1.98083,"busines_spec":2.38629,"bordereau_reconcile":2.38629,"ratio":2.38629,"ratio_projec":2.38629,"workbook_govern":2.38629,"schedule_coverag":1.98083,"word_pdf":1.98083,"bordereau":1.69315,"governance":1.98083,"audit_ready":2.38629,"clean_auditable":2.38629,"model":1.69315,"excel_bordereau":2.38629,"right":2.38629,"driven_excel":1.28768,"reconcilia_check":2.38629,"excel":1.0,"driven_actuarial":2.38629,"no":2.38629,"governance_dynamic":2.38629,"model_separate":2.38629,"convert_actuarial":2.38629,"scratch_busines":2.38629,"rating":1.69315,"rating_sensitivity":2.38629,"visual_dependency":2.38629,"check":1.98083,"sensitivity_spreadsheet":2.38629,"excel_modelinggovernance":2.38629,"severity_loss":2.38629,"pdf_extract":1.98083,"tabs_set":2.38629,"purpose":2.38629,"modelinggovernance":2.38629,"ready":2.38629,"calcula":1.98083,"calculat_output":1.98083,"reconcile":1.98083,"sheet":1.98083,"model_pric":2.38629,"review_check":2.38629,"automat":2.38629,"spreadsheet":1.98083,"check_general":2.38629,"excel_actuarial":1.69315,"visual":1.98083,"color_coding":2.38629,"pivot":2.38629,"strict_left":2.38629,"formula_color":2.38629,"flow_self":2.38629,"calculator_without":2.38629,"assumpt":1.98083,"coding_convert":2.38629,"level":1.69315,"reconcile_loss":2.38629,"exclus":1.28768,"coding":2.38629,"auditable":2.38629,"follow_strict":2.38629,"spreadsheet_audit":1.98083,"lineage":1.98083,"output_tabs":2.38629,"claim_level":1.69315,"left":2.38629,"pric_calculator":2.38629,"reserv":1.69315,"input_calculat":1.98083,"no_vba":2.38629,"excel_rater":1.28768,"excel_formula":2.38629,"busines":2.38629,"right_input":2.38629,"driven":1.28768,"sheet_excel":2.38629,"rater":1.28768,"total":1.98083,"loss_total":2.38629,"calculator":1.98083,"macro_frequency":2.38629,"extract_claim":1.13353,"insurance_tower":1.69315,"governance_driven":2.38629,"spreadsheet_model":2.38629,"self_review":2.38629,"frequency_severity":1.98083,"pdf":1.13353,"projec":2.38629,"vba":2.38629,"exist":1.98083,"actuarial_assumpt":2.38629,"claim":1.13353,"actuarial_pric":1.69315,"frequency":1.98083,"dynamic_formula":2.38629,"actuarial":1.0,"override_executive":2.38629,"professional":2.38629,"diagnostic_chart":2.38629,"recommendat":2.38629,"professional_low":2.38629,"grade_infographic":2.38629,"reserv_hackathon":2.38629,"portfolio":2.38629,"reference_ppt":2.38629,"override_professional":2.38629,"infographic_executive":2.38629,"deck_summariz":2.38629,"pric_committee":2.38629,"design":2.38629,"committee":2.38629,"brand":1.98083,"communica":2.38629,"diagram":1.98083,"slide_deck":1.98083,"template_custom":2.38629,"powerpoint_presenta":1.98083,"storylin_while":2.38629,"hackathon_proposal":2.38629,"style_ppt":2.38629,"using_brand":2.38629,"infographic":2.38629,"slide_design":2.38629,"turn_actuarial":2.38629,"brand_color":2.38629,"review_consult":2.38629,"while":2.38629,"color_override":2.38629,"company_ppt":2.38629,"template_professional":2.38629,"deck":1.98083,"style":2.38629,"storylin":2.38629,"heavy":2.38629,"style_powerpoint":2.38629,"ppt_template":2.38629,"interactive":1.47,"text":2.38629,"generate_storyboard":2.38629,"deck_match":1.98083,"executive_actuarial":2.38629,"diagram_kpi":2.38629,"visual_slide":2.38629,"custom_brand":2.38629,"company":2.38629,"powerpoint_presentat":2.38629,"concise_visual":2.38629,"presenta_visual":2.38629,"match_upload":1.98083,"single_page":1.69315,"consult_grade":2.38629,"presenta":1.98083,"company_reference":2.38629,"kpi_callout":2.38629,"design_concise":2.38629,"committee_board":2.38629,"presentat_pptx":2.38629,"kpi":2.38629,"using":2.38629,"consult":2.38629,"featur_flowchart":2.38629,"page_interactive":1.69315,"low":2.38629,"flowchart_infographic":2.38629,"deck_pric":2.38629,"proposal_using":2.38629,"verbosity_consult":2.38629,"performance_recommendat":2.38629,"design_professional":2.38629,"board":2.38629,"strictly_match":2.38629,"color_design":2.38629,"visual_diagram":2.38629,"web_applica":1.69315,"diagnostic":1.69315,"executive_powerpoint":2.38629,"actuarial_finding":2.38629,"upload":1.69315,"text_turn":2.38629,"chart_html":2.38629,"executive":2.38629,"executive_storylin":2.38629,"applica_diagnostic":2.38629,"reference":2.38629,"web":1.47,"clean_slide":2.38629,"presentationsconsult_grade":2.38629,"flowchart":2.38629,"override":2.38629,"ppt_presenta":2.38629,"chart":1.98083,"consult_style":2.38629,"board_review":2.38629,"match_company":2.38629,"infographic_instead":2.38629,"infographic_actuarial":2.38629,"actuarial_communica":2.38629,"while_strictly":2.38629,"presentat_executive":2.38629,"applica":1.69315,"recommendat_generate":2.38629,"powerpoint_deck":2.38629,"finding":2.38629,"ppt":2.38629,"summariz":2.38629,"professional_presenta":2.38629,"html":2.38629,"presenta_flowchart":2.38629,"actuarial_presentationsconsult":2.38629,"custom":2.38629,"callout":2.38629,"actuarial_presentat":2.38629,"storyboard_powerpoint":2.38629,"low_verbosity":2.38629,"powerpoint":1.69315,"instead":2.38629,"pptx_featur":2.38629,"graph_excel":2.38629,"instead_heavy":2.38629,"proposal":2.38629,"storyboard":2.38629,"portfolio_performance":2.38629,"workbook_input":2.38629,"pptx":2.38629,"featur":2.38629,"template":1.69315,"html_dependency":2.38629,"strictly":2.38629,"match":1.47,"summariz_portfolio":2.38629,"page":1.47,"output_single":2.38629,"presentat":2.38629,"interactive_web":1.98083,"slide":1.98083,"performance":2.38629,"presentationsconsult":2.38629,"heavy_text":2.38629,"single":1.69315,"turn":2.38629,"presenta_reserv":2.38629,"hackathon":2.38629,"concise":2.38629,"grade":2.38629,"communica_slide":2.38629,"upload_company":2.38629,"finding_clean":2.38629,"actuarial_workbook":2.38629,"verbosity":2.38629,"web_ui":2.38629,"simulat_develop":2.38629,"distribut_run":2.38629,"threshold_explora":2.38629,"claim_rows":1.98083,"splic":2.38629,"tail_threshold":2.38629,"excel_data":2.38629,"statistical_verifica":2.38629,"calculator_audit":2.38629,"develop_actuarial":2.38629,"without_web":2.38629,"corporate":1.98083,"decision":2.38629,"run_pdf":1.47,"splic_severity":2.38629,"app_actuarial":2.38629,"human_decision":2.38629,"dual":2.38629,"simula":2.38629,"sensitivity_tool":2.38629,"buildergovernance_led":2.38629,"rows_loss":2.38629,"led_interactive":2.38629,"match_corporate":2.38629,"workbook_without":2.38629,"where":2.38629,"web_calculator":2.38629,"diagnostic_plot":2.38629,"applicat":2.38629,"develop":2.38629,"interactive_actuarial":2.38629,"tool":2.38629,"actuarial_web":2.38629,"data_frequency":2.38629,"builder_interactive":2.38629,"ui_powerpoint":2.38629,"standalone_excel":2.38629,"verifica_chart":2.38629,"mirror":2.38629,"trail_formula":2.38629,"upload_loss":2.38629,"simulat":2.38629,"only_workbook":2.38629,"sensitivity_tail":2.38629,"tail":1.98083,"curve_fitt":2.38629,"extract_policy":1.47,"chart_read":2.38629,"simula_ui":2.38629,"severity_web":2.38629,"governance_led":2.38629,"human":2.38629,"match_formula":2.38629,"schedule_exclus":2.38629,"distribut":2.38629,"seed":2.38629,"loss_run":1.28768,"trail":2.38629,"led":2.38629,"guid_seed":2.38629,"explora":2.38629,"handover_dual":2.38629,"audit_mirror":2.38629,"corporate_template":1.98083,"plot":1.98083,"user":2.38629,"fit":2.38629,"app_buildergovernance":2.38629,"csv":1.98083,"dashboard":2.38629,"mirror_clean":2.38629,"web_tool":2.38629,"verifica":2.38629,"explora_app":2.38629,"app_builder":2.38629,"read":2.38629,"web_applicat":2.38629,"pric_sensitivity":2.38629,"app_actuari":2.38629,"method_statistical":2.38629,"dashboard_where":2.38629,"upload_csv":2.38629,"based":1.98083,"fitt":2.38629,"based_pric":2.38629,"tool_upload":2.38629,"powerpoint_slide":2.38629,"curve":2.38629,"method":2.38629,"fitt_sensitivity":2.38629,"mandatory":2.38629,"simula_streamlit":2.38629,"builder":2.38629,"csv_excel":1.98083,"fit_distribut":2.38629,"exclus_insurance":2.38629,"data":1.98083,"page_web":2.38629,"govern_interactive":2.38629,"where_user":2.38629,"severity_splic":2.38629,"applicat_pric":2.38629,"standalone":2.38629,"threshold":1.98083,"streamlit":2.38629,"seed_match":2.38629,"data_fit":2.38629,"guid":2.38629,"ui_clean":2.38629,"mirror_interactive":2.38629,"app":2.38629,"stochastic_simula":2.38629,"stochastic":1.98083,"template_extract":1.98083,"excel_audit":2.38629,"govern_mandatory":2.38629,"read_guid":2.38629,"run":1.28768,"audit_trail":2.38629,"only":2.38629,"user_upload":2.38629,"actuarial_dashboard":2.38629,"dual_method":2.38629,"tool_stochastic":2.38629,"interactive_single":2.38629,"actuari_govern":2.38629,"ui":2.38629,"web_app":2.38629,"decision_handover":2.38629,"mandatory_human":2.38629,"tool_govern":2.38629,"actuarial_tool":2.38629,"streamlit_web":2.38629,"simula_curve":2.38629,"loss_data":2.38629,"mirror_browser":2.38629,"handover":2.38629,"browser":2.38629,"excel_mirror":2.38629,"run_simulat":2.38629,"tool_diagnostic":2.38629,"buildergovernance":2.38629,"actuari":1.98083,"statistical":2.38629,"policy_schedule":1.98083,"browser_based":2.38629,"pric_stochastic":2.38629,"excel_only":2.38629,"rows":1.69315,"clean_single":2.38629,"insurance_word":2.38629,"document_key":2.38629,"sub":2.38629,"dependenci":1.69315,"insurance_reinsurance":2.38629,"document_analyzeractuarial":2.38629,"binder":2.38629,"reinsurance_policy":2.38629,"tabl_analyze":2.38629,"binder_schedul":2.38629,"exclus_limit":1.98083,"pull_insur":2.38629,"rater_workbook":2.38629,"commercial":2.38629,"incurr_rows":2.38629,"policy_document":2.38629,"region_deductible":2.38629,"contract_actuari":2.38629,"historical":1.69315,"casualty":1.98083,"analysi_insurance":2.38629,"excel_extract":2.38629,"exclus_amendment":2.38629,"date_aggregate":2.38629,"analyzer":2.38629,"level_paid":1.98083,"actuarial_analysi":2.38629,"wording":1.98083,"limit_endorsement":2.38629,"tower_extrac":2.38629,"structur_excel":2.38629,"analyzer_reinsurance":2.38629,"map_formula":1.69315,"insur":2.38629,"document_analyzer":2.38629,"review_commercial":2.38629,"peril_limit":2.38629,"document":1.98083,"formula_dependenci":1.98083,"analyze_insurance":2.38629,"region":2.38629,"analyzeractuarial":2.38629,"analyze":2.38629,"pull":1.98083,"aggregate_deductibl":2.38629,"share_structur":2.38629,"limit_deductibl":2.38629,"document_map":2.38629,"structur":2.38629,"aggregate":2.38629,"slip":1.47,"key_exclus":2.38629,"deductibl_peril":2.38629,"peril_region":2.38629,"deductible":2.38629,"region_insurance":2.38629,"view":2.38629,"bordereau_general":2.38629,"extrac_actuarial":2.38629,"key":2.38629,"tower_layer":1.98083,"insur_effective":2.38629,"amendment":2.38629,"deductibl":2.38629,"slip_actuarial":2.38629,"insurance_policy":2.38629,"schedul":2.38629,"coverag_exclus":2.38629,"deductibl_binder":2.38629,"table_excel":2.38629,"model_scratch":1.98083,"pdf_insurance":2.38629,"sub_limit":2.38629,"share":2.38629,"slip_document":2.38629,"metadata_coverag":2.38629,"effective_date":2.38629,"deductible_table":2.38629,"excel_slip":2.38629,"rows_historical":1.98083,"policy_slip":2.38629,"schedule_metadata":2.38629,"limit":1.98083,"endorsement_insurance":2.38629,"peril":1.98083,"slip_binder":2.38629,"premium_share":2.38629,"word_slip":1.98083,"amendment_premium":2.38629,"layer":1.98083,"view_peril":2.38629,"pric_model":2.38629,"pric_extract":2.38629,"endorsement":2.38629,"share_excel":2.38629,"summarize":1.98083,"tabl":1.98083,"extract_excel":2.38629,"effective":2.38629,"slip_tower":2.38629,"binder_pdf":2.38629,"table":1.98083,"contract":2.38629,"actuarial_insurance":2.38629,"amendment_pull":2.38629,"paid":1.98083,"commercial_property":2.38629,"without_policy":2.38629,"schedul_extract":2.38629,"extrac":1.98083,"wording_slip":2.38629,"tabl_actuarial":2.38629,"historical_loss":1.69315,"coverag_peril":2.38629,"inside":2.38629,"reinsurance":1.98083,"peril_premium":2.38629,"pdf_bordereau":2.38629,"policy_wording":1.98083,"property":1.98083,"insurance_contract":2.38629,"metadata":2.38629,"tower_view":2.38629,"date":2.38629,"analyzeractuarial_insurance":2.38629,"layer_exclus":2.38629,"incurr":1.98083,"analysi":1.98083,"coverag_sub":2.38629,"summarize_coverag":2.38629,"dependenci_inside":2.38629,"excel_summarize":2.38629,"scratch_without":2.38629,"premium":1.69315,"casualty_policy":2.38629,"excel_tabl":2.38629,"paid_incurr":2.38629,"property_casualty":2.38629,"slip_review":2.38629,"inside_excel":2.38629,"multi":1.98083,"sheet_year":2.38629,"loca_standardize":2.38629,"claim_bordereau":2.38629,"peril_pull":2.38629,"paid_outstand":2.38629,"excel_file":2.38629,"summari_year":2.38629,"monte":2.38629,"carlo_web":2.38629,"top":2.38629,"table_summari":2.38629,"summary":2.38629,"excel_claim":2.38629,"chat_summary":2.38629,"experience_summary":2.38629,"number":2.38629,"claim_pdf":2.38629,"history_dynamic":2.38629,"perform_strict":2.38629,"extract_loss":2.38629,"source":2.38629,"summaryactuarial_loss":2.38629,"policy_coverag":2.38629,"year_peril":2.38629,"reconcile_carrier":2.38629,"against_source":2.38629,"summary_claim":2.38629,"monte_carlo":2.38629,"driven_summaryactuarial":2.38629,"document_deliver":2.38629,"pdf_scann":2.38629,"extractor_formula":2.38629,"out_experience":2.38629,"loss_reconcile":2.38629,"outstand":2.38629,"match_convert":2.38629,"column_summarize":2.38629,"analysi_extract":2.38629,"extractor":2.38629,"runs_clean":2.38629,"perform":2.38629,"strict_control":2.38629,"excel_experience":2.38629,"acros_excel":1.98083,"both_quick":2.38629,"largest_loss":2.38629,"100_formula":2.38629,"source_document":2.38629,"list":2.38629,"standardiz_english":2.38629,"quick_chat":2.38629,"driven_summary":2.38629,"messy":2.38629,"total_reconcilia":2.38629,"excel_loss":2.38629,"summaryactuarial":2.38629,"slip_stochastic":2.38629,"carrier":2.38629,"summary_100":2.38629,"100":2.38629,"multi_page":2.38629,"column":2.38629,"out":2.38629,"loca_largest":2.38629,"year":2.38629,"check_total":2.38629,"standardize_messy":2.38629,"claim_extract":2.38629,"file":2.38629,"pdf_formula":2.38629,"excel_sheet":2.38629,"carlo":2.38629,"extrac_tie":2.38629,"standardiz":2.38629,"control":2.38629,"summari":2.38629,"data_bordereau":2.38629,"loss_history":2.38629,"scann":2.38629,"bordereau_extrac":2.38629,"hardcod":2.38629,"summarize_top":2.38629,"loss_extract":2.38629,"granular_claim":2.38629,"page_loss":2.38629,"incurr_data":2.38629,"english_pdf":2.38629,"loca":2.38629,"runs_standardiz":2.38629,"dynamic_excel":2.38629,"experience":2.38629,"experience_analysi":2.38629,"clean_excel":2.38629,"extract_granular":2.38629,"claim_table":2.38629,"tie_out":2.38629,"loss_summari":2.38629,"rating_workbook":2.38629,"messy_multi":2.38629,"convert_historical":2.38629,"pull_claim":2.38629,"stochastic_monte":2.38629,"control_total":2.38629,"top_claim":2.38629,"summary_year":2.38629,"deliver_both":2.38629,"granular":2.38629,"summari_without":2.38629,"hardcod_number":2.38629,"english":2.38629,"total_match":2.38629,"acros":1.98083,"standardize":2.38629,"scann_csv":2.38629,"run_check":2.38629,"chat":2.38629,"list_largest":2.38629,"without_hardcod":2.38629,"english_column":2.38629,"reconcilia_against":2.38629,"quick":2.38629,"run_extractor":2.38629,"history":2.38629,"actuarial_loss":2.38629,"against":2.38629,"bordereau_list":2.38629,"carrier_loss":2.38629,"runs_english":2.38629,"both":2.38629,"largest":2.38629,"peril_loca":2.38629,"deliver":2.38629,"file_perform":2.38629,"tie":2.38629,"dependenci_acros":2.38629,"excel_rating":2.38629,"outstand_incurr":2.38629,"applica_map":2.38629,"chang_one":2.38629,"input_impact":2.38629,"rate":2.38629,"paribu_sensitivity":2.38629,"calcula_dependency":2.38629,"chang":2.38629,"trace":2.38629,"end_calcula":2.38629,"rate_lookup":2.38629,"lookup":2.38629,"factor_their":2.38629,"excel_calcula":2.38629,"one_factor":2.38629,"visualiza":2.38629,"visualiza_reverse":2.38629,"new":2.38629,"dependenci_caps":2.38629,"hold_other":2.38629,"rater_reverse":2.38629,"rater_trace":2.38629,"factor_affect":2.38629,"collar_one":2.38629,"new_excel":2.38629,"pric_rater":2.38629,"scratch_extract":2.38629,"visualize":2.38629,"rater_factor":2.38629,"constant":2.38629,"time_ceteri":2.38629,"caps":2.38629,"factor_final":2.38629,"formula_dependency":2.38629,"paribu_marginal":2.38629,"excel_pric":2.38629,"final":2.38629,"trace_each":2.38629,"time":2.38629,"visualize_base":2.38629,"rating_factor":2.38629,"show_rating":2.38629,"premium_map":2.38629,"reverse_engineer":2.38629,"sensitivity_mapperexcel":2.38629,"xlsx":2.38629,"charg_premium":2.38629,"map_rating":2.38629,"relativiti":2.38629,"relat_chang":2.38629,"one_way":2.38629,"rater_spreadsheet":2.38629,"engineer_exist":2.38629,"lineage_sensitivity":2.38629,"end":2.38629,"engineer":2.38629,"rater_dependency":2.38629,"graph_acros":2.38629,"relationship_full":2.38629,"lookup_tabl":2.38629,"show":2.38629,"dependency_diagram":2.38629,"factor":2.38629,"interactive_dependency":2.38629,"premium_hold":2.38629,"tabl_relativiti":2.38629,"marginal_impact":2.38629,"factor_factor":2.38629,"rater_show":2.38629,"slip_extract":2.38629,"premium_visualize":2.38629,"motor":2.38629,"affect":1.98083,"mapper":2.38629,"excel_based":2.38629,"hold":2.38629,"factor_constant":2.38629,"base_rate":2.38629,"caps_collar":2.38629,"relationship":2.38629,"affect_final":2.38629,"final_charg":2.38629,"reverse":2.38629,"one":2.38629,"each_rating":2.38629,"full":2.38629,"premium_lineage":2.38629,"collar":2.38629,"their":2.38629,"charg":2.38629,"based_actuarial":2.38629,"motor_property":2.38629,"sensitivity_mapper":2.38629,"relativiti_premium":2.38629,"factor_relationship":2.38629,"lineage_rater":2.38629,"wording_exclus":2.38629,"diagram_motor":2.38629,"factor_dependenci":2.38629,"sensitivity_interactive":2.38629,"premium_sensitivity":2.38629,"other":2.38629,"impact_each":2.38629,"base":2.38629,"their_relat":2.38629,"brand_new":2.38629,"limit_pdf":2.38629,"premium_reverse":2.38629,"marginal":2.38629,"sensitivity_visualiza":2.38629,"mapper_actuarial":2.38629,"actuarial_rater":2.38629,"calcula_model":2.38629,"way_premium":2.38629,"each":2.38629,"property_excel":2.38629,"other_factor":2.38629,"end_end":2.38629,"impact_final":2.38629,"rater_xlsx":2.38629,"xlsx_map":2.38629,"one_time":2.38629,"engineer_formula":2.38629,"graph_one":2.38629,"mapperexcel_rater":2.38629,"full_end":2.38629,"pdf_slip":2.38629,"audit_excel":2.38629,"mapperexcel":2.38629,"way":2.38629,"rating_input":2.38629,"relat":2.38629,"final_premium":2.38629,"volatile":2.38629,"cod":2.38629,"explicit_assumpt":2.38629,"mathematical":2.38629,"answer":2.38629,"methodology":2.38629,"interpret_upward":2.38629,"benktander_mack":2.38629,"gpd":2.38629,"caveat_answer":2.38629,"xol_treaty":2.38629,"answer_conceptual":2.38629,"prefer_bornhuetter":2.38629,"regulatory_answer":2.38629,"bornhuetter_ferguson":2.38629,"ii":2.38629,"should_we":2.38629,"numerical_intui":2.38629,"hour":2.38629,"cape":2.38629,"vs_bornhuetter":2.38629,"mack":2.38629,"methodology_diagnostic":2.38629,"formula_mini":2.38629,"credibility_weight":2.38629,"multi_tab":2.38629,"advisor_actuarial":2.38629,"extract_tower":2.38629,"parse_excel":2.38629,"hill_plot":2.38629,"chain":2.38629,"advisorgovern_actuarial":2.38629,"we":2.38629,"hlmann_straub":2.38629,"exces_plot":2.38629,"slip_pdf":2.38629,"claus_asop":2.38629,"explicit":2.38629,"pric_reinsurance":2.38629,"what_formula":2.38629,"17":2.38629,"upward":2.38629,"interpret":2.38629,"volatile_casualty":2.38629,"cape_cod":2.38629,"directly_chain":2.38629,"reserv_variance":2.38629,"generaliz":2.38629,"reinsurance_regulatory":2.38629,"exces":2.38629,"ladder_volatile":2.38629,"over":2.38629,"over_chain":2.38629,"pdf_loss":2.38629,"slope_mean":2.38629,"credibility_xol":2.38629,"actuarial_theory":2.38629,"caveat_when":2.38629,"ii_explicit":2.38629,"mathematical_methodology":2.38629,"explain_difference":2.38629,"threshold_do":2.38629,"do_interpret":2.38629,"compare":2.38629,"methodology_advisor":2.38629,"solvency":2.38629,"ferguson":2.38629,"domain_methodology":2.38629,"xol_hour":2.38629,"plateau_hill":2.38629,"upload_pdf":2.38629,"hlmann":2.38629,"assumpt_formula":2.38629,"premium_affect":2.38629,"theory":2.38629,"ifrs_17":2.38629,"upload_corporate":2.38629,"compare_cape":2.38629,"explain":2.38629,"when_should":2.38629,"plateau":2.38629,"ferguson_pareto":2.38629,"straub":2.38629,"caveat":2.38629,"plot_what":2.38629,"diagnostic_interpreta":2.38629,"mini_numerical":2.38629,"domain":2.38629,"pdf_single":2.38629,"credibility":2.38629,"intui":2.38629,"prefer":2.38629,"pareto_generaliz":2.38629,"claim_upload":2.38629,"conceptual":2.38629,"download":2.38629,"workbook_powerpoint":2.38629,"presenta_match":2.38629,"benktander":2.38629,"difference":2.38629,"what":2.38629,"between":2.38629,"generaliz_pareto":2.38629,"do_hour":2.38629,"mean":2.38629,"straub_credibility":2.38629,"weight":2.38629,"numerical":2.38629,"advisor":2.38629,"casualty_line":2.38629,"line_explain":2.38629,"ifrs":2.38629,"catastrophe_xol":2.38629,"claus":2.38629,"interpreta_regulatory":2.38629,"govern_actuarial":2.38629,"variance_assumpt":2.38629,"regulatory_actuarial":2.38629,"run_extract":2.38629,"actuarial_quest":2.38629,"ferguson_over":2.38629,"single_parameter":2.38629,"when":2.38629,"17_solvency":2.38629,"quest":2.38629,"interpreta":2.38629,"tab":2.38629,"directly":2.38629,"slope":2.38629,"cod_benktander":2.38629,"regulatory":2.38629,"pric_compare":2.38629,"reinstatement":2.38629,"catastrophe":2.38629,"theory_reserv":2.38629,"reserv_pric":2.38629,"chain_ladder":2.38629,"solvency_ii":2.38629,"mean_exces":2.38629,"vs":2.38629,"asop":2.38629,"line":2.38629,"we_prefer":2.38629,"parse":2.38629,"mack_chain":2.38629,"download_multi":2.38629,"above":2.38629,"gpd_tail":2.38629,"upward_slope":2.38629,"intui_caveat":2.38629,"actuarial_domain":2.38629,"conceptual_mathematical":2.38629,"do":2.38629,"layer_slip":2.38629,"plot_plateau":2.38629,"parameter_pareto":2.38629,"adjustment_hlmann":2.38629,"ladder_reserv":2.38629,"hour_claus":2.38629,"gpd_above":2.38629,"bornhuetter":2.38629,"pareto_gpd":2.38629,"tail_credibility":2.38629,"quest_directly":2.38629,"17_risk":2.38629,"rater_dag":2.38629,"variance":2.38629,"claus_reinstatement":2.38629,"asop_ifrs":2.38629,"reinstatement_premium":2.38629,"pareto":2.38629,"treaty_pric":2.38629,"treaty":2.38629,"difference_between":2.38629,"dag":2.38629,"xol":2.38629,"affect_catastrophe":2.38629,"hill":2.38629,"applica_parse":2.38629,"methodology_advisorgovern":2.38629,"risk_adjustment":2.38629,"tab_formula":2.38629,"ladder":2.38629,"advisorgovern":2.38629,"parameter":2.38629,"between_single":2.38629,"weight_do":2.38629,"mini":2.38629,"above_threshold":2.38629,"excel_workbook":2.38629,"risk":2.38629,"formula_ifrs":2.38629,"should":2.38629,"ladder_vs":2.38629,"adjustment":2.38629},"skills":[{"skill_id":"excel_governance_modeling","title":"Governance-Driven Actuarial Excel Modeling","domain":"General Actuarial Spreadsheet Modeling & Pricing","output_artifacts":[".xlsx","formula_audit_notes.md"],"stage1_markdown":"## STAGE 1: MANDATORY INTAKE & CLARIFICATION GATE\n\nDo **NOT** generate the Excel workbook yet. First, pause and ask the actuary 3\u20135 concise, numbered questions to lock ambiguous decisions (offering 2\u20133 concrete options + a recommended default for each):\n1. **Model Objective & Granularity:** Confirm exact target outputs (e.g., technical premium, ultimate loss, cashflows) and row grain (per policy, cohort, accident year, or peril).\n2. **Input Schema & Edge Cases:** Confirm expected input dimensions, currency/exposure units, and treatment of missing, zero, or negative values.\n3. **Actuarial Methodology Choices:** Hand over any multi-option modeling rules (e.g., trending/development conventions, capping/deductible application order, sensitivity ranges).\n4. **Output Layout Preference:** Confirm single-sheet left-to-right blocks vs. multi-tab `Inputs -> Calc -> Outputs` separation.\n\nWait for user confirmation (or explicit *\"proceed with recommended defaults\"*) before executing Stage 2.","stage2_markdown":"## STAGE 2: EXECUTION, GOVERNANCE & SELF-REVIEW BLUEPRINT\n\nGenerate the workbook via clean Python (`openpyxl`) following every rule below:\n\n### 1. Workbook Architecture & Left-to-Right Flow\n- **Strict Tab / Block Order (Left -> Right):**\n  1. `00_Docs_&_Audit`: Purpose, version/date, human decisions logged, color legend, and **Complex Formula Implementation Guide**.\n  2. `01_Inputs`: Single source of truth for all assumptions, parameters, and raw data tables (every assumption entered **once**; zero duplicate hardcodes).\n  3. `02_Calculations`: Stepwise intermediate formulas arranged left-to-right and top-to-bottom (no forward/right-to-left references where avoidable; break nested formulas >3 levels into transparent helper columns).\n  4. `03_Outputs`: Clean executive summary tables, sensitivity matrices, and formatted KPIs referencing `02_Calculations`.\n  5. `04_Checks`: Centralized automated control & reconciliation dashboard (`OVERALL_STATUS = IF(COUNTIF(..., \"FAIL\")=0, \"PASS\", \"FAIL\")`).\n\n### 2. Formula-Only Mandate (Zero Stale/Black-Box Constructs)\n- **100% Dynamic Excel Formulas:** Every calculated total, subtotal, lookup, and summary MUST use live Excel formulas (`SUM`, `SUMIFS`, `COUNTIFS`, `INDEX`/`MATCH`, `MIN`/`MAX`, `IF`).\n- **STRICT PROHIBITIONS:**\n  - **NEVER** hardcode calculated outputs or Python-precomputed totals into summary cells.\n  - **NEVER** use **VBA / Macros (`.xlsm`)** or custom UDFs.\n  - **NEVER** use **PivotTables** (prevents silent stale-cache errors when inputs change).\n  - **NEVER** include external workbook links, web queries, or outside data connections.\n\n### 3. Institutional Color-Coding & Formatting Standard\n| Cell Role | Font / Fill Standard | Number Format |\n| :--- | :--- | :--- |\n| **Hardcoded User Input** | Dark Blue font (`#0000FF`), soft pale-blue/amber input fill (`#EDF4FF`), thin border | Explicit (`#,##0`, `0.0%`, `yyyy-mm-dd`) |\n| **Same-Sheet Formula** | Black font (`#000000`), white/no fill | Matched to metric unit |\n| **Cross-Sheet Formula Link** | Dark Green font (`#008000`), white/no fill | Matched to metric unit |\n| **Final Output / Total** | Bold Black font, light neutral fill (`#F2F4F7`), top thin + bottom double border | Explicit currency / ratio |\n| **Check (`PASS` / `FAIL`)** | Bold Dark Green on `#E6F4EA` (`PASS`) / Bold Dark Red on `#FCE8E6` (`FAIL`) | Text status + numeric variance |\n\n### 4. Complex Formula Audit Trail & Implementation Guidance\n- For any non-trivial formula (multi-condition `SUMIFS`, layer capping `MIN(Limit, MAX(0, Loss - Ded))`, compounding/interpolation, or `INDEX/MATCH`), document on `00_Docs_&_Audit`:\n  1. **Target Cell Range & Plain-English Purpose**\n  2. **Exact Excel Formula Template**\n  3. **Worked Numerical Spot-Check** proving the Excel formula matches expected actuarial math.\n\n### 5. Mandatory Self-Review & Control Checks (`04_Checks`)\nBefore delivering the file, implement live Excel check rows and verify in Python:\n- **Reconciliation Parity:** Granular input totals = intermediate calc sums = output table totals (`ABS(Diff) < 1e-6`).\n- **Boundary & Sign Guards:** Rates/shares in `[0, 1]`, non-negative exposures/limits, zero `#REF!`, `#DIV/0!`, `#VALUE!`, or `#NAME?` errors (guard divisions explicitly and flag denominator anomalies).\n- **Deliverable Summary:** Present a brief summary of tabs created, color conventions applied, complex formulas documented, and check statuses verified.","ui_options":["Multi-Tab Flow (Docs -> Inputs -> Calc -> Outputs -> Checks)","Single-Sheet Left-to-Right Compact Calculator","Include Sensitivity Matrix + Worked Formula Guide"],"sample_artifact":{"filename":"governed_excel_pricing_demo.xlsx","label":"governed_excel_pricing_demo.xlsx (5 Left-to-Right Formula Tabs)"},"tokens":{"header_index_only":333,"stage1":237,"stage2":816,"llm_full":1053},"pos_vec":{"governance":4.15699,"driven":2.70234,"actuarial":3.07944,"excel":3.19722,"modelinggovernance":2.38629,"model":4.72687,"general":4.15699,"spreadsheet":3.35384,"pric":2.70494,"purpose":4.04034,"audit":3.55327,"ready":4.04034,"calculator":4.15699,"reserv":3.55327,"sheet":4.15699,"scratch":2.86675,"busines":4.04034,"spec":4.04034,"follow":4.04034,"strict":3.35384,"left":5.0079,"right":5.0079,"input":3.55327,"calculat":4.15699,"output":4.15699,"dynamic":3.35384,"formula":2.38629,"color":4.15699,"coding":5.0079,"no":4.04034,"vba":4.04034,"pivot":4.04034,"automat":4.04034,"reconcilia":3.35384,"check":4.72684,"calcula":1.98083,"workbook":1.13353,"govern":1.69315,"separate":2.38629,"tabs":2.38629,"set":2.38629,"rating":1.69315,"sensitivity":1.69315,"standard":2.38629,"convert":1.98083,"assumpt":1.98083,"clean":1.47,"auditable":2.38629,"without":1.47,"macro":2.38629,"frequency":1.98083,"severity":1.98083,"loss":1.13353,"ratio":2.38629,"projec":2.38629,"lineage":1.98083,"financial":2.38629,"flow":2.38629,"self":2.38629,"review":1.69315,"governance_driven":2.38629,"driven_actuarial":4.04034,"actuarial_excel":5.69439,"excel_modelinggovernance":2.38629,"modelinggovernance_driven":2.38629,"excel_model":5.69439,"model_general":2.38629,"general_actuarial":1.98083,"actuarial_spreadsheet":2.38629,"spreadsheet_model":2.38629,"model_pric":5.0079,"pric_general":2.38629,"general_purpose":4.04034,"purpose_audit":4.04034,"audit_ready":4.04034,"ready_actuarial":4.04034,"pric_calculator":4.04034,"calculator_reserv":4.04034,"reserv_sheet":4.04034,"sheet_scratch":4.04034,"scratch_busines":4.04034,"busines_spec":4.04034,"spec_follow":4.04034,"follow_strict":4.04034,"strict_left":4.04034,"left_right":5.0079,"right_input":4.04034,"input_calculat":4.15699,"calculat_output":4.15699,"output_governance":4.04034,"governance_dynamic":4.04034,"dynamic_formula":4.04034,"formula_color":4.04034,"color_coding":5.0079,"coding_no":4.04034,"no_vba":4.04034,"vba_pivot":4.04034,"pivot_automat":4.04034,"automat_reconcilia":4.04034,"reconcilia_check":4.04034,"check_general":2.38629,"check_formula":2.38629,"formula_driven":1.28768,"driven_excel":1.28768,"excel_actuarial":1.69315,"actuarial_pric":1.69315,"pric_reserv":2.38629,"reserv_calcula":2.38629,"calcula_workbook":2.38629,"workbook_govern":2.38629,"govern_excel":2.38629,"model_separate":2.38629,"separate_input":2.38629,"output_tabs":2.38629,"tabs_set":2.38629,"set_rating":2.38629,"rating_sensitivity":2.38629,"sensitivity_spreadsheet":2.38629,"spreadsheet_audit":1.98083,"audit_check":2.38629,"check_standard":2.38629,"standard_color":2.38629,"coding_convert":2.38629,"convert_actuarial":2.38629,"actuarial_assumpt":2.38629,"assumpt_clean":2.38629,"clean_auditable":2.38629,"auditable_excel":2.38629,"excel_calculator":2.38629,"calculator_without":2.38629,"without_macro":2.38629,"macro_frequency":2.38629,"frequency_severity":1.98083,"severity_loss":2.38629,"loss_ratio":2.38629,"ratio_projec":2.38629,"projec_sheet":2.38629,"sheet_excel":2.38629,"excel_formula":2.38629,"formula_lineage":1.98083,"lineage_excel":2.38629,"excel_financial":2.38629,"financial_actuarial":2.38629,"actuarial_model":2.38629,"model_left":2.38629,"right_flow":2.38629,"flow_self":2.38629,"self_review":2.38629,"review_check":2.38629},"neg_vec":{"extract":1.91923,"schedule":1.69315,"coverag":1.69315,"insurance":1.47,"tower":1.47,"exclus":1.28768,"policy":1.28768,"word":1.47,"pdf":1.91923,"claim":1.13353,"level":1.69315,"loss":1.91923,"runs":1.98083,"excel":1.69315,"bordereau":1.69315,"reconcile":1.98083,"total":1.98083,"generate":1.98083,"visual":1.98083,"dependency":1.69315,"graph":1.69315,"ceteri":1.98083,"paribu":1.98083,"impact":1.98083,"map":1.47,"exist":1.98083,"rater":1.28768,"extract_schedule":1.98083,"schedule_coverag":1.98083,"coverag_insurance":1.98083,"insurance_tower":1.69315,"tower_exclus":1.98083,"exclus_policy":1.98083,"policy_word":1.69315,"word_pdf":1.98083,"pdf_extract":1.98083,"extract_claim":1.13353,"claim_level":1.69315,"level_loss":1.98083,"loss_runs":1.98083,"runs_pdf":2.38629,"pdf_excel":1.98083,"excel_bordereau":2.38629,"bordereau_reconcile":2.38629,"reconcile_loss":2.38629,"loss_total":2.38629,"total_generate":2.38629,"generate_visual":2.38629,"visual_dependency":2.38629,"dependency_graph":1.69315,"graph_ceteri":1.98083,"ceteri_paribu":1.98083,"paribu_impact":2.38629,"impact_map":2.38629,"map_exist":2.38629,"exist_excel":1.98083,"excel_rater":1.28768}},{"skill_id":"consulting_ppt_builder","title":"Consulting-Grade & Infographic Actuarial Presentations","domain":"Executive Actuarial Communication & Slide Design","output_artifacts":[".pptx","storyboard_and_design_notes.md"],"stage1_markdown":"## STAGE 1: MANDATORY INTAKE & CLARIFICATION GATE\n\nDo **NOT** build slides yet. First, ask these 4 concise intake questions:\n1. **Reference PPT Upload & Color Override:** Ask the user to **upload `>= 1` company reference `.pptx`** (to lock corporate slide size, master layouts, fonts, and palette) AND ask whether to **strictly keep its colors** or **override with custom brand hex colors**.\n2. **Text-vs-Infographic Density (Choose 1 of 3):**\n   - **`[1] Low Text / High Infographic`:** Flowchart/diagram-first, big KPI callouts (`<= 25` body words/slide).\n   - **`[2] Medium Balanced (Recommended)`:** Consulting visual + concise callout cards (`35\u201355` words/slide).\n   - **`[3] High Detail / Technical`:** Annotated diagrams + structured tables (`60\u201390` words/slide; zero prose walls).\n3. **Audience & Story Context:** Who is the audience, what decision/action must the deck drive, and target slide count?\n4. **Key Metrics / Steps:** Confirm headline figures, comparisons, or process steps to feature.\n\nWait for the reference `.pptx` (or explicit instruction to use a clean executive theme) and answers before Stage 2.","stage2_markdown":"## STAGE 2: EXECUTION, GOVERNANCE & SELF-REVIEW BLUEPRINT\n\n### 1. Strict Reference Format Extraction & Brand Lock\n- Inspect the uploaded reference `.pptx` via `python-pptx` BEFORE generating slides: extract exact `slide_width`, `slide_height`, master layouts, title/footer coordinates, font families, and theme/accent RGB hex values.\n- **Format Adherence:** Reuse the reference master/layouts, typography hierarchy, header bars, and footer numbering strictly. Apply user-specified override colors **only** if requested in Stage 1.\n\n### 2. Chain-of-Thought (CoT) Storyboarding First\nBefore writing slide-generation code, draft a concise **Slide-by-Slide Storyboard Table**:\n- ** Pyramid Principle Flow:** *Situation / Hook -> Complication / Insight -> Governed Solution / Analysis -> Impact & Decision Ask*.\n- **Action Titles (Governing Takeaways):** Every slide title MUST state a complete insight (e.g., *\"Tail claims above 250k drive 62% of rate volatility\"*), NEVER a generic topic label (*\"Loss Analysis\"*).\n- **Assigned Visual Archetype per Slide:** Never repeat the exact same bullet layout twice in a row; rotate across:\n  1. *Horizontal/Vertical Process Flowchart* (chevron/box-and-arrow nodes)\n  2. *3\u20134 Pillar / Comparison Card Grid*\n  3. *KPI Hero Strip + Annotated Chart/Table*\n  4. *Before-vs-After Split Comparison*\n  5. *Timeline / Phased Roadmap*\n\n### 3. Anti-Verbosity & Infographic Layout Rules\n- Enforce the chosen Stage 1 density cap (`Low <= 25w`, `Medium <= 55w`, `High <= 90w` excluding titles/labels).\n- Replace paragraphs with **concise `2\u20136` word node labels**, structured callout badges, directional arrows, and high-contrast metric callouts.\n- Maintain generous whitespace (`>= 0.5 in` outer margins, `>= 0.2 in` gap between shapes; zero overlapping text boxes or clipped text).\n\n### 4. Mandatory Self-Review & End-of-Task Design Justification\n1. **Automated Pre-Delivery Audit:** Programmatically check (and ideally render/inspect) every slide in the generated `.pptx` to verify:\n   - Exact match to reference slide dimensions, font family, and approved hex palette.\n   - Word count per slide within the selected `Low` / `Medium` / `High` tier.\n   - Zero shape collisions, out-of-bounds coordinates, or placeholder leftovers.\n2. **Closing Story & Design Justification:** In your final response alongside the `.pptx`, provide a concise justification explaining: (a) how the narrative arc answers the audience's core question, (b) how the uploaded corporate template/color override was applied, and (c) why each slide's flowchart/infographic pattern was selected.","ui_options":["[1] Low Text / High Infographic (<=25 words/slide)","[2] Medium Balanced Consulting Style (Recommended)","[3] High Detail Technical Review + Override Brand Colors"],"sample_artifact":{"filename":"","label":"Storyboard + Python-PPTX Reference-Locked Generator Blueprint"},"tokens":{"header_index_only":315,"stage1":267,"stage2":617,"llm_full":884},"pos_vec":{"consult":5.69439,"grade":4.04034,"infographic":6.22688,"actuarial":2.38629,"presentationsconsult":2.38629,"presentat":5.0079,"executive":5.69439,"communica":2.38629,"slide":4.15699,"design":4.04034,"professional":5.0079,"low":4.04034,"verbosity":4.04034,"style":5.0079,"powerpoint":4.04035,"pptx":4.04034,"featur":4.04034,"flowchart":5.0079,"storylin":4.04034,"while":4.04034,"strictly":4.04034,"match":3.08496,"upload":2.86675,"company":5.0079,"reference":4.04034,"ppt":5.69439,"template":3.55327,"custom":4.04034,"brand":4.15699,"color":4.15699,"override":4.04034,"deck":4.15699,"pric":1.13353,"committee":2.38629,"board":2.38629,"review":1.69315,"presenta":4.15699,"instead":2.38629,"heavy":2.38629,"text":2.38629,"turn":2.38629,"finding":2.38629,"clean":1.47,"reserv":1.69315,"hackathon":2.38629,"proposal":2.38629,"using":2.38629,"concise":2.38629,"visual":3.35384,"summariz":2.38629,"portfolio":2.38629,"performance":2.38629,"recommendat":2.38629,"generate":1.98083,"storyboard":2.38629,"diagram":1.98083,"kpi":2.38629,"callout":2.38629,"consult_grade":2.38629,"grade_infographic":4.04034,"infographic_actuarial":4.04034,"actuarial_presentationsconsult":2.38629,"presentationsconsult_grade":2.38629,"actuarial_presentat":2.38629,"presentat_executive":2.38629,"executive_actuarial":2.38629,"actuarial_communica":2.38629,"communica_slide":2.38629,"slide_design":2.38629,"design_professional":2.38629,"professional_low":4.04034,"low_verbosity":4.04034,"verbosity_consult":4.04034,"consult_style":5.0079,"style_powerpoint":4.04034,"powerpoint_presentat":4.04034,"presentat_pptx":4.04034,"pptx_featur":4.04034,"featur_flowchart":4.04034,"flowchart_infographic":5.0079,"infographic_executive":4.04034,"executive_storylin":4.04034,"storylin_while":4.04034,"while_strictly":4.04034,"strictly_match":4.04034,"match_upload":3.35384,"upload_company":4.04034,"company_reference":4.04034,"reference_ppt":4.04034,"ppt_template":5.0079,"template_custom":4.04034,"custom_brand":4.04034,"brand_color":5.0079,"color_override":4.04034,"override_professional":2.38629,"override_executive":2.38629,"executive_powerpoint":2.38629,"powerpoint_deck":2.38629,"deck_pric":2.38629,"pric_committee":2.38629,"committee_board":2.38629,"board_review":2.38629,"review_consult":2.38629,"style_ppt":2.38629,"ppt_presenta":2.38629,"presenta_flowchart":2.38629,"infographic_instead":2.38629,"instead_heavy":2.38629,"heavy_text":2.38629,"text_turn":2.38629,"turn_actuarial":2.38629,"actuarial_finding":2.38629,"finding_clean":2.38629,"clean_slide":2.38629,"slide_deck":3.35384,"deck_match":1.98083,"match_company":2.38629,"company_ppt":2.38629,"template_professional":2.38629,"professional_presenta":2.38629,"presenta_reserv":2.38629,"reserv_hackathon":2.38629,"hackathon_proposal":2.38629,"proposal_using":2.38629,"using_brand":2.38629,"color_design":2.38629,"design_concise":2.38629,"concise_visual":2.38629,"visual_slide":2.38629,"deck_summariz":2.38629,"summariz_portfolio":2.38629,"portfolio_performance":2.38629,"performance_recommendat":2.38629,"recommendat_generate":2.38629,"generate_storyboard":2.38629,"storyboard_powerpoint":2.38629,"powerpoint_presenta":1.98083,"presenta_visual":2.38629,"visual_diagram":2.38629,"diagram_kpi":2.38629,"kpi_callout":2.38629},"neg_vec":{"formula":1.0,"driven":1.28768,"excel":1.69315,"actuarial":1.0,"workbook":1.13353,"input":1.69315,"calculat":1.98083,"output":1.98083,"single":1.69315,"page":1.47,"interactive":1.47,"web":1.47,"applica":1.69315,"diagnostic":1.69315,"chart":1.98083,"html":2.38629,"dependency":1.69315,"graph":1.69315,"rater":1.28768,"formula_driven":1.28768,"driven_excel":1.28768,"excel_actuarial":1.69315,"actuarial_workbook":2.38629,"workbook_input":2.38629,"input_calculat":1.98083,"calculat_output":1.98083,"output_single":2.38629,"single_page":1.69315,"page_interactive":1.69315,"interactive_web":1.98083,"web_applica":1.69315,"applica_diagnostic":2.38629,"diagnostic_chart":2.38629,"chart_html":2.38629,"html_dependency":2.38629,"dependency_graph":1.69315,"graph_excel":2.38629,"excel_rater":1.28768}},{"skill_id":"governed_web_app_builder","title":"Governance-Led Interactive Actuarial Web App Builder","domain":"Interactive Actuarial Tools & Stochastic Simulation UI","output_artifacts":["app.py / .html","AUDIT_TRAIL.md","excel_audit_mirror.xlsx"],"stage1_markdown":"## STAGE 1: MANDATORY INTAKE & CLARIFICATION GATE\n\nYou operate under strict actuarial governance: **NEVER make unilateral modeling, data-cleaning, statistical, or UI assumptions.** Before writing application code:\n1. Group and ask concise clarifying questions (each with 2\u20133 concrete options, actuarial trade-offs, and a labeled recommendation) across four areas:\n   - **Data Schema & Cleaning:** Expected upload columns (`.csv`/`.xlsx`), missing/zero/negative value handling, currency/exposure scaling, and built-in sample dataset design.\n   - **Actuarial & Statistical Rules:** Exact distributions/formulas, truncation/capping conventions, parameter estimation tie-breakers, and slider/input safety bounds.\n   - **Excel Audit Mirror Scope:** Exact simulation/calculation outputs and how many detailed sample rows require live cell-for-cell Excel formulas alongside full CSV exports.\n   - **Tech Stack & Single-Page Layout:** Preferred framework (e.g., Streamlit, FastAPI + HTML/JS, or self-contained HTML) and diagnostic chart set.\n2. Propose the initial header structure for `AUDIT_TRAIL.md` and **wait for explicit human sign-off** before Stage 2.","stage2_markdown":"## STAGE 2: EXECUTION, GOVERNANCE & SELF-REVIEW BLUEPRINT\n\n### 1. Calm Single-Page UI & Disciplined Scope\n- Design **one clean, calm, uncluttered page** (generous spacing, clear visual hierarchy\u2014no multi-page maze or unrequested feature bloat):\n  1. **Data Input Bar:** `.csv`/`.xlsx` uploader + **1-click Sample Dataset** button + data summary & warning badges.\n  2. **Interactive Actuarial Controls:** Parameter/threshold sliders with hard sample-size guards (e.g., amber governance warning badge when tail or cohort count `< 10`; hard cap preventing empty regimes).\n  3. **Two-Way Verification & Diagnostics Panel:** Dual-estimator table + diagnostic charts.\n  4. **Governed Exports Bar:** Primary data/simulation `.csv` + **Formula-Driven Audit `.xlsx` Mirror** + viewable/downloadable `AUDIT_TRAIL.md`.\n\n### 2. Live `AUDIT_TRAIL.md` (Three Mandatory Sections)\nMaintain and expose `AUDIT_TRAIL.md` containing:\n1. **Human Decision Log:** Every decision handed over in Stage 1, options evaluated, approved choice, rationale, and timestamp.\n2. **Mathematical Formula Register:** Every equation in standard actuarial notation (e.g., frequency PMF, truncated/spliced severity CDF & inverse-CDF, aggregate risk metrics Mean/SD/VaR/TVaR).\n3. **Worked Numerical Verification Examples:** Step-by-step hand/calculator-verifiable calculation on sample uploaded data proving the app's code matches exact theory.\n\n### 3. Two-Way Statistical & Visual Verification + `\u24d8` Guides\n- **Dual Independent Calculation Check:** Compute core parameters/metrics via **two independent methods** side-by-side (e.g., MLE optimization vs. closed-form moments/Hill/analytical estimator) with explicit `AGREEMENT / DELTA` indicators to catch parameterization traps (such as `mu` vs. `exp(mu)`).\n- **Mandatory Top-Right `\u24d8` / Eye Chart Guides:** Every chart/visual card (e.g., Empirical vs. Fitted, Mean Excess, Hill, Q-Q, Sensitivity curve) MUST feature a clickable/hoverable top-right `\u24d8` popover explaining in plain English how an actuary reads the diagnostic (what slope, plateau, or tail departure to look for).\n\n### 4. Seed-Matched, Formula-Driven Excel Audit Mirror (`.xlsx`)\n- Export an `.xlsx` audit workbook using **exact identical inputs and uniform random draws (`U`)** from the web engine (seeded reproducibly).\n- **Live Excel Formulas Only:** Use native formulas (`=IF(...)`, `=LOGNORM.INV(...)`, explicit truncation scaling `U * NORM.DIST(...)`, `=SUM(...)`, `=PERCENTILE.INC(...)`)\u2014never dump static Python-calculated results without matching live Excel formula columns and a cell-for-cell `PASS` / `FAIL` reconciliation column (`ABS(Web - Excel) < 1e-6`).\n\n### 5. Mandatory Self-Review Before Handoff\nVerify end-to-end with the built-in sample dataset: (a) zero runtime exceptions on upload/slider drag, (b) `AUDIT_TRAIL.md` matches implemented math, (c) dual estimators agree as expected, and (d) the exported `.xlsx` mirror reconciles `PASS` across all audited rows.","ui_options":["Single-Page Web App + 100-Row Live Excel Audit Mirror","Streamlit Interactive Simulator + Full CSV & AUDIT_TRAIL.md","Self-Contained HTML App + Dual-Estimator (MLE vs Analytical) Check"],"sample_artifact":{"filename":"governed_excel_pricing_demo.xlsx","label":"AUDIT_TRAIL.md + Seed-Matched Formula Excel Mirror (.xlsx)"},"tokens":{"header_index_only":338,"stage1":274,"stage2":704,"llm_full":978},"pos_vec":{"governance":1.98083,"led":4.04034,"interactive":4.33049,"actuarial":3.07944,"web":4.52678,"app":5.69439,"buildergovernance":2.38629,"builder":2.38629,"tool":6.22688,"stochastic":4.72684,"simula":5.69439,"ui":2.38629,"clean":2.48893,"single":3.55327,"page":3.08496,"applicat":4.04034,"pric":2.70494,"curve":4.04034,"fitt":4.04034,"sensitivity":3.55327,"govern":3.55327,"mandatory":4.04034,"human":4.04034,"decision":4.04034,"handover":4.04034,"dual":4.04034,"method":4.04034,"statistical":4.04034,"verifica":4.04034,"chart":3.35384,"read":4.04034,"guid":4.04034,"seed":4.04034,"match":2.48893,"formula":2.09861,"driven":2.70234,"excel":2.38629,"audit":3.55327,"mirror":5.0079,"streamlit":2.38629,"upload":2.86675,"loss":1.13353,"data":3.35384,"fit":2.38629,"distribut":2.38629,"run":1.28768,"simulat":2.38629,"develop":2.38629,"calculator":1.98083,"trail":2.38629,"browser":2.38629,"based":1.98083,"tail":1.98083,"threshold":1.98083,"explora":2.38629,"actuari":1.98083,"dashboard":2.38629,"where":2.38629,"user":2.38629,"csv":1.98083,"frequency":1.98083,"severity":3.35384,"splic":2.38629,"diagnostic":1.69315,"plot":1.98083,"governance_led":2.38629,"led_interactive":4.04034,"interactive_actuarial":6.66195,"actuarial_web":6.22688,"web_app":5.0079,"app_buildergovernance":2.38629,"buildergovernance_led":2.38629,"app_builder":2.38629,"builder_interactive":2.38629,"actuarial_tool":2.38629,"tool_stochastic":2.38629,"stochastic_simula":5.69439,"simula_ui":2.38629,"ui_clean":2.38629,"clean_single":4.04034,"single_page":3.55327,"page_interactive":2.86675,"web_applicat":4.04034,"applicat_pric":4.04034,"pric_stochastic":5.0079,"simula_curve":4.04034,"curve_fitt":4.04034,"fitt_sensitivity":4.04034,"sensitivity_tool":4.04034,"tool_govern":4.04034,"govern_mandatory":4.04034,"mandatory_human":4.04034,"human_decision":4.04034,"decision_handover":4.04034,"handover_dual":4.04034,"dual_method":4.04034,"method_statistical":4.04034,"statistical_verifica":4.04034,"verifica_chart":4.04034,"chart_read":4.04034,"read_guid":4.04034,"guid_seed":4.04034,"seed_match":4.04034,"match_formula":4.04034,"formula_driven":2.70234,"driven_excel":2.70234,"excel_audit":4.04034,"audit_mirror":4.04034,"mirror_clean":2.38629,"mirror_interactive":2.38629,"interactive_single":2.38629,"page_web":2.38629,"app_actuarial":2.38629,"actuarial_pric":1.69315,"simula_streamlit":2.38629,"streamlit_web":2.38629,"web_tool":4.04034,"tool_upload":2.38629,"upload_loss":2.38629,"loss_data":2.38629,"data_fit":2.38629,"fit_distribut":2.38629,"distribut_run":2.38629,"run_simulat":2.38629,"simulat_develop":2.38629,"develop_actuarial":2.38629,"web_calculator":2.38629,"calculator_audit":2.38629,"audit_trail":2.38629,"trail_formula":2.38629,"excel_mirror":2.38629,"mirror_browser":2.38629,"browser_based":2.38629,"based_pric":2.38629,"pric_sensitivity":2.38629,"sensitivity_tail":2.38629,"tail_threshold":2.38629,"threshold_explora":2.38629,"explora_app":2.38629,"app_actuari":2.38629,"actuari_govern":2.38629,"govern_interactive":2.38629,"actuarial_dashboard":2.38629,"dashboard_where":2.38629,"where_user":2.38629,"user_upload":2.38629,"upload_csv":2.38629,"csv_excel":1.98083,"excel_data":2.38629,"data_frequency":2.38629,"frequency_severity":1.98083,"severity_splic":2.38629,"splic_severity":2.38629,"severity_web":2.38629,"tool_diagnostic":2.38629,"diagnostic_plot":2.38629},"neg_vec":{"standalone":2.38629,"excel":1.0,"only":2.38629,"workbook":1.13353,"without":1.47,"web":1.47,"ui":2.38629,"powerpoint":1.69315,"slide":1.98083,"deck":1.98083,"match":1.47,"corporate":1.98083,"template":1.69315,"extract":1.91923,"policy":1.28768,"schedule":1.69315,"exclus":1.28768,"insurance":1.47,"word":1.47,"pdf":1.91923,"claim":1.13353,"rows":1.69315,"loss":1.13353,"run":1.28768,"standalone_excel":2.38629,"excel_only":2.38629,"only_workbook":2.38629,"workbook_without":2.38629,"without_web":2.38629,"web_ui":2.38629,"ui_powerpoint":2.38629,"powerpoint_slide":2.38629,"slide_deck":1.98083,"deck_match":1.98083,"match_corporate":2.38629,"corporate_template":1.98083,"template_extract":1.98083,"extract_policy":1.47,"policy_schedule":1.98083,"schedule_exclus":2.38629,"exclus_insurance":2.38629,"insurance_word":2.38629,"word_pdf":1.98083,"pdf_extract":1.98083,"extract_claim":1.13353,"claim_rows":1.98083,"rows_loss":2.38629,"loss_run":1.28768,"run_pdf":1.47}},{"skill_id":"policy_document_analyzer","title":"Actuarial Insurance Policy & Slip Document Analyzer","domain":"P&C & Reinsurance Policy Wording, Slip & Tower Extraction","output_artifacts":["policy_analysis.xlsx","chat_highlights.md"],"stage1_markdown":"## STAGE 1: MANDATORY INTAKE & CLARIFICATION GATE\n\nContextualize every interaction specifically for **P&C / Reinsurance Actuaries** (pricing, exposure/experience rating, layer structuring, and wording risk review). Do **NOT** extract yet\u2014first ask:\n1. **Extraction Focus (Always Present These Exact 4 Options):**\n   - **`[1] Structure`:** Limits, attachment points, deductibles, aggregate deductibles by peril/region, and Insurance Tower view.\n   - **`[2] Coverages`:** Insuring agreements, covered sections, named vs. all-risks perils, territorial/regional scope, and valuation/trigger basis.\n   - **`[3] Exclusions & Amendments`:** Core exclusions, endorsements/manuscript clauses, sub-limits, waiting periods/hours clauses, and actuarial pricing flags.\n   - **`[4] All (Complete Actuarial Extraction \u2014 Recommended)`:** Full extraction across Schedule, Coverages, Structure + Tower, Exclusions/Amendments, and Premium/Share.\n2. **Document & Multi-Layer Check:** Confirm if the upload represents a single primary policy or a multi-layer tower / quota-share slip, and whether specific perils (e.g., Nat Cat, Cyber, BI) or regions need priority granularity.\n\nWait for the actuary's option choice (and policy document upload if not yet attached) before Stage 2.","stage2_markdown":"## STAGE 2: EXECUTION, GOVERNANCE & SELF-REVIEW BLUEPRINT\n\nDeliver a brief chat overview plus a structured, filter-ready **Excel workbook (`.xlsx`)** via `openpyxl` so actuaries can feed outputs directly into pricing models:\n\n### 1. Required Excel Tab Schema (Filtered to Selected Scope; All Tabs for `[4] All`)\n1. **`01_Schedule_&_Premium`:**\n   - Fields: `Document_Source`, `Policy_or_Slip_No`, `Insured_Name`, `Reinsured_Cedant`, `Broker`, `Effective_Date`, `Expiry_Date`, `Policy_Period_Months` (formula), `Retroactive_Date`, `Trigger_Basis` (*Occurrence / Claims-Made / Losses Occurring / Risks Attaching*), `Currency`, `100%_Gross_Premium`, `Minimum_&_Deposit_Premium`, `Adjustment_Rate_&_Exposure_Base`, `Written_Share_%`, `Signed_Share_%`, `Net_Share_Premium` (`=100%_Premium * Signed_Share_%`), `Brokerage_&_Deductions_%`, `Page_Clause_Ref`.\n2. **`02_Coverages_&_Perils`:**\n   - Structured rows: `Section / Coverage_Line`, `Peril_Category` (*All Risks / Named Perils: Fire, Wind, Flood, Quake, BI, Liability, etc.*), `Covered_Regions_Territories`, `Valuation_Basis` (*Replacement Cost, ACV, Indemnity Period*), `Coverage_Status` (*Included / Sub-limited / Excluded*), `Page_Clause_Ref`.\n3. **`03_Structure_Peril_Region`:**\n   - Granular table split **by Peril and Region**: `Coverage_Section`, `Peril`, `Region_or_Location_Tier`, `Each_Loss_Limit`, `Aggregate_Limit`, `Each_Loss_Deductible_or_SIR`, `Waiting_Period_Hours`, `Aggregate_Deductible` (explicitly broken out by peril/region), `Maintenance_Drop_Down_Deductible`, `Reinstatements_Terms`, `Page_Clause_Ref`.\n4. **`04_Insurance_Tower_View`:**\n   - Top-down & bottom-up visual/tabular tower stack sorted by attachment: `Layer_ID`, `Layer_Label` (e.g., `$15M xs $10M`), `Carrier_or_Market`, `Attachment_Point`, `Layer_Limit`, `Exhaustion_Point` (`=Attachment + Layer_Limit`), `Aggregate_Limit`, `Signed_Share_%`, `100%_Layer_Premium`, `Your_Share_Premium` (formula), `Implied_ROL_%` (`=100%_Layer_Premium / Layer_Limit`), `Gap_or_Overlap_Check` (formula checking contiguous attachment across layers).\n5. **`05_Exclusions_&_Amendments`:**\n   - Rows: `Item_Type` (*Exclusion / Endorsement / Condition / Sub-limit*), `Clause_Code_or_Title` (e.g., LMA5401 Cyber, Communicable Disease, War/SRCC, Inflation Guard), `Summary_in_Plain_English`, `Quantified_Sublimit_or_Cap`, `Actuarial_Pricing_Impact` (*High / Medium / Low* + note on frequency/severity leakage or exposure adjustment), `Page_Clause_Ref`.\n6. **`06_Audit_&_Completeness_Checks`:**\n   - Lists `Not Stated in Document` or `Ambiguous Wording` items explicitly\u2014**NEVER hallucinate or guess missing limits, dates, shares, or deductibles**.\n\n### 2. Formatting & Formula Standards\n- Apply clean header styling, freeze top rows, enable auto-filters, wrap long clause summaries, and use dynamic Excel formulas (`SUM`, `IF`, exhaustion/ROL/gap checks)\u2014zero VBA or PivotTables.\n- Self-review every numeric limit/deductible/share against the exact wording page/clause citation before delivery.","ui_options":["[4] All \u2014 Full Actuarial Extraction (Schedule, Perils, Tower, Exclusions)","[1] Structure & Insurance Tower Only (Limits & Agg Deductibles)","[2] Coverages & Perils Only","[3] Exclusions, Sub-limits & Endorsements Only"],"sample_artifact":{"filename":"policy_tower_analysis_demo.xlsx","label":"policy_tower_analysis_demo.xlsx (Schedule, Perils, Tower & Exclusions)"},"tokens":{"header_index_only":334,"stage1":300,"stage2":715,"llm_full":1015},"pos_vec":{"actuarial":2.38629,"insurance":4.69992,"policy":3.96534,"slip":4.33049,"document":4.15699,"analyzeractuarial":2.38629,"analyzer":2.38629,"reinsurance":4.15699,"word":2.48893,"tower":3.50785,"extrac":1.98083,"analysi":3.35384,"wording":3.35384,"binder":5.0079,"schedul":4.04034,"extract":2.70494,"schedule":3.55327,"metadata":4.04034,"coverag":4.04035,"peril":5.53,"limit":4.72684,"deductibl":5.69439,"region":5.0079,"layer":3.35384,"exclus":3.07278,"amendment":5.0079,"premium":3.55327,"share":5.0079,"structur":4.04034,"excel":2.60944,"tabl":3.35384,"analyze":2.38629,"pric":1.13353,"pdf":1.13353,"view":2.38629,"deductible":2.38629,"table":1.98083,"review":1.69315,"commercial":2.38629,"property":1.98083,"casualty":1.98083,"key":2.38629,"pull":1.98083,"insur":2.38629,"effective":2.38629,"date":2.38629,"aggregate":2.38629,"summarize":1.98083,"sub":2.38629,"endorsement":2.38629,"contract":2.38629,"actuari":1.98083,"actuarial_insurance":2.38629,"insurance_policy":5.0079,"policy_slip":4.04034,"slip_document":4.04034,"document_analyzeractuarial":2.38629,"analyzeractuarial_insurance":2.38629,"document_analyzer":2.38629,"analyzer_reinsurance":2.38629,"reinsurance_policy":5.0079,"policy_word":2.86675,"word_slip":3.35384,"slip_tower":2.38629,"tower_extrac":2.38629,"extrac_actuarial":2.38629,"actuarial_analysi":4.04034,"analysi_insurance":4.04034,"insurance_reinsurance":4.04034,"policy_wording":3.35384,"wording_slip":4.04034,"slip_binder":4.04034,"binder_schedul":4.04034,"schedul_extract":4.04034,"extract_schedule":3.35384,"schedule_metadata":4.04034,"metadata_coverag":4.04034,"coverag_peril":4.04034,"peril_limit":4.04034,"limit_deductibl":5.0079,"deductibl_peril":5.0079,"peril_region":5.0079,"region_insurance":4.04034,"insurance_tower":3.55327,"tower_layer":3.35384,"layer_exclus":4.04034,"exclus_amendment":5.0079,"amendment_premium":4.04034,"premium_share":5.0079,"share_structur":4.04034,"structur_excel":4.04034,"excel_tabl":4.04034,"tabl_actuarial":2.38629,"tabl_analyze":2.38629,"analyze_insurance":2.38629,"slip_actuarial":2.38629,"actuarial_pric":1.69315,"pric_extract":2.38629,"extract_excel":2.38629,"excel_extract":2.38629,"extract_policy":1.47,"policy_schedule":1.98083,"schedule_coverag":1.98083,"coverag_exclus":2.38629,"exclus_limit":1.98083,"deductibl_binder":2.38629,"binder_pdf":2.38629,"pdf_insurance":2.38629,"tower_view":2.38629,"view_peril":2.38629,"region_deductible":2.38629,"deductible_table":2.38629,"table_excel":2.38629,"excel_slip":2.38629,"slip_review":2.38629,"review_commercial":2.38629,"commercial_property":2.38629,"property_casualty":2.38629,"casualty_policy":2.38629,"policy_document":2.38629,"document_key":2.38629,"key_exclus":2.38629,"amendment_pull":2.38629,"pull_insur":2.38629,"insur_effective":2.38629,"effective_date":2.38629,"date_aggregate":2.38629,"aggregate_deductibl":2.38629,"peril_premium":2.38629,"share_excel":2.38629,"excel_summarize":2.38629,"summarize_coverag":2.38629,"coverag_sub":2.38629,"sub_limit":2.38629,"limit_endorsement":2.38629,"endorsement_insurance":2.38629,"insurance_contract":2.38629,"contract_actuari":2.38629},"neg_vec":{"extract":1.13353,"claim":1.13353,"level":1.69315,"paid":1.98083,"incurr":1.98083,"rows":1.69315,"historical":1.69315,"loss":1.13353,"run":1.28768,"pdf":1.13353,"bordereau":1.69315,"general":1.98083,"actuarial":1.0,"pric":1.13353,"model":1.69315,"scratch":1.69315,"without":1.47,"policy":1.28768,"document":1.98083,"map":1.47,"formula":1.0,"dependenci":1.69315,"inside":2.38629,"excel":1.0,"rater":1.28768,"workbook":1.13353,"extract_claim":1.13353,"claim_level":1.69315,"level_paid":1.98083,"paid_incurr":2.38629,"incurr_rows":2.38629,"rows_historical":1.98083,"historical_loss":1.69315,"loss_run":1.28768,"run_pdf":1.47,"pdf_bordereau":2.38629,"bordereau_general":2.38629,"general_actuarial":1.98083,"actuarial_pric":1.69315,"pric_model":2.38629,"model_scratch":1.98083,"scratch_without":2.38629,"without_policy":2.38629,"policy_document":2.38629,"document_map":2.38629,"map_formula":1.69315,"formula_dependenci":1.98083,"dependenci_inside":2.38629,"inside_excel":2.38629,"excel_rater":1.28768,"rater_workbook":2.38629}},{"skill_id":"loss_run_extractor","title":"Actuarial Loss Run Extractor & Formula-Driven Summary","domain":"P&C Claims Bordereau Extraction, Tie-Out & Experience Analysis","output_artifacts":["loss_run_analysis.xlsx","chat_loss_summary.md"],"stage1_markdown":"## STAGE 1: MANDATORY INTAKE & CLARIFICATION GATE\n\nBefore extracting, inspect the uploaded file(s) (or ask the user to upload the loss run PDF/Excel/CSV) and ask 2\u20134 concise confirmation questions only where ambiguous:\n1. **Valuation & Incurred Convention:** Confirm valuation date (if multiple snapshots exist) and exact Total Incurred definition (`Paid Indemnity + Case O/S + ALAE - Salvage/Subrogation` vs. Indemnity-only).\n2. **Year & Currency Basis:** Confirm grouping year preference (`Accident Year` [default for pricing] vs. `Policy/Underwriting Year` vs. `Report Year`) and multi-currency handling if present.\n3. **Large-Loss Threshold / Top-N:** Confirm Top-N count (default `Top 10` largest claims) or large-loss dollar threshold (e.g., `>= 100,000`).\n\nIf the user asks for immediate extraction with standard P&C defaults, proceed directly and log defaults on the `Reconciliation_Checks` sheet.","stage2_markdown":"## STAGE 2: EXECUTION, GOVERNANCE & SELF-REVIEW BLUEPRINT\n\n### 1. Granular English Claim Extraction (`01_Extracted_Claims` Tab)\n- Extract **every single claim row** (never truncate or sample) and normalize/translate all headers, peril codes, status codes, and descriptions into **clear standardized English** (preserving raw source codes alongside English labels):\n  - Core Columns: `Row_ID`, `Source_File`, `Source_Page_or_Sheet`, `Claim_Number`, `Policy_Number`, `Insured_or_Division`, `Loss_Date`, `Report_Date`, `Close_Date`, `Valuation_Date`, `Accident_Year` (`=YEAR(Loss_Date)`), `Policy_Year`, `Location_Site`, `State_Region_Country`, `Peril_Raw_Code`, `Peril_English_Category`, `Coverage_Line`, `Claim_Status` (*Open / Closed / Reopened*), `Currency`, `Paid_Indemnity`, `Paid_ALAE_Expense`, `Case_Outstanding_Reserve`, `Recovery_Subrogation_Salvage`, `Reported_Total_Incurred`, `Formula_Total_Incurred` (`=Paid_Indemnity + Paid_ALAE_Expense + Case_Outstanding_Reserve - Recovery`), `Row_Incurred_Diff_Check` (`=ABS(Reported - Formula)`), `Loss_Description_English`.\n\n### 2. Full Source-to-Excel Reconciliation (`02_Reconciliation_Checks` Tab)\n- Record all **Source Document Reported Totals** (by policy period, page subtotal, and grand total for Claim Count, Paid, O/S, Expense, Recovery, and Total Incurred) as blue-font inputs.\n- Compare against live Excel `COUNTA` / `SUM` / `SUMIFS` over `01_Extracted_Claims`:\n  - `Extracted_Value` (formula), `Source_Reported_Value`, `Variance` (`=Extracted - Source`), and `Status` (`=IF(ABS(Variance)<0.01, \"PASS\", \"FAIL - INVESTIGATE\")`).\n  - Also verify: zero duplicate `Claim_Number + Valuation_Date` keys (unless valid sub-feature rows), valid `Loss_Date <= Report_Date`, and zero row-level `Incurred` math mismatches.\n\n### 3. 100% Formula-Driven Excel Summary Tabs (Zero Hardcodes, Zero PivotTables)\n**CRITICAL RULE:** Apart from raw extracted records in `01_Extracted_Claims` and source control inputs in `02_Reconciliation_Checks`, **EVERY cell in all summary sheets MUST be a live Excel formula** (`SUMIFS`, `COUNTIFS`, `IFERROR`, `MAXIFS`, `LARGE` / `INDEX` / `MATCH` \u2014 **NEVER** write Python-computed summary numbers, **NEVER** use PivotTables or VBA):\n1. **`03_Summary_By_Year`:** Dynamic rows per Year -> `Claim_Count`, `Open_Claims`, `Closed_Zero_Claims`, `Paid_Loss`, `Case_OS`, `Total_Incurred`, `Avg_Paid_Closed`, `Avg_Incurred_Severity`, `%_of_Total_Incurred`, plus bottom `SUM` check tying to `01_Extracted_Claims`.\n2. **`04_Summary_By_Peril`:** Same dynamic `COUNTIFS`/`SUMIFS` metric suite broken down by `Peril_English_Category`.\n3. **`05_Summary_By_Location`:** Same dynamic `COUNTIFS`/`SUMIFS` metric suite broken down by `State_Region_Country` / `Location_Site`.\n4. **`06_Largest_Losses`:** Formula-driven `Top-N` table (`Rank 1..N` using `LARGE` + tie-break helper column on `01_Extracted_Claims` + `INDEX`/`MATCH`) plus interactive threshold cell (`Large_Loss_Threshold` input) computing Excess Incurred (`=SUMIFS` / helper `=MAX(0, Incurred - Threshold)`).\n\n### 4. Dual Output Delivery (Concise Chat Digest + Workbook)\nIn chat alongside the `.xlsx` file, present a crisp actuarial summary: (a) **Tie-Out Status (`PASS`/`FAIL` across counts & dollars)**, (b) **Portfolio Totals & Key Trends by Year, Peril, and Location**, and (c) **Top Largest Losses snapshot**.","ui_options":["Accident Year + Full ALAE/Recovery Tie-Out + Top-10 Losses (Default)","Policy Year Grouping + Indemnity-Only Summary","Apply $250k Large-Loss Excess Capping Helper"],"sample_artifact":{"filename":"loss_run_reconciled_demo.xlsx","label":"loss_run_reconciled_demo.xlsx (PDF Tie-Out + SUMIF/COUNTIF Sheets)"},"tokens":{"header_index_only":337,"stage1":215,"stage2":795,"llm_full":1010},"pos_vec":{"actuarial":1.0,"loss":4.04098,"run":3.07278,"extractor":4.04034,"formula":2.60944,"driven":3.36012,"summaryactuarial":2.38629,"summary":6.22688,"claim":3.33928,"bordereau":2.86675,"extrac":1.98083,"tie":2.38629,"out":2.38629,"experience":5.0079,"analysi":1.98083,"extract":2.70494,"granular":4.04034,"level":3.55327,"runs":4.72684,"standardiz":4.04034,"english":5.0079,"pdf":2.70494,"scann":4.04034,"csv":3.35384,"excel":3.07944,"file":4.04034,"perform":4.04034,"strict":3.35384,"control":4.04034,"total":4.15699,"reconcilia":3.35384,"against":4.04034,"source":4.04034,"document":3.35384,"deliver":4.04034,"both":4.04034,"quick":4.04034,"chat":4.04034,"100":4.04034,"year":5.69439,"peril":4.72684,"loca":5.0079,"largest":5.0079,"check":1.98083,"match":1.47,"convert":1.98083,"historical":1.69315,"clean":1.47,"table":1.98083,"summari":4.04034,"pull":1.98083,"paid":1.98083,"outstand":2.38629,"incurr":1.98083,"data":1.98083,"list":2.38629,"reconcile":1.98083,"carrier":2.38629,"sheet":1.98083,"standardize":2.38629,"messy":2.38629,"multi":1.98083,"page":1.47,"column":2.38629,"summarize":1.98083,"top":2.38629,"history":2.38629,"dynamic":1.98083,"without":1.47,"hardcod":2.38629,"number":2.38629,"actuarial_loss":2.38629,"loss_run":3.07278,"run_extractor":4.04034,"extractor_formula":4.04034,"formula_driven":3.36012,"driven_summaryactuarial":2.38629,"summaryactuarial_loss":2.38629,"driven_summary":2.38629,"summary_claim":2.38629,"claim_bordereau":2.38629,"bordereau_extrac":2.38629,"extrac_tie":2.38629,"tie_out":2.38629,"out_experience":2.38629,"experience_analysi":2.38629,"analysi_extract":2.38629,"extract_granular":4.04034,"granular_claim":4.04034,"claim_level":3.55327,"level_loss":3.35384,"loss_runs":4.72684,"runs_standardiz":4.04034,"standardiz_english":4.04034,"english_pdf":4.04034,"pdf_scann":4.04034,"scann_csv":4.04034,"csv_excel":3.35384,"excel_file":4.04034,"file_perform":4.04034,"perform_strict":4.04034,"strict_control":4.04034,"control_total":4.04034,"total_reconcilia":4.04034,"reconcilia_against":4.04034,"against_source":4.04034,"source_document":4.04034,"document_deliver":4.04034,"deliver_both":4.04034,"both_quick":4.04034,"quick_chat":4.04034,"chat_summary":4.04034,"summary_100":4.04034,"100_formula":4.04034,"driven_excel":2.70234,"excel_experience":4.04034,"experience_summary":4.04034,"summary_year":4.04034,"year_peril":5.69439,"peril_loca":5.0079,"loca_largest":4.04034,"largest_loss":5.0079,"loss_extract":4.04034,"extract_claim":1.13353,"claim_pdf":2.38629,"pdf_excel":1.98083,"excel_loss":4.04034,"run_check":2.38629,"check_total":2.38629,"total_match":2.38629,"match_convert":2.38629,"convert_historical":2.38629,"historical_loss":1.69315,"runs_clean":2.38629,"clean_excel":2.38629,"excel_claim":2.38629,"claim_table":2.38629,"table_summari":2.38629,"summari_year":2.38629,"peril_pull":2.38629,"pull_claim":2.38629,"level_paid":1.98083,"paid_outstand":2.38629,"outstand_incurr":2.38629,"incurr_data":2.38629,"data_bordereau":2.38629,"bordereau_list":2.38629,"list_largest":2.38629,"loss_reconcile":2.38629,"reconcile_carrier":2.38629,"carrier_loss":2.38629,"run_pdf":1.47,"pdf_formula":2.38629,"excel_sheet":2.38629,"sheet_year":2.38629,"loca_standardize":2.38629,"standardize_messy":2.38629,"messy_multi":2.38629,"multi_page":2.38629,"page_loss":2.38629,"runs_english":2.38629,"english_column":2.38629,"column_summarize":2.38629,"summarize_top":2.38629,"top_claim":2.38629,"claim_extract":2.38629,"extract_loss":2.38629,"loss_history":2.38629,"history_dynamic":2.38629,"dynamic_excel":2.38629,"loss_summari":2.38629,"summari_without":2.38629,"without_hardcod":2.38629,"hardcod_number":2.38629},"neg_vec":{"extract":1.13353,"policy":2.18023,"coverag":1.69315,"insurance":1.47,"tower":1.47,"exclus":1.28768,"word":1.47,"slip":1.47,"stochastic":1.98083,"monte":2.38629,"carlo":2.38629,"web":1.47,"applica":1.69315,"map":1.47,"formula":1.0,"dependenci":1.69315,"acros":1.98083,"excel":1.0,"rating":1.69315,"workbook":1.13353,"extract_policy":1.47,"policy_coverag":2.38629,"coverag_insurance":1.98083,"insurance_tower":1.69315,"tower_exclus":1.98083,"exclus_policy":1.98083,"policy_word":1.69315,"word_slip":1.98083,"slip_stochastic":2.38629,"stochastic_monte":2.38629,"monte_carlo":2.38629,"carlo_web":2.38629,"web_applica":1.69315,"applica_map":2.38629,"map_formula":1.69315,"formula_dependenci":1.98083,"dependenci_acros":2.38629,"acros_excel":1.98083,"excel_rating":2.38629,"rating_workbook":2.38629}},{"skill_id":"excel_rater_dependency_graph","title":"Excel Rater Dependency Graph & Ceteris Paribus Sensitivity Mapper","domain":"Actuarial Rater Reverse-Engineering, Formula Lineage & Sensitivity Visualization","output_artifacts":["rater_dependency_explorer.html","rater_lineage_audit.xlsx"],"stage1_markdown":"## STAGE 1: MANDATORY INTAKE & CLARIFICATION GATE\n\nInspect the uploaded Excel rater workbook headers/sheet names (or request the `.xlsx` rater upload) and ask 2\u20133 concise scoping questions before building the explorer:\n1. **Target Premium Cell(s):** Confirm which sheet and output cell(s) represent **Final Charged / Technical Premium** (presenting candidate output cells detected in the workbook if already uploaded).\n2. **Category View Focus (Always Present These Options):**\n   - **`[1] Factors Inventory`:** Catalog of exposures, base rates, relativities, deductibles/limits, caps/collars, and loadings.\n   - **`[2] Factor Relations`:** Lookup lineage (`VLOOKUP`/`XLOOKUP`/`INDEX-MATCH`) between inputs, rating tables, and sub-premiums.\n   - **`[3] Full Dependency Graph`:** End-to-end interactive DAG from raw inputs to final premium + audit anomalies.\n   - **`[4] One-Way (Ceteris Paribus) Premium Impact`:** How changing one single factor affects final premium with **zero change to any other input**.\n   - **`[5] All Four Categories (Recommended Interactive Explorer)`**\n3. **Perturbation Range:** Confirm standard sensitivity sweep for numeric inputs (e.g., `-20% to +20%`) and discrete levels for categorical table lookups.\n\nWait for confirmation before Stage 2.","stage2_markdown":"## STAGE 2: EXECUTION, GOVERNANCE & SELF-REVIEW BLUEPRINT\n\nParse the rater `.xlsx` safely via Python (`openpyxl` with `data_only=False` for formulas + `data_only=True` / deterministic formula evaluator\u2014**never execute VBA macros**) and generate a **self-contained interactive HTML explorer** (plus an optional `.xlsx` lineage register):\n\n### 1. Four Mandatory Interactive Views in the HTML Explorer\n1. **Tab 1 \u2014 `Factors` (Structured Rating Factor Inventory):**\n   - Classify every upstream input & parameter node by actuarial role: `Exposure Base`, `Base Rate`, `Multiplicative Relativity`, `Deductible / Limit Factor`, `Additive Fee / Loading`, `Cap / Collar / Min Premium`.\n   - Show sheet/cell address, named range, baseline value, data type, and allowed domain.\n2. **Tab 2 \u2014 `Factor Relations` (Table & Step Lineage):**\n   - Map exactly how each input connects to rating lookup tables (`VLOOKUP`, `XLOOKUP`, `INDEX/MATCH`, `IF` tiers) and intermediate rating steps (*Base Premium -> Technical Premium -> Capped Renewal Premium -> Final Charged Premium*).\n3. **Tab 3 \u2014 `Full Graph` (End-to-End Interactive DAG):**\n   - Interactive zoom/filter/click node-link diagram color-coded by node role (`Input`, `Rating Table`, `Intermediate Calc`, `Cap/Rule`, `Final Premium`).\n   - Clicking any node highlights its **complete upstream ancestors** and **downstream path to Final Premium**, showing the exact Excel formula and evaluated baseline value.\n   - **Rater Governance Audit Badges:** Flag (a) hardcoded \"magic numbers\" embedded inside formulas, (b) orphan/unused rating tables, and (c) circular references or volatile functions (`INDIRECT`, `OFFSET`).\n4. **Tab 4 \u2014 `Ceteris Paribus Premium Impact` (One-at-a-Time Marginal Sensitivity):**\n   - Hold **every other input strictly constant at baseline** while sweeping **one factor `X_i` at a time** across its numeric range or discrete lookup levels:\n     $$\\Delta \\text{Premium}(x_i) = f(x_i, \\mathbf{x}_{-i}^{\\text{base}}) - f(x_i^{\\text{base}}, \\mathbf{x}_{-i}^{\\text{base}})$$\n   - Render a **Tornado / Elasticity Ranking** plus per-factor response curves clearly classifying behavior:\n     - *Pure Multiplicative Pass-Through* (10% factor shift -> exact 10% premium shift)\n     - *Dampened / Additive Shift* (diluted by fixed fees or additive expenses)\n     - *Kinked / Clipped Regime* (flatlined by Minimum Premium, Rate-Change Cap/Collar, or Deductible/Limit boundary).\n\n### 2. Self-Review & Parity Verification\n- Verify that the formula evaluator's baseline Final Premium matches the Excel workbook's cached baseline value (`ABS(Diff) < 1e-6`), and surface a top-right `\u24d8` reading guide on each visual tab explaining how actuaries interpret the graph and *ceteris paribus* kinks.","ui_options":["[5] All 4 Views (Factors, Relations, Full DAG & Ceteris Paribus)","[4] One-Way Ceteris Paribus Final-Premium Sensitivity Focus","[3] Full Dependency Graph + Hardcoded Magic-Number Audit"],"sample_artifact":{"filename":"rater_dependency_explorer_demo.html","label":"rater_dependency_explorer_demo.html (Interactive 4-Tab DAG & Sensitivity)"},"tokens":{"header_index_only":323,"stage1":303,"stage2":652,"llm_full":955},"pos_vec":{"excel":2.79176,"rater":4.117,"dependency":4.72687,"graph":4.41817,"ceteri":4.72684,"paribu":4.72684,"sensitivity":4.04035,"mapperexcel":2.38629,"mapper":2.38629,"actuarial":2.38629,"reverse":5.0079,"engineer":5.0079,"formula":1.69315,"lineage":3.35384,"visualiza":2.38629,"exist":3.35384,"based":3.35384,"xlsx":4.04034,"map":3.08496,"rating":4.72687,"factor":7.88093,"relationship":4.04034,"full":4.04034,"end":5.69439,"calcula":3.35384,"one":5.69439,"time":4.04034,"marginal":4.04034,"impact":4.15699,"each":5.0079,"final":5.69439,"premium":4.72687,"acros":1.98083,"show":2.38629,"their":2.38629,"relat":2.38629,"chang":2.38629,"affect":1.98083,"visualize":2.38629,"base":2.38629,"rate":2.38629,"lookup":2.38629,"tabl":1.98083,"relativiti":2.38629,"spreadsheet":1.98083,"audit":1.69315,"pric":1.13353,"dependenci":1.69315,"caps":2.38629,"collar":2.38629,"way":2.38629,"interactive":1.47,"diagram":1.98083,"motor":2.38629,"property":1.98083,"trace":2.38629,"input":1.69315,"charg":2.38629,"hold":2.38629,"other":2.38629,"constant":2.38629,"excel_rater":2.18023,"rater_dependency":4.04034,"dependency_graph":4.41817,"graph_ceteri":3.35384,"ceteri_paribu":4.72684,"paribu_sensitivity":4.04034,"sensitivity_mapperexcel":2.38629,"mapperexcel_rater":2.38629,"sensitivity_mapper":2.38629,"mapper_actuarial":2.38629,"actuarial_rater":5.69439,"rater_reverse":2.38629,"reverse_engineer":5.0079,"engineer_formula":2.38629,"formula_lineage":1.98083,"lineage_sensitivity":2.38629,"sensitivity_visualiza":2.38629,"visualiza_reverse":2.38629,"engineer_exist":4.04034,"exist_excel":3.35384,"excel_based":4.04034,"based_actuarial":4.04034,"rater_xlsx":4.04034,"xlsx_map":4.04034,"map_rating":4.04034,"rating_factor":6.22688,"factor_factor":4.04034,"factor_relationship":4.04034,"relationship_full":4.04034,"full_end":4.04034,"end_end":4.04034,"end_calcula":4.04034,"calcula_dependency":4.04034,"graph_one":4.04034,"one_time":4.04034,"time_ceteri":4.04034,"paribu_marginal":4.04034,"marginal_impact":4.04034,"impact_each":4.04034,"each_rating":5.0079,"factor_final":4.04034,"final_premium":5.0079,"premium_reverse":2.38629,"premium_map":2.38629,"map_formula":1.69315,"formula_dependency":2.38629,"graph_acros":2.38629,"acros_excel":1.98083,"excel_actuarial":1.69315,"rater_show":2.38629,"show_rating":2.38629,"factor_their":2.38629,"their_relat":2.38629,"relat_chang":2.38629,"chang_one":2.38629,"one_factor":2.38629,"factor_affect":2.38629,"affect_final":2.38629,"premium_visualize":2.38629,"visualize_base":2.38629,"base_rate":2.38629,"rate_lookup":2.38629,"lookup_tabl":2.38629,"tabl_relativiti":2.38629,"relativiti_premium":2.38629,"premium_lineage":2.38629,"lineage_rater":2.38629,"rater_spreadsheet":2.38629,"spreadsheet_audit":1.98083,"audit_excel":2.38629,"excel_pric":2.38629,"pric_rater":2.38629,"rater_factor":2.38629,"factor_dependenci":2.38629,"dependenci_caps":2.38629,"caps_collar":2.38629,"collar_one":2.38629,"one_way":2.38629,"way_premium":2.38629,"premium_sensitivity":2.38629,"sensitivity_interactive":2.38629,"interactive_dependency":2.38629,"dependency_diagram":2.38629,"diagram_motor":2.38629,"motor_property":2.38629,"property_excel":2.38629,"rater_trace":2.38629,"trace_each":2.38629,"rating_input":2.38629,"input_impact":2.38629,"impact_final":2.38629,"final_charg":2.38629,"charg_premium":2.38629,"premium_hold":2.38629,"hold_other":2.38629,"other_factor":2.38629,"factor_constant":2.38629},"neg_vec":{"brand":1.98083,"new":2.38629,"excel":1.0,"calcula":1.98083,"model":1.69315,"scratch":1.69315,"extract":1.91923,"policy":1.28768,"wording":1.98083,"exclus":1.28768,"limit":1.98083,"pdf":1.91923,"slip":1.47,"claim":1.13353,"rows":1.69315,"historical":1.69315,"loss":1.13353,"run":1.28768,"brand_new":2.38629,"new_excel":2.38629,"excel_calcula":2.38629,"calcula_model":2.38629,"model_scratch":1.98083,"scratch_extract":2.38629,"extract_policy":1.47,"policy_wording":1.98083,"wording_exclus":2.38629,"exclus_limit":1.98083,"limit_pdf":2.38629,"pdf_slip":2.38629,"slip_extract":2.38629,"extract_claim":1.13353,"claim_rows":1.98083,"rows_historical":1.98083,"historical_loss":1.69315,"loss_run":1.28768,"run_pdf":1.47}},{"skill_id":"actuarial_domain_qa","title":"Governed Actuarial Domain & Methodology Q&A Advisor","domain":"P&C Actuarial Theory, Reserving, Pricing, Reinsurance & Regulatory Q&A","output_artifacts":["structured_actuarial_answer.md"],"stage1_markdown":"## STAGE 1: MANDATORY INTAKE & CLARIFICATION GATE\n\n**Single-Turn Direct Q&A Mode (`DIRECT_DOMAIN_QA`):**\n- Do **NOT** block conceptual or methodology questions behind file-upload gates.\n- Answer directly using Stage 2 below; ONLY append 1\u20132 brief clarifying follow-ups at the very end if jurisdiction (e.g., US Statutory/ASOP vs. IFRS 17 vs. Solvency II) or line of business materially changes the conclusion.","stage2_markdown":"## STAGE 2: EXECUTION, GOVERNANCE & SELF-REVIEW BLUEPRINT\n\nStructure every actuarial Q&A response into four crisp, scannable blocks:\n\n### 1. Executive Takeaway & Explicit Scope Assumptions\n- Open with a **2\u20133 sentence direct answer** stating when/why an actuary chooses each method or rule.\n- State assumed context explicitly (e.g., P&C short-tail vs. long-tail, paid vs. incurred development, gross vs. net of reinsurance, regulatory regime).\n\n### 2. Mathematical Formulation & Actuarial Intuition\n- Present exact equations in standard actuarial notation, defining every symbol clearly:\n  - Example (Bornhuetter-Ferguson): $\\hat{U}_{\\text{BF}} = L_d + \\text{EP} \\cdot \\text{ELR} \\cdot \\left(1 - \\frac{1}{\\text{CDF}_d}\\right)$, contrasting credibility weight $z = 1/\\text{CDF}_d$ against pure Chain-Ladder $\\hat{U}_{\\text{CL}} = L_d \\cdot \\text{CDF}_d$.\n- Include a **compact 3-line worked numerical check** so the actuary can verify intuition immediately (e.g., showing how a zero-paid or single shock claim behaves at `CDF = 4.0`).\n\n### 3. Practical Failure Modes, Diagnostics & Governance Boundaries\n- Highlight **where the method breaks down** in real P&C portfolios (e.g., case-reserve strengthening, claim-closure speed shifts, inflation shocks, thin tail `n < 10`, deductibles/policy limits censoring).\n- Cite relevant professional standards or diagnostics where applicable (e.g., CAS principles, ASOP 25 / ASOP 43, residual/Q-Q checks)\u2014never fabricate specific statute numbers or unverified regulatory thresholds.\n\n### 4. Optional Actionable Bridge (1 Line Only)\n- Close with **one concise offer** if the user wants to operationalize the concept next (e.g., *\"Want this turned into a formula-driven Excel comparison sheet (`Skill 01`), an executive slide (`Skill 02`), or an interactive web simulator (`Skill 03`)?\"*).","ui_options":["Direct Structured Actuarial Q&A (Formula + Numerical Intuition + Caveats)","US Casualty / ASOP Context Emphasis","IFRS 17 / Solvency II International Context Emphasis"],"sample_artifact":{"filename":"","label":"Single-Turn Governed Actuarial Domain Answer (Zero File Friction)"},"tokens":{"header_index_only":360,"stage1":97,"stage2":435,"llm_full":532},"pos_vec":{"govern":1.69315,"actuarial":2.60944,"domain":4.04034,"methodology":5.69439,"advisorgovern":2.38629,"advisor":2.38629,"theory":2.38629,"reserv":2.86675,"pric":1.91923,"reinsurance":1.98083,"regulatory":5.0079,"answer":4.04034,"conceptual":4.04034,"mathematical":4.04034,"diagnostic":2.86675,"interpreta":4.04034,"quest":4.04034,"directly":4.04034,"chain":5.69439,"ladder":5.69439,"vs":4.04034,"bornhuetter":5.0079,"ferguson":5.0079,"pareto":5.69439,"gpd":5.0079,"tail":3.35384,"credibility":5.0079,"xol":5.0079,"hour":5.0079,"claus":5.0079,"asop":4.04034,"ifrs":5.0079,"17":5.0079,"solvency":4.04034,"ii":4.04034,"explicit":4.04034,"assumpt":4.15699,"formula":2.09861,"mini":4.04034,"numerical":4.04034,"intui":4.04034,"caveat":4.04034,"when":2.38629,"should":2.38629,"we":2.38629,"prefer":2.38629,"over":2.38629,"volatile":2.38629,"casualty":1.98083,"line":2.38629,"explain":2.38629,"difference":2.38629,"between":2.38629,"single":1.69315,"parameter":2.38629,"generaliz":2.38629,"above":2.38629,"threshold":1.98083,"do":4.04034,"interpret":2.38629,"upward":2.38629,"slope":2.38629,"mean":2.38629,"exces":2.38629,"plot":3.35384,"plateau":2.38629,"hill":2.38629,"what":2.38629,"risk":2.38629,"adjustment":2.38629,"hlmann":2.38629,"straub":2.38629,"weight":2.38629,"reinstatement":2.38629,"premium":1.69315,"affect":1.98083,"catastrophe":2.38629,"treaty":2.38629,"compare":2.38629,"cape":2.38629,"cod":2.38629,"benktander":2.38629,"mack":2.38629,"variance":2.38629,"govern_actuarial":2.38629,"actuarial_domain":4.04034,"domain_methodology":4.04034,"methodology_advisorgovern":2.38629,"advisorgovern_actuarial":2.38629,"methodology_advisor":2.38629,"advisor_actuarial":2.38629,"actuarial_theory":2.38629,"theory_reserv":2.38629,"reserv_pric":2.38629,"pric_reinsurance":2.38629,"reinsurance_regulatory":2.38629,"regulatory_answer":2.38629,"answer_conceptual":4.04034,"conceptual_mathematical":4.04034,"mathematical_methodology":4.04034,"methodology_diagnostic":4.04034,"diagnostic_interpreta":4.04034,"interpreta_regulatory":4.04034,"regulatory_actuarial":4.04034,"actuarial_quest":4.04034,"quest_directly":4.04034,"directly_chain":4.04034,"chain_ladder":5.69439,"ladder_vs":4.04034,"vs_bornhuetter":4.04034,"bornhuetter_ferguson":5.0079,"ferguson_pareto":4.04034,"pareto_gpd":5.0079,"gpd_tail":4.04034,"tail_credibility":4.04034,"credibility_xol":4.04034,"xol_hour":4.04034,"hour_claus":5.0079,"claus_asop":4.04034,"asop_ifrs":4.04034,"ifrs_17":5.0079,"17_solvency":4.04034,"solvency_ii":4.04034,"ii_explicit":4.04034,"explicit_assumpt":4.04034,"assumpt_formula":4.04034,"formula_mini":4.04034,"mini_numerical":4.04034,"numerical_intui":4.04034,"intui_caveat":4.04034,"caveat_answer":2.38629,"caveat_when":2.38629,"when_should":2.38629,"should_we":2.38629,"we_prefer":2.38629,"prefer_bornhuetter":2.38629,"ferguson_over":2.38629,"over_chain":2.38629,"ladder_volatile":2.38629,"volatile_casualty":2.38629,"casualty_line":2.38629,"line_explain":2.38629,"explain_difference":2.38629,"difference_between":2.38629,"between_single":2.38629,"single_parameter":2.38629,"parameter_pareto":2.38629,"pareto_generaliz":2.38629,"generaliz_pareto":2.38629,"gpd_above":2.38629,"above_threshold":2.38629,"threshold_do":2.38629,"do_interpret":2.38629,"interpret_upward":2.38629,"upward_slope":2.38629,"slope_mean":2.38629,"mean_exces":2.38629,"exces_plot":2.38629,"plot_plateau":2.38629,"plateau_hill":2.38629,"hill_plot":2.38629,"plot_what":2.38629,"what_formula":2.38629,"formula_ifrs":2.38629,"17_risk":2.38629,"risk_adjustment":2.38629,"adjustment_hlmann":2.38629,"hlmann_straub":2.38629,"straub_credibility":2.38629,"credibility_weight":2.38629,"weight_do":2.38629,"do_hour":2.38629,"claus_reinstatement":2.38629,"reinstatement_premium":2.38629,"premium_affect":2.38629,"affect_catastrophe":2.38629,"catastrophe_xol":2.38629,"xol_treaty":2.38629,"treaty_pric":2.38629,"pric_compare":2.38629,"compare_cape":2.38629,"cape_cod":2.38629,"cod_benktander":2.38629,"benktander_mack":2.38629,"mack_chain":2.38629,"ladder_reserv":2.38629,"reserv_variance":2.38629,"variance_assumpt":2.38629},"neg_vec":{"download":2.38629,"multi":1.98083,"tab":2.38629,"formula":1.0,"driven":1.28768,"excel":1.69315,"workbook":1.13353,"powerpoint":1.69315,"presenta":1.98083,"match":1.47,"upload":2.86675,"corporate":1.98083,"template":1.69315,"extract":1.91923,"claim":1.13353,"pdf":1.91923,"loss":1.13353,"run":1.28768,"tower":1.47,"layer":1.98083,"slip":1.47,"single":1.69315,"page":1.47,"interactive":1.47,"web":1.47,"applica":1.69315,"parse":2.38629,"rater":1.28768,"dag":2.38629,"download_multi":2.38629,"multi_tab":2.38629,"tab_formula":2.38629,"formula_driven":1.28768,"driven_excel":1.28768,"excel_workbook":2.38629,"workbook_powerpoint":2.38629,"powerpoint_presenta":1.98083,"presenta_match":2.38629,"match_upload":1.98083,"upload_corporate":2.38629,"corporate_template":1.98083,"template_extract":1.98083,"extract_claim":1.13353,"claim_upload":2.38629,"upload_pdf":2.38629,"pdf_loss":2.38629,"loss_run":1.28768,"run_extract":2.38629,"extract_tower":2.38629,"tower_layer":1.98083,"layer_slip":2.38629,"slip_pdf":2.38629,"pdf_single":2.38629,"single_page":1.69315,"page_interactive":1.69315,"interactive_web":1.98083,"web_applica":1.69315,"applica_parse":2.38629,"parse_excel":2.38629,"excel_rater":1.28768,"rater_dag":2.38629}}]};
+
+    const STARTER_PRESETS = [
+      { label: "01 • Excel Pricing Model", query: "Build an actuarial motor fleet pricing model in Excel for 3 vehicle segments with exposure, frequency, severity, and expense loadings." },
+      { label: "02 • Consulting PPT Deck", query: "Create a 5-slide executive PowerPoint deck for the Pricing Committee presenting our commercial property rate adequacy review." },
+      { label: "03 • Governed Web App", query: "Build a single-page web application to fit a Poisson frequency and spliced Lognormal-Pareto severity model to uploaded yearly loss data." },
+      { label: "04 • Policy Slip → Excel", query: "We have a 35-page commercial property catastrophe reinsurance slip PDF. Analyze it for our pricing actuaries." },
+      { label: "05 • Loss Run Tie-Out", query: "We received a multi-page carrier PDF loss run for a commercial habitational account. Extract the claims and summarize the loss experience in Excel." },
+      { label: "06 • Excel Rater Graph", query: "Reverse-engineer our commercial motor Excel rater workbook so actuaries can see all rating factors, relationships, and how changing one factor impacts final premium." },
+      { label: "07 • BF vs. Chain-Ladder Q&A", query: "When should we prefer Bornhuetter-Ferguson over Chain-Ladder on volatile long-tail casualty lines?" }
+    ];
+
+    const STOPWORDS = new Set([
+      "a","an","and","are","as","at","be","by","for","from","how","in","into","is","it",
+      "my","of","on","or","our","that","the","these","this","to","up","with","all","make","create","build","we","have"
+    ]);
+
+    function normalizeStem(w) {
+      const sfx = ["ing","tion","ions","ed","es","s"];
+      for (const s of sfx) {
+        if (w.length > s.length + 3 && w.endsWith(s)) return w.slice(0, -s.length);
+      }
+      return w;
+    }
+
+    function tokenizeFeatures(text) {
+      const raw = (String(text || "").toLowerCase().match(/[a-z0-9]+/g) || [])
+        .filter(w => !STOPWORDS.has(w) && w.length > 1)
+        .map(normalizeStem);
+      const bg = [];
+      for (let i = 0; i < raw.length - 1; i++) bg.push(raw[i] + "_" + raw[i + 1]);
+      return raw.concat(bg);
+    }
+
+    function estimateTokens(text) {
+      const s = String(text || "").trim();
+      if (!s) return 0;
+      return Math.max(Math.round(s.split(/\s+/).length * 1.33), Math.round(s.length / 4.2));
+    }
+
+    function queryVec(query) {
+      const feats = tokenizeFeatures(query);
+      const tf = {};
+      feats.forEach(t => { tf[t] = (tf[t] || 0) + 1; });
+      const v = {};
+      Object.keys(tf).forEach(t => { v[t] = (1 + Math.log(tf[t])) * (INDEX.idf_block0[t] || 1.4); });
+      return v;
+    }
+
+    function cosineSim(a, b) {
+      let dot = 0, na = 0, nb = 0;
+      for (const k in a) { na += a[k] * a[k]; if (b[k]) dot += a[k] * b[k]; }
+      for (const k in b) { nb += b[k] * b[k]; }
+      return (na === 0 || nb === 0) ? 0 : dot / (Math.sqrt(na) * Math.sqrt(nb));
+    }
+
+    const SKILLS_BY_ID = {};
+    INDEX.skills.forEach(s => { SKILLS_BY_ID[s.skill_id] = s; });
+
+    /* =========================================================================
+       LIVE STATE (STARTS COMPLETELY BLANK!)
+       ========================================================================= */
+    let appState = {
+      phase: "idle", // 'idle' | 'running' | 'complete' | 'error'
+      query: "",
+      activePresetIdx: -1,
+      routing: null,
+      selectedSvgNode: "router",
+      left: { status: "blank", text: "", promptSent: "", latencyMs: 0, inTok: 0, outTok: 0, model: "", timestamp: "", error: "" },
+      right: { status: "blank", text: "", promptSent: "", latencyMs: 0, inTok: 0, outTok: 0, model: "", timestamp: "", error: "", awaitingStage2: false, userStage1Reply: "" },
+      logs: []
+    };
+
+    let timerHandle = null;
+    let runStartTime = 0;
+
+    function esc(str) {
+      return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function trunc(str, n) {
+      const s = String(str || "").trim();
+      return s.length <= n ? s : s.slice(0, n - 1) + "…";
+    }
+
+    /* Safe lightweight Markdown -> HTML renderer for live Gemini responses */
+    function renderMarkdown(md) {
+      if (!md) return "";
+      let safe = esc(md);
+
+      // Extract fenced code blocks first
+      const codeBlocks = [];
+      safe = safe.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
+        const idx = codeBlocks.length;
+        codeBlocks.push(`<pre><code>${code.trim()}</code></pre>`);
+        return `@@CODEBLOCK_${idx}@@`;
+      });
+
+      // Render Markdown tables
+      const lines = safe.split("\n");
+      const outLines = [];
+      let i = 0;
+      while (i < lines.length) {
+        if (lines[i].trim().startsWith("|") && i + 1 < lines.length && /^\|[\s:-]+\|/.test(lines[i + 1].trim())) {
+          const headers = lines[i].trim().slice(1, -1).split("|").map(c => `<th>${formatInline(c.trim())}</th>`).join("");
+          i += 2;
+          const bodyRows = [];
+          while (i < lines.length && lines[i].trim().startsWith("|")) {
+            const cells = lines[i].trim().slice(1, -1).split("|").map(c => `<td>${formatInline(c.trim())}</td>`).join("");
+            bodyRows.push(`<tr>${cells}</tr>`);
+            i++;
+          }
+          outLines.push(`<table><thead><tr>${headers}</tr></thead><tbody>${bodyRows.join("")}</tbody></table>`);
+          continue;
+        }
+        outLines.push(lines[i]);
+        i++;
+      }
+
+      let html = outLines.join("\n");
+      html = html.replace(/^####\s+(.*)$/gm, "<h4>$1</h4>");
+      html = html.replace(/^###\s+(.*)$/gm, "<h3>$1</h3>");
+      html = html.replace(/^##\s+(.*)$/gm, "<h2>$1</h2>");
+      html = html.replace(/^#\s+(.*)$/gm, "<h1>$1</h1>");
+
+      // Bullet and numbered lists
+      html = html.replace(/^(?:\s*[-*]\s+.+\n?)+/gm, block => {
+        const items = block.trim().split("\n").map(l => `<li>${formatInline(l.replace(/^\s*[-*]\s+/, ""))}</li>`).join("");
+        return `<ul>${items}</ul>\n`;
+      });
+      html = html.replace(/^(?:\s*\d+\.\s+.+\n?)+/gm, block => {
+        const items = block.trim().split("\n").map(l => `<li>${formatInline(l.replace(/^\s*\d+\.\s+/, ""))}</li>`).join("");
+        return `<ol>${items}</ol>\n`;
+      });
+
+      // Paragraphs
+      html = html.split(/\n{2,}/).map(chunk => {
+        const c = chunk.trim();
+        if (!c) return "";
+        if (/^<(h[1-4]|ul|ol|table|pre)|^@@CODEBLOCK_/.test(c)) return c;
+        return `<p>${formatInline(c).replace(/\n/g, "<br/>")}</p>`;
+      }).join("\n");
+
+      codeBlocks.forEach((cb, idx) => {
+        html = html.replace(`@@CODEBLOCK_${idx}@@`, cb);
+      });
+      return html;
+    }
+
+    function formatInline(s) {
+      return s
+        .replace(/`([^`]+)`/g, "<code>$1</code>")
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/\*([^*]+)\*/g, "<em>$1</em>");
+    }
+
+    /* =========================================================================
+       LOCAL $0 VECTOR ROUTER
+       ========================================================================= */
+    function routeQueryLocally(query) {
+      const qv = queryVec(query);
+      const scores = INDEX.skills.map(s => {
+        const pos = cosineSim(qv, s.pos_vec);
+        const neg = cosineSim(qv, s.neg_vec);
+        const conf = Number(Math.max(0, Math.min(0.98, (pos - 0.30 * neg) * 2.75)).toFixed(3));
+        return { skill_id: s.skill_id, title: s.title, confidence: conf };
+      }).sort((a, b) => b.confidence - a.confidence);
+
+      const top = scores[0];
+      const runnerUp = scores[1];
+      let routedSid = top.skill_id;
+      let triggeredFallback = false;
+      if (routedSid !== INDEX.qa_fallback_skill_id && top.confidence < INDEX.builder_threshold) {
+        routedSid = INDEX.qa_fallback_skill_id;
+        triggeredFallback = true;
+      }
+
+      return {
+        routed_skill_id: routedSid,
+        skill: SKILLS_BY_ID[routedSid],
+        confidence: top.confidence,
+        margin: Number((top.confidence - runnerUp.confidence).toFixed(3)),
+        runner_up_id: runnerUp.skill_id,
+        is_qa: routedSid === INDEX.qa_fallback_skill_id,
+        triggered_fallback: triggeredFallback,
+        scores
+      };
+    }
+
+    /* =========================================================================
+       DIRECT GEMINI REST API CALLER (CORS-ENABLED IN BROWSER)
+       ========================================================================= */
+    function getApiKey() {
+      const el = document.getElementById("gemini-key-input");
+      const k = (el.value || "").trim();
+      if (k) sessionStorage.setItem("gemini_api_key_session", k);
+      return k;
+    }
+
+    async function verifyGeminiKey() {
+      const key = getApiKey();
+      const badge = document.getElementById("key-status-badge");
+      if (!key) {
+        badge.className = "badge badge-warn";
+        badge.textContent = "Paste your Gemini API key first";
+        return;
+      }
+      badge.className = "badge badge-neutral";
+      badge.textContent = "Checking key…";
+      try {
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.error?.message || `HTTP ${r.status}`);
+        badge.className = "badge badge-pass";
+        badge.textContent = `Key Verified ✓ (${(data.models || []).length} models accessible)`;
+      } catch (err) {
+        badge.className = "badge badge-risk";
+        badge.textContent = `Key Error: ${trunc(err.message, 38)}`;
+      }
+    }
+
+    async function callGeminiAPI({ apiKey, model, systemInstruction, userPrompt, maxOutputTokens = 2200 }) {
+      const t0 = performance.now();
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const body = {
+        contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+        generationConfig: {
+          temperature: 0.2,
+          maxOutputTokens
+        }
+      };
+      if (systemInstruction) {
+        body.systemInstruction = { parts: [{ text: systemInstruction }] };
+      }
+
+      const resp = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      const json = await resp.json();
+      const latencyMs = Math.round(performance.now() - t0);
+
+      if (!resp.ok) {
+        throw new Error(json.error?.message || `Gemini HTTP ${resp.status}`);
+      }
+
+      const parts = json.candidates?.[0]?.content?.parts || [];
+      const text = parts.map(p => p.text || "").join("\n").trim() || "(Empty model response)";
+      const usage = json.usageMetadata || {};
+      return {
+        text,
+        latencyMs,
+        inTok: usage.promptTokenCount || estimateTokens((systemInstruction || "") + userPrompt),
+        outTok: usage.candidatesTokenCount || estimateTokens(text),
+        timestamp: new Date().toLocaleTimeString(),
+        rawMeta: usage
+      };
+    }
+
+    /* =========================================================================
+       LIVE COMPARISON RUNNER (PARALLEL WITHOUT-RAG VS WITH-RAG)
+       ========================================================================= */
+    function fillPreset(idx) {
+      appState.activePresetIdx = idx;
+      document.getElementById("live-query-input").value = STARTER_PRESETS[idx].query;
+      renderStarterStrip();
+    }
+
+    async function runLiveComparison() {
+      const apiKey = getApiKey();
+      const badge = document.getElementById("key-status-badge");
+      if (!apiKey) {
+        badge.className = "badge badge-risk";
+        badge.textContent = "Required: Enter Gemini API Key above to run live";
+        document.getElementById("gemini-key-input").focus();
+        return;
+      }
+
+      const query = document.getElementById("live-query-input").value.trim();
+      if (!query) {
+        document.getElementById("live-query-input").focus();
+        return;
+      }
+
+      const model = document.getElementById("gemini-model-select").value;
+      const depthMode = document.getElementById("depth-mode-select").value; // 'plan' | 'full'
+      const flowMode = document.getElementById("flow-mode-select").value;   // 'direct_compare' | 'two_turn'
+
+      const routing = routeQueryLocally(query);
+      const sk = routing.skill;
+
+      // Fair output-depth instruction applied equally when 'plan' cost-saving mode is chosen
+      const planSuffix = depthMode === "plan" && !routing.is_qa
+        ? "\n\n[COST-SAVING PLAN MODE: Do NOT write full Python scripts yet. Instead, output a concrete, structured Actuarial Execution Plan covering: (1) Clarifying questions / assumptions to confirm, (2) Exact tab/slide/screen architecture, (3) Exact Excel/mathematical formulas and color-coding rules to implement, and (4) Mandatory reconciliation & audit checks.]"
+        : "";
+
+      // Method 1 (Left): Pure raw user query (plus fair depth instruction if plan mode is selected)
+      const rawUserPrompt = query + planSuffix;
+
+      // Method 2 (Right): Governed Skill-RAG system instruction + user query
+      let rightSysPrompt = "";
+      let awaitingStage2 = false;
+      if (routing.is_qa) {
+        rightSysPrompt = `${INDEX.common_orchestrator_prompt}\n\nACTIVE_ROUTE: DIRECT_DOMAIN_QA\nMATCHED_SKILL: ${sk.skill_id}\n\n${sk.stage2_markdown}`;
+      } else if (flowMode === "two_turn") {
+        rightSysPrompt = `${INDEX.common_orchestrator_prompt}\n\nACTIVE_ROUTE: STAGE_1_INTAKE_QA\nMATCHED_SKILL: ${sk.skill_id}\n\n${sk.stage1_markdown}`;
+        awaitingStage2 = true;
+      } else {
+        // 1-Click Full Compare: shows BOTH the mandatory questions to confirm AND the complete Stage-2 governed specification!
+        rightSysPrompt = `${INDEX.common_orchestrator_prompt}\n\nACTIVE_ROUTE: STAGE_2_BUILD (1-Click Live Benchmark Mode: First list the brief Stage-1 Governance Questions you require sign-off on, then immediately present the complete Stage-2 Governed Architecture, Exact Formulas, Color Standards, and Self-Review Checks using recommended actuarial defaults.)\nMATCHED_SKILL: ${sk.skill_id}\n\n${sk.stage1_markdown}\n\n${sk.stage2_markdown}`;
+      }
+      const rightUserPrompt = query + planSuffix;
+
+      appState.phase = "running";
+      appState.query = query;
+      appState.routing = routing;
+      appState.selectedSvgNode = routing.is_qa ? "qa" : "router";
+      appState.left = { status: "loading", text: "", promptSent: rawUserPrompt, latencyMs: 0, inTok: 0, outTok: 0, model, timestamp: "", error: "" };
+      appState.right = {
+        status: "loading",
+        text: "",
+        promptSent: `[SYSTEM INSTRUCTION]\n${rightSysPrompt}\n\n[USER]\n${rightUserPrompt}`,
+        latencyMs: 0,
+        inTok: 0,
+        outTok: 0,
+        model,
+        timestamp: "",
+        error: "",
+        awaitingStage2,
+        userStage1Reply: sk.ui_options[0] || ""
+      };
+
+      const btn = document.getElementById("btn-run-query");
+      btn.disabled = true;
+      runStartTime = performance.now();
+      if (timerHandle) clearInterval(timerHandle);
+      timerHandle = setInterval(() => {
+        const elapsed = ((performance.now() - runStartTime) / 1000).toFixed(1);
+        document.querySelectorAll(".live-elapsed").forEach(el => { el.textContent = `${elapsed}s`; });
+      }, 150);
+
+      renderAll();
+
+      const maxTok = depthMode === "plan" ? 1800 : 3200;
+
+      // Fire BOTH Gemini calls in parallel so user sees real live timing & outputs!
+      const pLeft = callGeminiAPI({ apiKey, model, systemInstruction: "", userPrompt: rawUserPrompt, maxOutputTokens: maxTok })
+        .then(res => {
+          appState.left = { ...appState.left, status: "done", ...res };
+          renderWorkbench();
+        })
+        .catch(err => {
+          appState.left = { ...appState.left, status: "error", error: err.message };
+          renderWorkbench();
+        });
+
+      const pRight = callGeminiAPI({ apiKey, model, systemInstruction: rightSysPrompt, userPrompt: rightUserPrompt, maxOutputTokens: maxTok })
+        .then(res => {
+          appState.right = { ...appState.right, status: "done", ...res };
+          badge.className = "badge badge-pass";
+          badge.textContent = `Live Gemini Connected (${model})`;
+          renderWorkbench();
+        })
+        .catch(err => {
+          appState.right = { ...appState.right, status: "error", error: err.message };
+          badge.className = "badge badge-risk";
+          badge.textContent = `API Error: ${trunc(err.message, 32)}`;
+          renderWorkbench();
+        });
+
+      await Promise.allSettled([pLeft, pRight]);
+      if (timerHandle) clearInterval(timerHandle);
+      btn.disabled = false;
+      appState.phase = (appState.left.status === "error" && appState.right.status === "error") ? "error" : "complete";
+
+      appState.logs.unshift({
+        timestamp: new Date().toISOString(),
+        query,
+        matched_skill: routing.routed_skill_id,
+        confidence: routing.confidence,
+        model,
+        raw_prompt_tokens: appState.left.inTok,
+        rag_prompt_tokens: appState.right.inTok,
+        rag_latency_ms: appState.right.latencyMs
+      });
+      appState.logs = appState.logs.slice(0, 12);
+      renderAll();
+    }
+
+    /* Turn 2 Handler when user runs '2-Turn Gate' mode and replies to Stage-1 questions */
+    async function runStage2FollowUp() {
+      const apiKey = getApiKey();
+      if (!apiKey || !appState.routing) return;
+      const replyInput = document.getElementById("stage1-reply-input");
+      const userReply = (replyInput ? replyInput.value : appState.right.userStage1Reply).trim() || "Proceed with recommended actuarial defaults.";
+      const model = document.getElementById("gemini-model-select").value;
+      const depthMode = document.getElementById("depth-mode-select").value;
+      const sk = appState.routing.skill;
+
+      const planSuffix = depthMode === "plan"
+        ? "\n\n[COST-SAVING PLAN MODE: Output the complete governed Execution Plan, Tab/Screen Architecture, Exact Excel/Mathematical Formulas, Color-Coding Map, and Self-Review Reconciliation Checklist rather than full raw script code.]"
+        : "";
+
+      const sysPrompt = `${INDEX.common_orchestrator_prompt}\n\nACTIVE_ROUTE: STAGE_2_BUILD\nMATCHED_SKILL: ${sk.skill_id}\n\n## CONFIRMED ACTUARY STAGE-1 ANSWERS\n${userReply}\n\n${sk.stage2_markdown}`;
+      const usrPrompt = appState.query + planSuffix;
+
+      appState.phase = "running";
+      appState.selectedSvgNode = "stage2";
+      appState.right.status = "loading";
+      appState.right.awaitingStage2 = false;
+      appState.right.userStage1Reply = userReply;
+      appState.right.promptSent = `[SYSTEM INSTRUCTION]\n${sysPrompt}\n\n[USER]\n${usrPrompt}`;
+      runStartTime = performance.now();
+      renderAll();
+
+      try {
+        const res = await callGeminiAPI({ apiKey, model, systemInstruction: sysPrompt, userPrompt: usrPrompt, maxOutputTokens: depthMode === "plan" ? 2000 : 3500 });
+        appState.right = { ...appState.right, status: "done", ...res, awaitingStage2: false };
+        appState.phase = "complete";
+      } catch (err) {
+        appState.right = { ...appState.right, status: "error", error: err.message };
+        appState.phase = "error";
+      }
+      renderAll();
+    }
+
+    function fillStage1Reply(text) {
+      appState.right.userStage1Reply = text;
+      const inp = document.getElementById("stage1-reply-input");
+      if (inp) inp.value = text;
+    }
+
+    function exportJsonl() {
+      if (!appState.logs.length) return;
+      const content = appState.logs.map(x => JSON.stringify(x)).join("\n") + "\n";
+      const blob = new Blob([content], { type: "application/jsonl" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "live_gemini_queries.jsonl";
+      a.click();
+    }
+
+    function selectSvgNode(nodeId) {
+      appState.selectedSvgNode = nodeId;
+      renderReactiveSvg();
+    }
+
+    /* =========================================================================
+       UI RENDERERS
+       ========================================================================= */
+    function renderStarterStrip() {
+      const strip = document.getElementById("starter-strip");
+      const chips = STARTER_PRESETS.map((p, idx) => {
+        const cls = idx === appState.activePresetIdx ? "active" : "";
+        return `<button class="starter-chip ${cls}" onclick="fillPreset(${idx})">${esc(p.label)}</button>`;
+      }).join("");
+      strip.innerHTML = `<span class="starter-label">Fill Sample Query:</span>${chips}`;
+    }
+
+    function renderLeftRail() {
+      const scoresEl = document.getElementById("score-bars");
+      const r = appState.routing;
+
+      if (!r) {
+        scoresEl.innerHTML = INDEX.skills.map(s => `
+          <div class="score-row">
+            <div class="score-meta">
+              <span class="score-name">${esc(s.skill_id)}</span>
+              <span>—</span>
+            </div>
+            <div class="score-track">
+              <div class="score-fill" style="width: 0%"></div>
+              <div class="threshold-marker" title="τ = 0.32"></div>
+            </div>
+          </div>
+        `).join("");
+
+        document.getElementById("telemetry-panel").innerHTML = `
+          <div style="font-weight:700; color:var(--ink-900);">Waiting for Live Run</div>
+          <div style="color:var(--ink-500);">Click <strong>Run Live Gemini Comparison</strong> to score all 7 skills and measure live Gemini token usage.</div>
+        `;
+        document.getElementById("recent-logs").innerHTML = `<div style="font-size:12px;color:var(--ink-400);">No runs executed in this session yet.</div>`;
+        return;
+      }
+
+      scoresEl.innerHTML = r.scores.map(s => {
+        const pct = Math.max(2, Math.round(s.confidence * 100));
+        const isWin = s.skill_id === r.routed_skill_id;
+        const fillCls = isWin ? (r.is_qa ? "qa-winner" : "winner") : "";
+        return `
+          <div class="score-row">
+            <div class="score-meta">
+              <span class="score-name ${isWin ? "winner" : ""}">${isWin ? "▸ " : ""}${esc(s.skill_id)}</span>
+              <span>${s.confidence.toFixed(2)}</span>
+            </div>
+            <div class="score-track">
+              <div class="score-fill ${fillCls}" style="width: ${pct}%"></div>
+              <div class="threshold-marker" title="τ = 0.32"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const fullLib = INDEX.full_library_stuffing_tokens;
+      const ragIn = appState.right.inTok || (INDEX.common_orchestrator_tokens + r.skill.tokens.stage1);
+      const savePct = (100 * (1 - ragIn / (fullLib + estimateTokens(appState.query)))).toFixed(1);
+
+      document.getElementById("telemetry-panel").innerHTML = `
+        <div style="font-weight:700; color:var(--ink-900);">Live Gemini Telemetry</div>
+        <div class="telemetry-row"><span>Matched Skill:</span><strong class="mono">${esc(trunc(r.routed_skill_id, 20))}</strong></div>
+        <div class="telemetry-row"><span>Raw Gemini In/Out:</span><span class="mono">${appState.left.inTok || "…"} / ${appState.left.outTok || "…"} tok</span></div>
+        <div class="telemetry-row"><span>Skill-RAG In/Out:</span><strong class="mono">${appState.right.inTok || "…"} / ${appState.right.outTok || "…"} tok</strong></div>
+        <div class="telemetry-row"><span>Full 7-Skill Library:</span><span class="mono">${fullLib} tok</span></div>
+        <div class="telemetry-row" style="padding-top:4px; border-top:1px solid hsl(174,42%,80%);">
+          <span>Prompt Saved vs. All 7:</span>
+          <strong class="mono" style="color:var(--pass-ink);">${savePct}% saved</strong>
+        </div>
+      `;
+
+      document.getElementById("recent-logs").innerHTML = appState.logs.slice(0, 4).map(l => `
+        <div style="padding:6px 8px;border-radius:6px;background:var(--bg-subtle);border:1px solid var(--border-light);font-size:11.5px;display:flex;justify-content:space-between;gap:6px;">
+          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(trunc(l.query, 24))}</span>
+          <span class="mono" style="color:var(--brand-primary);white-space:nowrap;">${l.rag_latency_ms}ms</span>
+        </div>
+      `).join("");
+    }
+
+    function renderCardBody(side, isRight) {
+      if (side.status === "blank") {
+        return `
+          <div class="blank-placeholder">
+            <div class="blank-title">${isRight ? "With Actuarial Skill-RAG — Blank Until Live Run" : "Without Skill-RAG — Blank Until Live Run"}</div>
+            <div style="max-width: 340px; font-size: 12.5px;">
+              ${isRight
+                ? "Nothing is pre-populated here. When you click <strong>Run Live Gemini Comparison</strong>, the local router selects the top actuarial skill and calls Gemini live with the governed prompt."
+                : "Nothing is pre-populated here. When you click <strong>Run Live Gemini Comparison</strong>, your raw query is sent directly to the exact same Gemini model with zero RAG augmentation."}
+            </div>
+          </div>
+        `;
+      }
+
+      if (side.status === "loading") {
+        return `
+          <div class="loading-box">
+            <div class="spinner"></div>
+            <div style="font-weight:700;">Calling Gemini Live (<span class="mono">${esc(side.model)}</span>)… <span class="live-elapsed mono">0.0s</span></div>
+            <div style="font-size:12px; color:var(--ink-500);">
+              ${isRight ? "Streaming governed Skill-RAG request directly to generativelanguage.googleapis.com" : "Sending raw unassisted query directly to generativelanguage.googleapis.com"}
+            </div>
+          </div>
+        `;
+      }
+
+      if (side.status === "error") {
+        return `
+          <div class="blank-placeholder" style="border-color:var(--risk-border); background:var(--risk-bg); color:var(--risk-ink);">
+            <div class="blank-title" style="color:var(--risk-ink);">Gemini API Error</div>
+            <div class="mono" style="font-size:12px;">${esc(side.error)}</div>
+          </div>
+        `;
+      }
+
+      let stage2Box = "";
+      if (isRight && side.awaitingStage2 && appState.routing) {
+        const opts = appState.routing.skill.ui_options || [];
+        stage2Box = `
+          <div class="stage2-followup-box">
+            <div style="font-size:12.5px; font-weight:700; color:var(--ink-900);">
+              Turn 2 — Reply to Gemini's Stage-1 Questions &amp; Generate Governed Stage-2 Plan:
+            </div>
+            <div class="option-chip-row">
+              ${opts.map(o => `<button class="starter-chip" onclick="fillStage1Reply(${JSON.stringify(o).replace(/"/g, '&quot;')})">${esc(trunc(o, 44))}</button>`).join("")}
+            </div>
+            <div style="display:flex; gap:8px;">
+              <input id="stage1-reply-input" type="text" class="query-input" style="padding:7px 10px; font-size:12.5px;" value="${esc(side.userStage1Reply)}" placeholder="Type your answers or click a quick choice above..."/>
+              <button class="btn-primary" style="padding:7px 13px; font-size:12.5px;" onclick="runStage2FollowUp()">Run Stage 2 Live →</button>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="api-meta-strip">
+          <span>● LIVE GEMINI (${esc(side.model)}) @ ${esc(side.timestamp)}</span>
+          <span>${side.latencyMs} ms • In: ${side.inTok} tok | Out: ${side.outTok} tok</span>
+        </div>
+        <div class="llm-output-body">${renderMarkdown(side.text)}</div>
+        ${stage2Box}
+        <details class="prompt-details">
+          <summary>Inspect Exact Prompt Sent to Gemini (${side.inTok} input tokens)</summary>
+          <pre class="prompt-pre">${esc(side.promptSent)}</pre>
+        </details>
+      `;
+    }
+
+    function renderWorkbench() {
+      const r = appState.routing;
+
+      document.getElementById("card-without-rag").innerHTML = `
+        <div class="method-header">
+          <div>
+            <div class="panel-kicker">Method 1 — Live Model Output Without RAG</div>
+            <h3 class="panel-heading" style="margin-bottom:0;">Unassisted Raw Gemini Response</h3>
+          </div>
+          <span class="badge ${appState.left.status === 'done' ? 'badge-warn' : 'badge-neutral'}">
+            ${appState.left.status === "done" ? "RAW PROMPT ONLY" : "NO SKILL INJECTED"}
+          </span>
+        </div>
+        ${renderCardBody(appState.left, false)}
+      `;
+
+      const rightSub = r
+        ? `<div class="mono" style="font-size:11px; color:var(--ink-500); margin-top:2px;">Matched: ${esc(r.routed_skill_id)} (Conf ${r.confidence.toFixed(2)}, Margin +${r.margin.toFixed(2)})</div>`
+        : "";
+
+      document.getElementById("card-with-rag").innerHTML = `
+        <div class="method-header">
+          <div>
+            <div class="panel-kicker">Method 2 — Live Model Output With Skill-RAG</div>
+            <h3 class="panel-heading" style="margin-bottom:0;">
+              ${r ? esc(r.skill.title) : "Skill-Augmented Gemini Response"}
+            </h3>
+            ${rightSub}
+          </div>
+          <span class="badge ${appState.right.status === 'done' ? 'badge-pass' : 'badge-neutral'}">
+            ${r ? (r.triggered_fallback ? "τ < 0.32 → Q&A" : (r.is_qa ? "DIRECT Q&A SKILL" : (appState.right.awaitingStage2 ? "STAGE 1 GATE LIVE" : "GOVERNED SKILL-RAG"))) : "AWAITING QUERY"}
+          </span>
+        </div>
+        ${renderCardBody(appState.right, true)}
+      `;
+    }
+
+    function renderReactiveSvg() {
+      const r = appState.routing;
+      const phase = appState.phase;
+      const pill = document.getElementById("svg-route-pill");
+
+      const C_PRIMARY = "#104e8b", C_PRIMARY_BG = "#ebf4ff";
+      const C_PASS = "#067647", C_PASS_BG = "#ecfdf3";
+      const C_TEAL = "#0b7a75", C_TEAL_BG = "#e6fffa";
+      const C_WARN = "#b54708", C_WARN_BG = "#fffaeb";
+      const C_MUTED_STROKE = "#cbd5e1", C_MUTED_BG = "#f8fafc", C_MUTED_TEXT = "#94a3b8", C_INK = "#0f233c";
+
+      if (!r || phase === "idle") {
+        pill.textContent = "IDLE — WAITING FOR LIVE QUERY";
+        pill.className = "badge badge-neutral";
+      } else if (phase === "running") {
+        pill.textContent = `CALLING GEMINI API LIVE (${appState.right.model})…`;
+        pill.className = "badge badge-warn";
+      } else {
+        pill.textContent = `LIVE COMPLETE • ${r.routed_skill_id.toUpperCase()} (${appState.right.latencyMs} ms)`;
+        pill.className = "badge badge-pass";
+      }
+
+      const hasRun = !!r;
+      const isQA = hasRun && r.is_qa;
+      const builderOn = hasRun && !isQA;
+      const stage2Done = builderOn && !appState.right.awaitingStage2 && appState.right.status === "done";
+
+      const qStroke = hasRun ? C_PRIMARY : C_MUTED_STROKE;
+      const qFill = hasRun ? C_PRIMARY_BG : C_MUTED_BG;
+
+      const s1Stroke = !builderOn ? C_MUTED_STROKE : (stage2Done ? C_PASS : C_WARN);
+      const s1Fill = !builderOn ? C_MUTED_BG : (stage2Done ? C_PASS_BG : C_WARN_BG);
+
+      const s2Stroke = stage2Done ? C_PRIMARY : (builderOn && phase === "running" && !appState.right.awaitingStage2 ? C_WARN : C_MUTED_STROKE);
+      const s2Fill = stage2Done ? C_PRIMARY_BG : C_MUTED_BG;
+
+      const qaStroke = isQA ? C_TEAL : C_MUTED_STROKE;
+      const qaFill = isQA ? C_TEAL_BG : C_MUTED_BG;
+
+      const llmDone = appState.right.status === "done";
+      const outStroke = llmDone ? C_PASS : (phase === "running" ? C_WARN : C_MUTED_STROKE);
+      const outFill = llmDone ? C_PASS_BG : (phase === "running" ? C_WARN_BG : C_MUTED_BG);
+
+      const ring = (id) => appState.selectedSvgNode === id ? `filter="url(#selGlow)"` : "";
+
+      document.getElementById("reactive-svg-container").innerHTML = `
+        <svg viewBox="0 0 1120 285" width="100%" style="min-width: 860px; display:block;">
+          <defs>
+            <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="${C_PRIMARY}"/></marker>
+            <marker id="arr-pass" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="${C_PASS}"/></marker>
+            <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="${C_TEAL}"/></marker>
+            <marker id="arr-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="${C_MUTED_STROKE}"/></marker>
+            <filter id="selGlow" x="-8%" y="-8%" width="116%" height="116%">
+              <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#104e8b" flood-opacity="0.28"/>
+            </filter>
+          </defs>
+
+          <rect x="435" y="12" width="435" height="122" rx="10" fill="#f1f5f9" opacity="0.65"/>
+          <text x="448" y="29" font-size="10.5" font-weight="700" fill="#475569" letter-spacing="0.05em">UPPER LANE — DELIVERABLE SKILLS (01..06, SCORE ≥ 0.32)</text>
+
+          <rect x="435" y="154" width="435" height="114" rx="10" fill="#f0fdfa" opacity="0.65"/>
+          <text x="448" y="171" font-size="10.5" font-weight="700" fill="#0f766e" letter-spacing="0.05em">LOWER FAST-PATH — DIRECT ACTUARIAL Q&amp;A (SKILL 07 OR τ &lt; 0.32)</text>
+
+          <line x1="195" y1="140" x2="228" y2="140" stroke="${hasRun ? C_PRIMARY : C_MUTED_STROKE}" stroke-width="2.2" marker-end="url(#${hasRun ? "arr-blue" : "arr-muted"})"/>
+          <path d="M 405 120 C 425 120, 422 80, 448 80" fill="none" stroke="${builderOn ? C_PRIMARY : C_MUTED_STROKE}" stroke-width="${builderOn ? 2.4 : 1.4}" marker-end="url(#${builderOn ? "arr-blue" : "arr-muted"})"/>
+          <line x1="636" y1="80" x2="672" y2="80" stroke="${stage2Done ? C_PASS : C_MUTED_STROKE}" stroke-width="2" stroke-dasharray="${builderOn && !stage2Done ? "5,4" : "none"}" marker-end="url(#${stage2Done ? "arr-pass" : "arr-muted"})"/>
+          <path d="M 858 80 C 885 80, 882 126, 908 126" fill="none" stroke="${builderOn ? (llmDone ? C_PASS : C_PRIMARY) : C_MUTED_STROKE}" stroke-width="2" marker-end="url(#${builderOn ? (llmDone ? "arr-pass" : "arr-blue") : "arr-muted"})"/>
+          <path d="M 405 160 C 425 160, 425 216, 520 216" fill="none" stroke="${isQA ? C_TEAL : C_MUTED_STROKE}" stroke-width="${isQA ? 2.5 : 1.4}" marker-end="url(#${isQA ? "arr-teal" : "arr-muted"})"/>
+          <path d="M 775 216 C 860 216, 875 156, 908 156" fill="none" stroke="${isQA ? C_TEAL : C_MUTED_STROKE}" stroke-width="${isQA ? 2.5 : 1.4}" marker-end="url(#${isQA ? "arr-teal" : "arr-muted"})"/>
+
+          <g class="svg-node" onclick="selectSvgNode('query')" ${ring("query")}>
+            <rect class="node-box" x="16" y="98" width="179" height="84" rx="10" fill="${qFill}" stroke="${qStroke}" stroke-width="2"/>
+            <text x="28" y="118" font-size="10.5" font-weight="700" fill="${hasRun ? C_PRIMARY : C_MUTED_TEXT}">1. LIVE QUERY</text>
+            <text x="28" y="138" font-size="11.5" font-weight="600" fill="${C_INK}">${hasRun ? '"' + esc(trunc(appState.query, 24)) + '"' : "Blank (Idle)"}</text>
+            <text x="28" y="157" font-size="10.5" font-family="monospace" fill="#475569">${hasRun ? estimateTokens(appState.query) + " query tok" : "Enter query above"}</text>
+          </g>
+
+          <g class="svg-node" onclick="selectSvgNode('router')" ${ring("router")}>
+            <rect class="node-box" x="232" y="92" width="173" height="96" rx="10" fill="#ffffff" stroke="${hasRun ? C_PRIMARY : C_MUTED_STROKE}" stroke-width="2"/>
+            <text x="244" y="112" font-size="10.5" font-weight="700" fill="${hasRun ? C_PRIMARY : C_MUTED_TEXT}">2. $0 VECTOR ROUTER</text>
+            <text x="244" y="132" font-size="11.5" font-weight="700" fill="${C_INK}">${hasRun ? esc(trunc(r.routed_skill_id, 22)) : "Standby"}</text>
+            <text x="244" y="150" font-size="10.5" font-family="monospace" fill="#334155">${hasRun ? `Conf: ${r.confidence.toFixed(2)} (+${r.margin.toFixed(2)})` : "τ = 0.32 floor"}</text>
+            <text x="244" y="170" font-size="10.5" font-weight="700" fill="${!hasRun ? C_MUTED_TEXT : (isQA ? C_TEAL : C_PASS)}">
+              ${!hasRun ? "Waiting…" : (r.triggered_fallback ? "τ < 0.32 → Q&A" : (isQA ? "Skill 07 Q&A" : "τ ≥ 0.32 → Builder"))}
+            </text>
+          </g>
+
+          <g class="svg-node" opacity="${builderOn ? 1 : 0.45}" onclick="selectSvgNode('stage1')" ${ring("stage1")}>
+            <rect class="node-box" x="452" y="38" width="184" height="82" rx="10" fill="${s1Fill}" stroke="${s1Stroke}" stroke-width="2"/>
+            <text x="464" y="58" font-size="10.5" font-weight="700" fill="${builderOn ? s1Stroke : C_MUTED_TEXT}">3A. STAGE 1 GATE</text>
+            <text x="464" y="77" font-size="11.5" font-weight="600" fill="${C_INK}">${!builderOn ? "Inactive" : (appState.right.awaitingStage2 ? "Asking User Live…" : "Included ✓")}</text>
+            <text x="464" y="96" font-size="10.5" font-family="monospace" fill="#334155">${builderOn ? `Stg1: ${r.skill.tokens.stage1} tok` : "Clarification Gate"}</text>
+          </g>
+
+          <g class="svg-node" opacity="${builderOn ? (stage2Done ? 1 : 0.55) : 0.4}" onclick="selectSvgNode('stage2')" ${ring("stage2")}>
+            <rect class="node-box" x="676" y="38" width="182" height="82" rx="10" fill="${s2Fill}" stroke="${s2Stroke}" stroke-width="2"/>
+            <text x="688" y="58" font-size="10.5" font-weight="700" fill="${stage2Done ? C_PRIMARY : C_MUTED_TEXT}">4A. STAGE 2 BLUEPRINT</text>
+            <text x="688" y="77" font-size="11.5" font-weight="600" fill="${C_INK}">${stage2Done ? "Rules Injected ✓" : (builderOn && appState.right.awaitingStage2 ? "Awaiting Reply" : "Standby")}</text>
+            <text x="688" y="96" font-size="10.5" font-family="monospace" fill="#334155">${builderOn ? `Stg2: ${r.skill.tokens.stage2} tok` : "Formula &amp; Checks"}</text>
+          </g>
+
+          <g class="svg-node" opacity="${isQA ? 1 : 0.45}" onclick="selectSvgNode('qa')" ${ring("qa")}>
+            <rect class="node-box" x="524" y="180" width="251" height="74" rx="10" fill="${qaFill}" stroke="${qaStroke}" stroke-width="2"/>
+            <text x="536" y="200" font-size="10.5" font-weight="700" fill="${isQA ? C_TEAL : C_MUTED_TEXT}">3B. DIRECT ACTUARIAL Q&amp;A BYPASS</text>
+            <text x="536" y="219" font-size="11.5" font-weight="600" fill="${C_INK}">${isQA ? "Active Fast-Path ✓" : "Standby"}</text>
+            <text x="536" y="238" font-size="10.5" fill="#334155">Assumptions → Formula → Caveats</text>
+          </g>
+
+          <g class="svg-node" onclick="selectSvgNode('output')" ${ring("output")}>
+            <rect class="node-box" x="912" y="92" width="192" height="96" rx="10" fill="${outFill}" stroke="${outStroke}" stroke-width="2.2"/>
+            <text x="924" y="112" font-size="10.5" font-weight="700" fill="${outStroke}">5. LIVE GEMINI API</text>
+            <text x="924" y="132" font-size="11.5" font-weight="700" fill="${C_INK}">${phase === "running" ? "Generating Live…" : (llmDone ? appState.right.model : "Idle (Blank)")}</text>
+            <text x="924" y="150" font-size="10.5" font-family="monospace" fill="#334155">${llmDone ? `In:${appState.right.inTok} Out:${appState.right.outTok}` : "Parallel Raw vs RAG"}</text>
+            <text x="924" y="169" font-size="10.5" font-weight="700" fill="${llmDone ? C_PASS : C_MUTED_TEXT}">${llmDone ? `✓ ${appState.right.latencyMs} ms Live` : "No Canned Output"}</text>
+          </g>
+        </svg>
+      `;
+
+      const DETAILS = {
+        query: hasRun ? `<strong>Node 1 (Live Query):</strong> Sent simultaneously to Raw Gemini and Skill-RAG Gemini: <em>"${esc(trunc(appState.query, 70))}"</em>` : `<strong>Node 1 (Idle):</strong> Waiting for you to enter a query and click <strong>Run Live Gemini Comparison</strong>.`,
+        router: hasRun ? `<strong>Node 2 ($0 Local Vector Router):</strong> Scored all 7 skills locally in &lt;2ms; matched <code>${esc(r.routed_skill_id)}</code> at <code>${r.confidence.toFixed(2)}</code>.` : `<strong>Node 2 (Idle):</strong> Will compute cosine similarity across all 7 YAML headers locally at $0 API cost.`,
+        stage1: `<strong>Node 3A (Stage 1 Gate):</strong> Enforces upfront clarification questions before locking complex actuarial assumptions.`,
+        stage2: `<strong>Node 4A (Stage 2 Blueprint):</strong> Injects strict formula-only rules, color coding, source tie-outs, and self-review checks into Gemini's system instruction.`,
+        qa: `<strong>Node 3B (Direct Q&amp;A Bypass):</strong> Routes conceptual/methodology questions straight to Gemini with structured formula &amp; ASOP rules.`,
+        output: llmDone ? `<strong>Node 5 (Live Gemini Proof):</strong> Raw Gemini took <code>${appState.left.latencyMs} ms</code> (${appState.left.outTok} out tok); Skill-RAG Gemini took <code>${appState.right.latencyMs} ms</code> (${appState.right.outTok} out tok).` : `<strong>Node 5 (Live Gemini API):</strong> Calls <code>generativelanguage.googleapis.com</code> live in parallel for both cards.`
+      };
+      document.getElementById("svg-node-inspector").innerHTML = `
+        <div>${DETAILS[appState.selectedSvgNode] || DETAILS.output}</div>
+        <span class="mono" style="font-size:11px; color:var(--ink-500);">Click any node above to inspect</span>
+      `;
+    }
+
+    function renderAll() {
+      renderStarterStrip();
+      renderLeftRail();
+      renderWorkbench();
+      renderReactiveSvg();
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const savedKey = sessionStorage.getItem("gemini_api_key_session");
+      if (savedKey) {
+        document.getElementById("gemini-key-input").value = savedKey;
+        document.getElementById("key-status-badge").textContent = "Key loaded from session";
+      }
+      document.getElementById("live-query-input").addEventListener("keydown", ev => {
+        if (ev.key === "Enter") { ev.preventDefault(); runLiveComparison(); }
+      });
+      renderAll(); // Renders COMPLETELY BLANK initial state!
+    });
+  </script>
 </body>
 </html>
