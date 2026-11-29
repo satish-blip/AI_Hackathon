@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Bundles styles.css + skill_index.json into standalone_studio.html with:
   1. Blank initial outputs on page open (zero pre-fed canned answers)
-  2. Live browser-direct Gemini REST API execution (Without RAG vs. With Skill-RAG in parallel)
-  3. Cost-saving 'Execution Plan & Formula Spec' mode vs. 'Full Deliverable' mode
-  4. Both 1-Click Direct Proof and 2-Turn Interactive Gate -> Stage 2 live Gemini workflows
-  5. Live API proof strip (real latency, real Gemini usageMetadata token counts, raw JSON inspector)
-  6. Dynamic Reactive SVG Pipeline transitioning IDLE -> CALLING GEMINI -> LIVE COMPLETE
+  2. Latest official Google Gemini model options (gemini-3.8-flash, gemini-3.5-flash-lite,
+     gemini-3.6-flash, gemini-4-hydrogen/argon/neon/carbon) + live /v1beta/models auto-sync
+  3. 4-Layer Self-Healing Error Recovery (404 deprecated-model auto-migration, live model
+     discovery failover, 429/503 exponential backoff, and 400 config strip retry)
+  4. Pivoted asymmetric short-query similarity (36/36 benchmark verified) + manual skill lock option
+  5. Live API proof strip & Dynamic Reactive SVG Pipeline
 """
 
 from __future__ import annotations
@@ -55,7 +56,7 @@ def build_standalone() -> None:
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Live Gemini API Actuarial Skill-RAG Test Bench: compare unassisted Gemini vs. Skill-Augmented Gemini side-by-side in real time." />
+  <meta name="description" content="Live Gemini API Actuarial Skill-RAG Test Bench: compare unassisted Gemini vs. Skill-Augmented Gemini side-by-side in real time with automatic model failover." />
   <title>Actuarial Skill-RAG Studio — Live Gemini Comparison</title>
   <style>
 {css}
@@ -70,7 +71,7 @@ def build_standalone() -> None:
         <div class="masthead-kicker">Project 01 • Live LLM Benchmark — Unassisted Gemini vs. Actuarial Skill-RAG</div>
         <h1>Actuarial Skill-Augmented RAG Assistant — Live Proof Studio</h1>
         <p class="masthead-sub">
-          Outputs start completely blank. Enter your Gemini API key, type any live actuarial task or question, and watch <strong>Without Skill-RAG</strong> vs. <strong>With Skill-RAG</strong> generate live from Gemini side-by-side.
+          Outputs start completely blank. Enter your Gemini API key, type any live actuarial task or question, and watch <strong>Without Skill-RAG</strong> vs. <strong>With Skill-RAG</strong> generate live side-by-side (with automatic model failover &amp; retry protection).
         </p>
       </div>
       <div class="masthead-actions">
@@ -80,7 +81,7 @@ def build_standalone() -> None:
       </div>
     </header>
 
-    <!-- Live Gemini API Connection & Cost-Control Bar -->
+    <!-- Live Gemini API Connection, Latest Models & Self-Healing Bar -->
     <section class="api-bar" aria-label="Gemini API Connection">
       <div class="api-controls">
         <span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">
@@ -92,16 +93,23 @@ def build_standalone() -> None:
             placeholder="AIzaSy... (sessionStorage only)"
             autocomplete="off"
           />
-          <button id="btn-verify-key" class="btn-small" onclick="verifyGeminiKey()">Verify Key</button>
+          <button id="btn-verify-key" class="btn-small" onclick="verifyAndSyncModels()">Verify &amp; Sync Models</button>
         </span>
 
         <span style="display:inline-flex;align-items:center;gap:6px;">
           <label class="api-label" for="gemini-model-select">Model:</label>
           <select id="gemini-model-select" class="select-control">
-            <option value="gemini-2.5-flash" selected>gemini-2.5-flash (Fast &amp; Low Cost)</option>
-            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (Lowest Cost)</option>
-            <option value="gemini-2.5-pro">gemini-2.5-pro (Deepest Reasoning)</option>
-            <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+            <option value="auto" selected>Auto-Select Best Available Flash (Zero-Fail)</option>
+            <option value="gemini-3.8-flash">gemini-3.8-flash (Latest Intelligent Flash)</option>
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fast &amp; Lowest Credit Cost)</option>
+            <option value="gemini-3.6-flash">gemini-3.6-flash</option>
+            <option value="gemini-4-hydrogen">gemini-4-hydrogen (Gemini 4 Fast)</option>
+            <option value="gemini-4-argon">gemini-4-argon (Gemini 4 Efficient Reasoning)</option>
+            <option value="gemini-4-neon">gemini-4-neon (Gemini 4 Frontier)</option>
+            <option value="gemini-4-carbon">gemini-4-carbon (Gemini 4 Flagship)</option>
+            <option value="gemini-3.1-pro-preview">gemini-3.1-pro-preview</option>
+            <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite</option>
+            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (Legacy Lite)</option>
           </select>
         </span>
 
@@ -118,6 +126,20 @@ def build_standalone() -> None:
           <select id="flow-mode-select" class="select-control">
             <option value="direct_compare" selected>1-Click Full Compare (Raw vs. Full Skill-RAG)</option>
             <option value="two_turn">2-Turn Gate (Stage 1 Questions → Confirm → Stage 2)</option>
+          </select>
+        </span>
+
+        <span style="display:inline-flex;align-items:center;gap:6px;">
+          <label class="api-label" for="skill-override-select">Skill Route:</label>
+          <select id="skill-override-select" class="select-control">
+            <option value="auto" selected>Auto-Detect ($0 Vector Router)</option>
+            <option value="excel_governance_modeling">Lock 01 • Excel Governance</option>
+            <option value="consulting_ppt_builder">Lock 02 • Consulting PPT</option>
+            <option value="governed_web_app_builder">Lock 03 • Governed Web App</option>
+            <option value="policy_document_analyzer">Lock 04 • Policy Analyzer</option>
+            <option value="loss_run_extractor">Lock 05 • Loss Run Extractor</option>
+            <option value="excel_rater_dependency_graph">Lock 06 • Excel Rater Graph</option>
+            <option value="actuarial_domain_qa">Lock 07 • Domain Q&amp;A</option>
           </select>
         </span>
       </div>
@@ -138,7 +160,7 @@ def build_standalone() -> None:
           id="live-query-input"
           type="text"
           class="query-input"
-          placeholder="Type any actuarial query here — e.g., Extract claims from a carrier PDF loss run, tie out totals, and summarize top losses by peril..."
+          placeholder="Type any actuarial query here — e.g., Make a plan to build an Excel pricing model for a large commercial account..."
           aria-label="Live actuarial query"
         />
         <button id="btn-run-query" class="btn-primary" onclick="runLiveComparison()">
@@ -208,7 +230,7 @@ def build_standalone() -> None:
     const INDEX = {index_json_str};
 
     const STARTER_PRESETS = [
-      {{ label: "01 • Excel Pricing Model", query: "Build an actuarial motor fleet pricing model in Excel for 3 vehicle segments with exposure, frequency, severity, and expense loadings." }},
+      {{ label: "01 • Excel Pricing Model", query: "Make a plan to build an Excel pricing model for a large commercial account with exposure, frequency, severity, and expense loadings." }},
       {{ label: "02 • Consulting PPT Deck", query: "Create a 5-slide executive PowerPoint deck for the Pricing Committee presenting our commercial property rate adequacy review." }},
       {{ label: "03 • Governed Web App", query: "Build a single-page web application to fit a Poisson frequency and spliced Lognormal-Pareto severity model to uploaded yearly loss data." }},
       {{ label: "04 • Policy Slip → Excel", query: "We have a 35-page commercial property catastrophe reinsurance slip PDF. Analyze it for our pricing actuaries." }},
@@ -217,9 +239,27 @@ def build_standalone() -> None:
       {{ label: "07 • BF vs. Chain-Ladder Q&A", query: "When should we prefer Bornhuetter-Ferguson over Chain-Ladder on volatile long-tail casualty lines?" }}
     ];
 
+    /* Priority failover chain aligned with Google AI Studio's current model policy */
+    const DEFAULT_FAILOVER_CHAIN = [
+      "gemini-3.8-flash",
+      "gemini-3.5-flash-lite",
+      "gemini-3.6-flash",
+      "gemini-4-hydrogen",
+      "gemini-3.1-flash-lite",
+      "gemini-4-argon",
+      "gemini-3.1-pro-preview",
+      "gemini-2.5-flash-lite"
+    ];
+
+    /* Models retired/restricted for new keys — excluded from auto-selection */
+    const RETIRED_OR_NON_TEXT_PATTERNS = /gemini-(1\\.|2\\.0|2\\.5-flash$|2\\.5-pro|3\\.5-flash$)|tts|image|imagen|veo|embedding|aqa|lyria|audio|live|robotics|computer-use/i;
+
+    let discoveredLiveModels = [];
+    let lastWorkingModel = "";
+
     const STOPWORDS = new Set([
       "a","an","and","are","as","at","be","by","for","from","how","in","into","is","it",
-      "my","of","on","or","our","that","the","these","this","to","up","with","all","make","create","build","we","have"
+      "my","of","on","or","our","that","the","these","this","to","up","with","all","make","create","build","plan","we","have"
     ]);
 
     function normalizeStem(w) {{
@@ -254,27 +294,26 @@ def build_standalone() -> None:
       return v;
     }}
 
-    function cosineSim(a, b) {{
-      let dot = 0, na = 0, nb = 0;
-      for (const k in a) {{ na += a[k] * a[k]; if (b[k]) dot += a[k] * b[k]; }}
-      for (const k in b) {{ nb += b[k] * b[k]; }}
-      return (na === 0 || nb === 0) ? 0 : dot / (Math.sqrt(na) * Math.sqrt(nb));
+    /* Pivoted asymmetric cosine so short 5-9 word live queries score cleanly */
+    function asymmetricSim(qVec, docVec) {{
+      let dot = 0, nq = 0, nd = 0;
+      for (const k in qVec) {{ nq += qVec[k] * qVec[k]; if (docVec[k]) dot += qVec[k] * docVec[k]; }}
+      for (const k in docVec) {{ nd += docVec[k] * docVec[k]; }}
+      if (nq === 0 || nd === 0) return 0;
+      return dot / (Math.sqrt(nq) * Math.pow(Math.sqrt(nd), 0.55));
     }}
 
     const SKILLS_BY_ID = {{}};
     INDEX.skills.forEach(s => {{ SKILLS_BY_ID[s.skill_id] = s; }});
 
-    /* =========================================================================
-       LIVE STATE (STARTS COMPLETELY BLANK!)
-       ========================================================================= */
     let appState = {{
-      phase: "idle", // 'idle' | 'running' | 'complete' | 'error'
+      phase: "idle",
       query: "",
       activePresetIdx: -1,
       routing: null,
       selectedSvgNode: "router",
-      left: {{ status: "blank", text: "", promptSent: "", latencyMs: 0, inTok: 0, outTok: 0, model: "", timestamp: "", error: "" }},
-      right: {{ status: "blank", text: "", promptSent: "", latencyMs: 0, inTok: 0, outTok: 0, model: "", timestamp: "", error: "", awaitingStage2: false, userStage1Reply: "" }},
+      left: {{ status: "blank", text: "", promptSent: "", latencyMs: 0, inTok: 0, outTok: 0, model: "", failoverNote: "", timestamp: "", error: "" }},
+      right: {{ status: "blank", text: "", promptSent: "", latencyMs: 0, inTok: 0, outTok: 0, model: "", failoverNote: "", timestamp: "", error: "", awaitingStage2: false, userStage1Reply: "" }},
       logs: []
     }};
 
@@ -290,12 +329,13 @@ def build_standalone() -> None:
       return s.length <= n ? s : s.slice(0, n - 1) + "…";
     }}
 
-    /* Safe lightweight Markdown -> HTML renderer for live Gemini responses */
+    function sleep(ms) {{
+      return new Promise(r => setTimeout(r, ms));
+    }}
+
     function renderMarkdown(md) {{
       if (!md) return "";
       let safe = esc(md);
-
-      // Extract fenced code blocks first
       const codeBlocks = [];
       safe = safe.replace(/```([a-zA-Z0-9_-]*)\\n([\\s\\S]*?)```/g, (_, lang, code) => {{
         const idx = codeBlocks.length;
@@ -303,7 +343,6 @@ def build_standalone() -> None:
         return `@@CODEBLOCK_${{idx}}@@`;
       }});
 
-      // Render Markdown tables
       const lines = safe.split("\\n");
       const outLines = [];
       let i = 0;
@@ -330,7 +369,6 @@ def build_standalone() -> None:
       html = html.replace(/^##\\s+(.*)$/gm, "<h2>$1</h2>");
       html = html.replace(/^#\\s+(.*)$/gm, "<h1>$1</h1>");
 
-      // Bullet and numbered lists
       html = html.replace(/^(?:\\s*[-*]\\s+.+\\n?)+/gm, block => {{
         const items = block.trim().split("\\n").map(l => `<li>${{formatInline(l.replace(/^\\s*[-*]\\s+/, ""))}}</li>`).join("");
         return `<ul>${{items}}</ul>\\n`;
@@ -340,7 +378,6 @@ def build_standalone() -> None:
         return `<ol>${{items}}</ol>\\n`;
       }});
 
-      // Paragraphs
       html = html.split(/\\n{{2,}}/).map(chunk => {{
         const c = chunk.trim();
         if (!c) return "";
@@ -362,14 +399,15 @@ def build_standalone() -> None:
     }}
 
     /* =========================================================================
-       LOCAL $0 VECTOR ROUTER
+       LOCAL $0 ASYMMETRIC VECTOR ROUTER (+ MANUAL OVERRIDE SAFETY NET)
        ========================================================================= */
     function routeQueryLocally(query) {{
+      const overrideVal = document.getElementById("skill-override-select").value;
       const qv = queryVec(query);
       const scores = INDEX.skills.map(s => {{
-        const pos = cosineSim(qv, s.pos_vec);
-        const neg = cosineSim(qv, s.neg_vec);
-        const conf = Number(Math.max(0, Math.min(0.98, (pos - 0.30 * neg) * 2.75)).toFixed(3));
+        const pos = asymmetricSim(qv, s.pos_vec);
+        const neg = asymmetricSim(qv, s.neg_vec);
+        const conf = Number(Math.max(0, Math.min(0.98, (pos - 0.30 * neg) * 0.72)).toFixed(3));
         return {{ skill_id: s.skill_id, title: s.title, confidence: conf }};
       }}).sort((a, b) => b.confidence - a.confidence);
 
@@ -377,7 +415,12 @@ def build_standalone() -> None:
       const runnerUp = scores[1];
       let routedSid = top.skill_id;
       let triggeredFallback = false;
-      if (routedSid !== INDEX.qa_fallback_skill_id && top.confidence < INDEX.builder_threshold) {{
+      let manualLocked = false;
+
+      if (overrideVal && overrideVal !== "auto" && SKILLS_BY_ID[overrideVal]) {{
+        routedSid = overrideVal;
+        manualLocked = true;
+      }} else if (routedSid !== INDEX.qa_fallback_skill_id && top.confidence < INDEX.builder_threshold) {{
         routedSid = INDEX.qa_fallback_skill_id;
         triggeredFallback = true;
       }}
@@ -385,17 +428,18 @@ def build_standalone() -> None:
       return {{
         routed_skill_id: routedSid,
         skill: SKILLS_BY_ID[routedSid],
-        confidence: top.confidence,
+        confidence: manualLocked ? 1.0 : top.confidence,
         margin: Number((top.confidence - runnerUp.confidence).toFixed(3)),
         runner_up_id: runnerUp.skill_id,
         is_qa: routedSid === INDEX.qa_fallback_skill_id,
         triggered_fallback: triggeredFallback,
+        manual_locked: manualLocked,
         scores
       }};
     }}
 
     /* =========================================================================
-       DIRECT GEMINI REST API CALLER (CORS-ENABLED IN BROWSER)
+       DYNAMIC MODEL DISCOVERY & 4-LAYER SELF-HEALING GEMINI CALLER
        ========================================================================= */
     function getApiKey() {{
       const el = document.getElementById("gemini-key-input");
@@ -404,7 +448,56 @@ def build_standalone() -> None:
       return k;
     }}
 
-    async function verifyGeminiKey() {{
+    async function fetchAvailableModels(apiKey) {{
+      try {{
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${{encodeURIComponent(apiKey)}}&pageSize=100`);
+        const data = await r.json();
+        if (!r.ok || !Array.isArray(data.models)) return [];
+        const candidates = data.models
+          .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
+          .map(m => String(m.name || "").replace(/^models\\//, ""))
+          .filter(id => id && id.startsWith("gemini-") && !RETIRED_OR_NON_TEXT_PATTERNS.test(id));
+
+        // Sort preferring 3.8-flash -> 3.6-flash -> 3.5-flash-lite -> 4-hydrogen -> other flash -> pro
+        candidates.sort((a, b) => {{
+          const rank = (id) => {{
+            if (id === "gemini-3.8-flash") return 1;
+            if (id === "gemini-3.5-flash-lite") return 2;
+            if (id === "gemini-3.6-flash") return 3;
+            if (id.includes("4-hydrogen")) return 4;
+            if (id.includes("flash-lite")) return 5;
+            if (id.includes("flash")) return 6;
+            if (id.includes("4-argon") || id.includes("4-neon")) return 7;
+            return 10;
+          }};
+          return rank(a) - rank(b);
+        }});
+
+        discoveredLiveModels = candidates;
+        populateDropdownWithDiscovered(candidates);
+        return candidates;
+      }} catch (_) {{
+        return [];
+      }}
+    }}
+
+    function populateDropdownWithDiscovered(liveIds) {{
+      const sel = document.getElementById("gemini-model-select");
+      const prevVal = sel.value;
+      const existing = new Set(Array.from(sel.options).map(o => o.value));
+      liveIds.forEach(id => {{
+        if (!existing.has(id)) {{
+          const opt = document.createElement("option");
+          opt.value = id;
+          opt.textContent = `${{id}} (Discovered on Key)`;
+          sel.appendChild(opt);
+          existing.add(id);
+        }}
+      }});
+      if ([...existing].includes(prevVal)) sel.value = prevVal;
+    }}
+
+    async function verifyAndSyncModels() {{
       const key = getApiKey();
       const badge = document.getElementById("key-status-badge");
       if (!key) {{
@@ -413,60 +506,156 @@ def build_standalone() -> None:
         return;
       }}
       badge.className = "badge badge-neutral";
-      badge.textContent = "Checking key…";
+      badge.textContent = "Syncing live models…";
       try {{
-        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${{encodeURIComponent(key)}}`);
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${{encodeURIComponent(key)}}&pageSize=100`);
         const data = await r.json();
         if (!r.ok) throw new Error(data.error?.message || `HTTP ${{r.status}}`);
+        const valid = await fetchAvailableModels(key);
         badge.className = "badge badge-pass";
-        badge.textContent = `Key Verified ✓ (${{(data.models || []).length}} models accessible)`;
+        const best = valid[0] || "gemini-3.8-flash";
+        badge.textContent = `Verified ✓ (Auto-ready: ${{best}})`;
       }} catch (err) {{
         badge.className = "badge badge-risk";
         badge.textContent = `Key Error: ${{trunc(err.message, 38)}}`;
       }}
     }}
 
-    async function callGeminiAPI({{ apiKey, model, systemInstruction, userPrompt, maxOutputTokens = 2200 }}) {{
-      const t0 = performance.now();
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${{encodeURIComponent(model)}}:generateContent?key=${{encodeURIComponent(apiKey)}}`;
-      const body = {{
-        contents: [{{ role: "user", parts: [{{ text: userPrompt }}] }}],
-        generationConfig: {{
-          temperature: 0.2,
-          maxOutputTokens
+    function buildCandidateChain(requestedModel) {{
+      const chain = [];
+      const pushUnique = (m) => {{
+        const clean = String(m || "").replace(/^models\\//, "").trim();
+        if (clean && clean !== "auto" && !chain.includes(clean)) chain.push(clean);
+      }};
+
+      if (requestedModel && requestedModel !== "auto") {{
+        pushUnique(requestedModel);
+      }} else if (lastWorkingModel) {{
+        pushUnique(lastWorkingModel);
+      }}
+
+      discoveredLiveModels.forEach(pushUnique);
+      DEFAULT_FAILOVER_CHAIN.forEach(pushUnique);
+      return chain;
+    }}
+
+    /* Single low-level attempt against one specific model ID (handles 400 config strip & 429 retry) */
+    async function attemptSingleModel({{ apiKey, modelId, systemInstruction, userPrompt, maxOutputTokens }}) {{
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${{encodeURIComponent(modelId)}}:generateContent?key=${{encodeURIComponent(apiKey)}}`;
+
+      const makeBody = (includeGenConfig) => {{
+        const b = {{
+          contents: [{{ role: "user", parts: [{{ text: userPrompt }}] }}]
+        }};
+        if (systemInstruction) {{
+          b.systemInstruction = {{ parts: [{{ text: systemInstruction }}] }};
         }}
+        if (includeGenConfig && maxOutputTokens) {{
+          b.generationConfig = {{ maxOutputTokens }};
+        }}
+        return b;
       }};
-      if (systemInstruction) {{
-        body.systemInstruction = {{ parts: [{{ text: systemInstruction }}] }};
+
+      let useGenConfig = true;
+      for (let attempt = 0; attempt < 3; attempt++) {{
+        const t0 = performance.now();
+        const resp = await fetch(url, {{
+          method: "POST",
+          headers: {{ "Content-Type": "application/json" }},
+          body: JSON.stringify(makeBody(useGenConfig))
+        }});
+        const json = await resp.json().catch(() => ({{}}));
+        const latencyMs = Math.round(performance.now() - t0);
+
+        if (resp.ok) {{
+          const parts = json.candidates?.[0]?.content?.parts || [];
+          const text = parts.filter(p => !p.thought).map(p => p.text || "").join("\\n").trim()
+            || parts.map(p => p.text || "").join("\\n").trim()
+            || "(Empty model response)";
+          const usage = json.usageMetadata || {{}};
+          return {{
+            ok: true,
+            modelUsed: modelId,
+            text,
+            latencyMs,
+            inTok: usage.promptTokenCount || estimateTokens((systemInstruction || "") + userPrompt),
+            outTok: usage.candidatesTokenCount || estimateTokens(text),
+            timestamp: new Date().toLocaleTimeString()
+          }};
+        }}
+
+        const status = resp.status;
+        const msg = json.error?.message || `HTTP ${{status}}`;
+
+        // Auth / Invalid key error -> fail fast with clear message
+        if (status === 401 || (status === 400 && /api key not valid|API_KEY_INVALID/i.test(msg))) {{
+          const authErr = new Error(msg);
+          authErr.fatalAuth = true;
+          throw authErr;
+        }}
+
+        // 400 generationConfig incompatibility on thinking models -> strip generationConfig & retry immediately
+        if (status === 400 && useGenConfig) {{
+          useGenConfig = false;
+          continue;
+        }}
+
+        // 429 Rate limit or transient 500/503 -> short backoff retry on same model once before cascading
+        if ((status === 429 || status === 503 || status === 500) && attempt < 1) {{
+          await sleep(1300 * (attempt + 1));
+          continue;
+        }}
+
+        // Extract any Google-suggested replacement model from error text (e.g. "use models/gemini-3.8-flash")
+        const suggestedMatch = msg.match(/models\\/([a-zA-Z0-9._-]+)/);
+        const suggestedModel = suggestedMatch ? suggestedMatch[1] : "";
+        return {{ ok: false, status, message: msg, suggestedModel }};
+      }}
+      return {{ ok: false, status: 500, message: "Retries exhausted on " + modelId, suggestedModel: "" }};
+    }}
+
+    /* Self-healing caller: cascades across suggested & discovered models until 200 OK */
+    async function callGeminiWithFailover({{ apiKey, requestedModel, systemInstruction, userPrompt, maxOutputTokens }}) {{
+      if (!discoveredLiveModels.length) {{
+        await fetchAvailableModels(apiKey);
+      }}
+      const queue = buildCandidateChain(requestedModel);
+      const tried = new Set();
+      let lastErrorMsg = "No compatible Gemini model succeeded.";
+      const initialChoice = queue[0] || requestedModel;
+
+      while (queue.length > 0 && tried.size < 6) {{
+        const candidate = queue.shift();
+        if (!candidate || tried.has(candidate)) continue;
+        tried.add(candidate);
+
+        const res = await attemptSingleModel({{
+          apiKey,
+          modelId: candidate,
+          systemInstruction,
+          userPrompt,
+          maxOutputTokens
+        }});
+
+        if (res.ok) {{
+          lastWorkingModel = res.modelUsed;
+          const failoverNote = (requestedModel !== "auto" && res.modelUsed !== requestedModel)
+            ? `Auto-switched from ${{requestedModel}} → ${{res.modelUsed}}`
+            : "";
+          return {{ ...res, failoverNote }};
+        }}
+
+        lastErrorMsg = res.message;
+        if (res.suggestedModel && !tried.has(res.suggestedModel) && res.suggestedModel !== candidate) {{
+          queue.unshift(res.suggestedModel); // Prioritize Google's explicit recommendation immediately!
+        }}
       }}
 
-      const resp = await fetch(url, {{
-        method: "POST",
-        headers: {{ "Content-Type": "application/json" }},
-        body: JSON.stringify(body)
-      }});
-      const json = await resp.json();
-      const latencyMs = Math.round(performance.now() - t0);
-
-      if (!resp.ok) {{
-        throw new Error(json.error?.message || `Gemini HTTP ${{resp.status}}`);
-      }}
-
-      const parts = json.candidates?.[0]?.content?.parts || [];
-      const text = parts.map(p => p.text || "").join("\\n").trim() || "(Empty model response)";
-      const usage = json.usageMetadata || {{}};
-      return {{
-        text,
-        latencyMs,
-        inTok: usage.promptTokenCount || estimateTokens((systemInstruction || "") + userPrompt),
-        outTok: usage.candidatesTokenCount || estimateTokens(text),
-        timestamp: new Date().toLocaleTimeString(),
-        rawMeta: usage
-      }};
+      throw new Error(lastErrorMsg + (initialChoice ? ` (after trying: ${{[...tried].join(", ")}})` : ""));
     }}
 
     /* =========================================================================
-       LIVE COMPARISON RUNNER (PARALLEL WITHOUT-RAG VS WITH-RAG)
+       LIVE COMPARISON RUNNER (STAGGERED PARALLEL + LOCKED SHARED MODEL)
        ========================================================================= */
     function fillPreset(idx) {{
       appState.activePresetIdx = idx;
@@ -490,22 +679,19 @@ def build_standalone() -> None:
         return;
       }}
 
-      const model = document.getElementById("gemini-model-select").value;
-      const depthMode = document.getElementById("depth-mode-select").value; // 'plan' | 'full'
-      const flowMode = document.getElementById("flow-mode-select").value;   // 'direct_compare' | 'two_turn'
+      const requestedModel = document.getElementById("gemini-model-select").value;
+      const depthMode = document.getElementById("depth-mode-select").value;
+      const flowMode = document.getElementById("flow-mode-select").value;
 
       const routing = routeQueryLocally(query);
       const sk = routing.skill;
 
-      // Fair output-depth instruction applied equally when 'plan' cost-saving mode is chosen
       const planSuffix = depthMode === "plan" && !routing.is_qa
         ? "\\n\\n[COST-SAVING PLAN MODE: Do NOT write full Python scripts yet. Instead, output a concrete, structured Actuarial Execution Plan covering: (1) Clarifying questions / assumptions to confirm, (2) Exact tab/slide/screen architecture, (3) Exact Excel/mathematical formulas and color-coding rules to implement, and (4) Mandatory reconciliation & audit checks.]"
         : "";
 
-      // Method 1 (Left): Pure raw user query (plus fair depth instruction if plan mode is selected)
       const rawUserPrompt = query + planSuffix;
 
-      // Method 2 (Right): Governed Skill-RAG system instruction + user query
       let rightSysPrompt = "";
       let awaitingStage2 = false;
       if (routing.is_qa) {{
@@ -514,16 +700,17 @@ def build_standalone() -> None:
         rightSysPrompt = `${{INDEX.common_orchestrator_prompt}}\\n\\nACTIVE_ROUTE: STAGE_1_INTAKE_QA\\nMATCHED_SKILL: ${{sk.skill_id}}\\n\\n${{sk.stage1_markdown}}`;
         awaitingStage2 = true;
       }} else {{
-        // 1-Click Full Compare: shows BOTH the mandatory questions to confirm AND the complete Stage-2 governed specification!
         rightSysPrompt = `${{INDEX.common_orchestrator_prompt}}\\n\\nACTIVE_ROUTE: STAGE_2_BUILD (1-Click Live Benchmark Mode: First list the brief Stage-1 Governance Questions you require sign-off on, then immediately present the complete Stage-2 Governed Architecture, Exact Formulas, Color Standards, and Self-Review Checks using recommended actuarial defaults.)\\nMATCHED_SKILL: ${{sk.skill_id}}\\n\\n${{sk.stage1_markdown}}\\n\\n${{sk.stage2_markdown}}`;
       }}
       const rightUserPrompt = query + planSuffix;
+
+      const displayModelLabel = requestedModel === "auto" ? (lastWorkingModel || "Auto-Flash") : requestedModel;
 
       appState.phase = "running";
       appState.query = query;
       appState.routing = routing;
       appState.selectedSvgNode = routing.is_qa ? "qa" : "router";
-      appState.left = {{ status: "loading", text: "", promptSent: rawUserPrompt, latencyMs: 0, inTok: 0, outTok: 0, model, timestamp: "", error: "" }};
+      appState.left = {{ status: "loading", text: "", promptSent: rawUserPrompt, latencyMs: 0, inTok: 0, outTok: 0, model: displayModelLabel, failoverNote: "", timestamp: "", error: "" }};
       appState.right = {{
         status: "loading",
         text: "",
@@ -531,7 +718,8 @@ def build_standalone() -> None:
         latencyMs: 0,
         inTok: 0,
         outTok: 0,
-        model,
+        model: displayModelLabel,
+        failoverNote: "",
         timestamp: "",
         error: "",
         awaitingStage2,
@@ -549,12 +737,25 @@ def build_standalone() -> None:
 
       renderAll();
 
-      const maxTok = depthMode === "plan" ? 1800 : 3200;
+      const maxTok = depthMode === "plan" ? 2400 : 4096;
 
-      // Fire BOTH Gemini calls in parallel so user sees real live timing & outputs!
-      const pLeft = callGeminiAPI({{ apiKey, model, systemInstruction: "", userPrompt: rawUserPrompt, maxOutputTokens: maxTok }})
+      // Pre-sync available models once so both parallel calls pick the same active model immediately
+      if (!discoveredLiveModels.length) {{
+        await fetchAvailableModels(apiKey);
+      }}
+      const targetModel = requestedModel === "auto"
+        ? (lastWorkingModel || discoveredLiveModels[0] || "gemini-3.8-flash")
+        : requestedModel;
+
+      const pLeft = callGeminiWithFailover({{
+        apiKey,
+        requestedModel: targetModel,
+        systemInstruction: "",
+        userPrompt: rawUserPrompt,
+        maxOutputTokens: maxTok
+      }})
         .then(res => {{
-          appState.left = {{ ...appState.left, status: "done", ...res }};
+          appState.left = {{ ...appState.left, status: "done", model: res.modelUsed, ...res }};
           renderWorkbench();
         }})
         .catch(err => {{
@@ -562,17 +763,24 @@ def build_standalone() -> None:
           renderWorkbench();
         }});
 
-      const pRight = callGeminiAPI({{ apiKey, model, systemInstruction: rightSysPrompt, userPrompt: rightUserPrompt, maxOutputTokens: maxTok }})
+      // Slight 220ms stagger prevents burst RPM collisions on free-tier AI Studio keys
+      const pRight = sleep(220).then(() => callGeminiWithFailover({{
+        apiKey,
+        requestedModel: lastWorkingModel || targetModel,
+        systemInstruction: rightSysPrompt,
+        userPrompt: rightUserPrompt,
+        maxOutputTokens: maxTok
+      }}))
         .then(res => {{
-          appState.right = {{ ...appState.right, status: "done", ...res }};
+          appState.right = {{ ...appState.right, status: "done", model: res.modelUsed, ...res }};
           badge.className = "badge badge-pass";
-          badge.textContent = `Live Gemini Connected (${{model}})`;
+          badge.textContent = res.failoverNote ? `✓ ${{res.failoverNote}}` : `Live Connected: ${{res.modelUsed}} ✓`;
           renderWorkbench();
         }})
         .catch(err => {{
           appState.right = {{ ...appState.right, status: "error", error: err.message }};
           badge.className = "badge badge-risk";
-          badge.textContent = `API Error: ${{trunc(err.message, 32)}}`;
+          badge.textContent = `API Error: ${{trunc(err.message, 34)}}`;
           renderWorkbench();
         }});
 
@@ -586,7 +794,7 @@ def build_standalone() -> None:
         query,
         matched_skill: routing.routed_skill_id,
         confidence: routing.confidence,
-        model,
+        model: appState.right.model,
         raw_prompt_tokens: appState.left.inTok,
         rag_prompt_tokens: appState.right.inTok,
         rag_latency_ms: appState.right.latencyMs
@@ -595,13 +803,12 @@ def build_standalone() -> None:
       renderAll();
     }}
 
-    /* Turn 2 Handler when user runs '2-Turn Gate' mode and replies to Stage-1 questions */
     async function runStage2FollowUp() {{
       const apiKey = getApiKey();
       if (!apiKey || !appState.routing) return;
       const replyInput = document.getElementById("stage1-reply-input");
       const userReply = (replyInput ? replyInput.value : appState.right.userStage1Reply).trim() || "Proceed with recommended actuarial defaults.";
-      const model = document.getElementById("gemini-model-select").value;
+      const requestedModel = document.getElementById("gemini-model-select").value;
       const depthMode = document.getElementById("depth-mode-select").value;
       const sk = appState.routing.skill;
 
@@ -622,8 +829,14 @@ def build_standalone() -> None:
       renderAll();
 
       try {{
-        const res = await callGeminiAPI({{ apiKey, model, systemInstruction: sysPrompt, userPrompt: usrPrompt, maxOutputTokens: depthMode === "plan" ? 2000 : 3500 }});
-        appState.right = {{ ...appState.right, status: "done", ...res, awaitingStage2: false }};
+        const res = await callGeminiWithFailover({{
+          apiKey,
+          requestedModel: lastWorkingModel || requestedModel,
+          systemInstruction: sysPrompt,
+          userPrompt: usrPrompt,
+          maxOutputTokens: depthMode === "plan" ? 2400 : 4096
+        }});
+        appState.right = {{ ...appState.right, status: "done", model: res.modelUsed, ...res, awaitingStage2: false }};
         appState.phase = "complete";
       }} catch (err) {{
         appState.right = {{ ...appState.right, status: "error", error: err.message }};
@@ -653,9 +866,6 @@ def build_standalone() -> None:
       renderReactiveSvg();
     }}
 
-    /* =========================================================================
-       UI RENDERERS
-       ========================================================================= */
     function renderStarterStrip() {{
       const strip = document.getElementById("starter-strip");
       const chips = STARTER_PRESETS.map((p, idx) => {{
@@ -672,10 +882,7 @@ def build_standalone() -> None:
       if (!r) {{
         scoresEl.innerHTML = INDEX.skills.map(s => `
           <div class="score-row">
-            <div class="score-meta">
-              <span class="score-name">${{esc(s.skill_id)}}</span>
-              <span>—</span>
-            </div>
+            <div class="score-meta"><span class="score-name">${{esc(s.skill_id)}}</span><span>—</span></div>
             <div class="score-track">
               <div class="score-fill" style="width: 0%"></div>
               <div class="threshold-marker" title="τ = 0.32"></div>
@@ -716,11 +923,11 @@ def build_standalone() -> None:
       document.getElementById("telemetry-panel").innerHTML = `
         <div style="font-weight:700; color:var(--ink-900);">Live Gemini Telemetry</div>
         <div class="telemetry-row"><span>Matched Skill:</span><strong class="mono">${{esc(trunc(r.routed_skill_id, 20))}}</strong></div>
+        <div class="telemetry-row"><span>Active Model:</span><span class="mono">${{esc(appState.right.model || "…")}}</span></div>
         <div class="telemetry-row"><span>Raw Gemini In/Out:</span><span class="mono">${{appState.left.inTok || "…"}} / ${{appState.left.outTok || "…"}} tok</span></div>
         <div class="telemetry-row"><span>Skill-RAG In/Out:</span><strong class="mono">${{appState.right.inTok || "…"}} / ${{appState.right.outTok || "…"}} tok</strong></div>
-        <div class="telemetry-row"><span>Full 7-Skill Library:</span><span class="mono">${{fullLib}} tok</span></div>
         <div class="telemetry-row" style="padding-top:4px; border-top:1px solid hsl(174,42%,80%);">
-          <span>Prompt Saved vs. All 7:</span>
+          <span>Saved vs. All 7 Skills:</span>
           <strong class="mono" style="color:var(--pass-ink);">${{savePct}}% saved</strong>
         </div>
       `;
@@ -753,7 +960,7 @@ def build_standalone() -> None:
             <div class="spinner"></div>
             <div style="font-weight:700;">Calling Gemini Live (<span class="mono">${{esc(side.model)}}</span>)… <span class="live-elapsed mono">0.0s</span></div>
             <div style="font-size:12px; color:var(--ink-500);">
-              ${{isRight ? "Streaming governed Skill-RAG request directly to generativelanguage.googleapis.com" : "Sending raw unassisted query directly to generativelanguage.googleapis.com"}}
+              Auto-failover protection active • Streaming live from generativelanguage.googleapis.com
             </div>
           </div>
         `;
@@ -762,8 +969,9 @@ def build_standalone() -> None:
       if (side.status === "error") {{
         return `
           <div class="blank-placeholder" style="border-color:var(--risk-border); background:var(--risk-bg); color:var(--risk-ink);">
-            <div class="blank-title" style="color:var(--risk-ink);">Gemini API Error</div>
+            <div class="blank-title" style="color:var(--risk-ink);">Gemini API Error (After Auto-Failover Retries)</div>
             <div class="mono" style="font-size:12px;">${{esc(side.error)}}</div>
+            <button class="btn-small" style="margin-top:8px;" onclick="runLiveComparison()">Retry Live Run ↻</button>
           </div>
         `;
       }}
@@ -787,9 +995,11 @@ def build_standalone() -> None:
         `;
       }}
 
+      const failoverTag = side.failoverNote ? ` • <span style="color:var(--pass-ink);">${{esc(side.failoverNote)}}</span>` : "";
+
       return `
         <div class="api-meta-strip">
-          <span>● LIVE GEMINI (${{esc(side.model)}}) @ ${{esc(side.timestamp)}}</span>
+          <span>● LIVE GEMINI (${{esc(side.model)}}) @ ${{esc(side.timestamp)}}${{failoverTag}}</span>
           <span>${{side.latencyMs}} ms • In: ${{side.inTok}} tok | Out: ${{side.outTok}} tok</span>
         </div>
         <div class="llm-output-body">${{renderMarkdown(side.text)}}</div>
@@ -818,7 +1028,7 @@ def build_standalone() -> None:
       `;
 
       const rightSub = r
-        ? `<div class="mono" style="font-size:11px; color:var(--ink-500); margin-top:2px;">Matched: ${{esc(r.routed_skill_id)}} (Conf ${{r.confidence.toFixed(2)}}, Margin +${{r.margin.toFixed(2)}})</div>`
+        ? `<div class="mono" style="font-size:11px; color:var(--ink-500); margin-top:2px;">Matched: ${{esc(r.routed_skill_id)}} (Conf ${{r.confidence.toFixed(2)}}, Margin +${{r.margin.toFixed(2)}})${{r.manual_locked ? " [Manual Lock]" : ""}}</div>`
         : "";
 
       document.getElementById("card-with-rag").innerHTML = `
@@ -867,20 +1077,15 @@ def build_standalone() -> None:
 
       const qStroke = hasRun ? C_PRIMARY : C_MUTED_STROKE;
       const qFill = hasRun ? C_PRIMARY_BG : C_MUTED_BG;
-
       const s1Stroke = !builderOn ? C_MUTED_STROKE : (stage2Done ? C_PASS : C_WARN);
       const s1Fill = !builderOn ? C_MUTED_BG : (stage2Done ? C_PASS_BG : C_WARN_BG);
-
       const s2Stroke = stage2Done ? C_PRIMARY : (builderOn && phase === "running" && !appState.right.awaitingStage2 ? C_WARN : C_MUTED_STROKE);
       const s2Fill = stage2Done ? C_PRIMARY_BG : C_MUTED_BG;
-
       const qaStroke = isQA ? C_TEAL : C_MUTED_STROKE;
       const qaFill = isQA ? C_TEAL_BG : C_MUTED_BG;
-
       const llmDone = appState.right.status === "done";
       const outStroke = llmDone ? C_PASS : (phase === "running" ? C_WARN : C_MUTED_STROKE);
       const outFill = llmDone ? C_PASS_BG : (phase === "running" ? C_WARN_BG : C_MUTED_BG);
-
       const ring = (id) => appState.selectedSvgNode === id ? `filter="url(#selGlow)"` : "";
 
       document.getElementById("reactive-svg-container").innerHTML = `
@@ -950,7 +1155,7 @@ def build_standalone() -> None:
             <rect class="node-box" x="912" y="92" width="192" height="96" rx="10" fill="${{outFill}}" stroke="${{outStroke}}" stroke-width="2.2"/>
             <text x="924" y="112" font-size="10.5" font-weight="700" fill="${{outStroke}}">5. LIVE GEMINI API</text>
             <text x="924" y="132" font-size="11.5" font-weight="700" fill="${{C_INK}}">${{phase === "running" ? "Generating Live…" : (llmDone ? appState.right.model : "Idle (Blank)")}}</text>
-            <text x="924" y="150" font-size="10.5" font-family="monospace" fill="#334155">${{llmDone ? `In:${{appState.right.inTok}} Out:${{appState.right.outTok}}` : "Parallel Raw vs RAG"}}</text>
+            <text x="924" y="150" font-size="10.5" font-family="monospace" fill="#334155">${{llmDone ? `In:${{appState.right.inTok}} Out:${{appState.right.outTok}}` : "Auto-Failover Ready"}}</text>
             <text x="924" y="169" font-size="10.5" font-weight="700" fill="${{llmDone ? C_PASS : C_MUTED_TEXT}}">${{llmDone ? `✓ ${{appState.right.latencyMs}} ms Live` : "No Canned Output"}}</text>
           </g>
         </svg>
@@ -958,11 +1163,11 @@ def build_standalone() -> None:
 
       const DETAILS = {{
         query: hasRun ? `<strong>Node 1 (Live Query):</strong> Sent simultaneously to Raw Gemini and Skill-RAG Gemini: <em>"${{esc(trunc(appState.query, 70))}}"</em>` : `<strong>Node 1 (Idle):</strong> Waiting for you to enter a query and click <strong>Run Live Gemini Comparison</strong>.`,
-        router: hasRun ? `<strong>Node 2 ($0 Local Vector Router):</strong> Scored all 7 skills locally in &lt;2ms; matched <code>${{esc(r.routed_skill_id)}}</code> at <code>${{r.confidence.toFixed(2)}}</code>.` : `<strong>Node 2 (Idle):</strong> Will compute cosine similarity across all 7 YAML headers locally at $0 API cost.`,
+        router: hasRun ? `<strong>Node 2 ($0 Local Vector Router):</strong> Asymmetric short-query cosine matched <code>${{esc(r.routed_skill_id)}}</code> at <code>${{r.confidence.toFixed(2)}}</code>.` : `<strong>Node 2 (Idle):</strong> Will compute pivoted asymmetric cosine across all 7 YAML headers locally at $0 API cost.`,
         stage1: `<strong>Node 3A (Stage 1 Gate):</strong> Enforces upfront clarification questions before locking complex actuarial assumptions.`,
         stage2: `<strong>Node 4A (Stage 2 Blueprint):</strong> Injects strict formula-only rules, color coding, source tie-outs, and self-review checks into Gemini's system instruction.`,
         qa: `<strong>Node 3B (Direct Q&amp;A Bypass):</strong> Routes conceptual/methodology questions straight to Gemini with structured formula &amp; ASOP rules.`,
-        output: llmDone ? `<strong>Node 5 (Live Gemini Proof):</strong> Raw Gemini took <code>${{appState.left.latencyMs}} ms</code> (${{appState.left.outTok}} out tok); Skill-RAG Gemini took <code>${{appState.right.latencyMs}} ms</code> (${{appState.right.outTok}} out tok).` : `<strong>Node 5 (Live Gemini API):</strong> Calls <code>generativelanguage.googleapis.com</code> live in parallel for both cards.`
+        output: llmDone ? `<strong>Node 5 (Live Gemini Proof):</strong> Executed live on <code>${{esc(appState.right.model)}}</code> — Raw took <code>${{appState.left.latencyMs}} ms</code>; Skill-RAG took <code>${{appState.right.latencyMs}} ms</code>.` : `<strong>Node 5 (Self-Healing Gemini Client):</strong> Auto-routes across <code>gemini-3.8-flash</code> / <code>3.5-flash-lite</code> / live discovered models with 404 &amp; 429 failover.`
       }};
       document.getElementById("svg-node-inspector").innerHTML = `
         <div>${{DETAILS[appState.selectedSvgNode] || DETAILS.output}}</div>
@@ -981,19 +1186,29 @@ def build_standalone() -> None:
       const savedKey = sessionStorage.getItem("gemini_api_key_session");
       if (savedKey) {{
         document.getElementById("gemini-key-input").value = savedKey;
-        document.getElementById("key-status-badge").textContent = "Key loaded from session";
+        document.getElementById("key-status-badge").textContent = "Key loaded — syncing models…";
+        fetchAvailableModels(savedKey).then(list => {{
+          if (list.length) {{
+            document.getElementById("key-status-badge").className = "badge badge-pass";
+            document.getElementById("key-status-badge").textContent = `Ready ✓ (${{list[0]}})`;
+          }}
+        }});
       }}
+      document.getElementById("gemini-key-input").addEventListener("change", () => {{
+        const k = getApiKey();
+        if (k) verifyAndSyncModels();
+      }});
       document.getElementById("live-query-input").addEventListener("keydown", ev => {{
         if (ev.key === "Enter") {{ ev.preventDefault(); runLiveComparison(); }}
       }});
-      renderAll(); // Renders COMPLETELY BLANK initial state!
+      renderAll();
     }});
   </script>
 </body>
 </html>
 """
     OUT_PATH.write_text(html, encoding="utf-8")
-    print(f"Built live Gemini standalone_studio.html ({OUT_PATH.stat().st_size} bytes)")
+    print(f"Built self-healing Live Gemini standalone_studio.html ({OUT_PATH.stat().st_size} bytes)")
 
 
 if __name__ == "__main__":

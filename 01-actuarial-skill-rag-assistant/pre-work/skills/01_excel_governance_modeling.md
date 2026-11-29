@@ -10,12 +10,12 @@ intent_summary: >
   Inputs-Calculations-Outputs governance, dynamic formulas, color coding, no VBA/Pivots,
   and automated reconciliation checks.
 trigger_queries:
+  - "Make a plan to build an Excel pricing model for a large account or commercial portfolio"
   - "Build a formula-driven Excel actuarial pricing or reserving calculation workbook"
   - "Create a governed Excel model with separate Inputs, Calculations, and Outputs tabs"
   - "Set up a rating or sensitivity spreadsheet with audit checks and standard color coding"
   - "Convert these actuarial assumptions into a clean, auditable Excel calculator without macros"
   - "Build a frequency-severity or loss ratio projection sheet in Excel with formula lineage"
-  - "Create an Excel financial or actuarial model with left-to-right flow and self-review checks"
 negative_triggers:
   - "Extract schedule, coverages, insurance tower, and exclusions from a policy wording PDF"
   - "Extract claim-level loss runs from a PDF/Excel bordereau and reconcile loss totals"

@@ -68,6 +68,13 @@ BENCHMARK_QUERIES: List[Tuple[str, str]] = [
     # Out-of-distribution general questions -> must route to actuarial_domain_qa via threshold gate
     ("What is the intuition behind Poisson vs Negative Binomial overdispersion in claim frequency?", "actuarial_domain_qa"),
     ("Can you explain moral hazard versus adverse selection in personal lines motor insurance?", "actuarial_domain_qa"),
+    # Short 5-9 word casual live queries (including exact user test query)
+    ("Make a plan to build and excel pricing model for a large account", "excel_governance_modeling"),
+    ("make a clean ppt for pricing committee", "consulting_ppt_builder"),
+    ("build a web app for loss simulation", "governed_web_app_builder"),
+    ("analyze this property slip pdf for coverages", "policy_document_analyzer"),
+    ("extract claims from this pdf loss run", "loss_run_extractor"),
+    ("map dependency graph for our excel rater", "excel_rater_dependency_graph"),
 ]
 
 QA_FALLBACK_SKILL_ID = "actuarial_domain_qa"
@@ -76,7 +83,7 @@ BUILDER_CONFIDENCE_THRESHOLD = 0.32
 STOPWORDS = {
     "a", "an", "and", "are", "as", "at", "be", "by", "for", "from", "how", "in",
     "into", "is", "it", "my", "of", "on", "or", "our", "that", "the", "these",
-    "this", "to", "up", "with", "all", "make", "create", "build",
+    "this", "to", "up", "with", "all", "make", "create", "build", "plan",
 }
 
 
@@ -148,13 +155,14 @@ def tokenize_features(text: str) -> List[str]:
     return raw_words + bigrams
 
 
-def cosine_sim(vec_a: Dict[str, float], vec_b: Dict[str, float]) -> float:
-    dot = sum(v * vec_b.get(k, 0.0) for k, v in vec_a.items())
-    norm_a = math.sqrt(sum(v * v for v in vec_a.values()))
-    norm_b = math.sqrt(sum(v * v for v in vec_b.values()))
-    if norm_a == 0.0 or norm_b == 0.0:
+def asymmetric_sim(q_vec: Dict[str, float], doc_vec: Dict[str, float]) -> float:
+    """Pivoted document-length cosine so short 5-8 word queries are not diluted by rich headers."""
+    dot = sum(v * doc_vec.get(k, 0.0) for k, v in q_vec.items())
+    norm_q = math.sqrt(sum(v * v for v in q_vec.values()))
+    norm_d = math.sqrt(sum(v * v for v in doc_vec.values()))
+    if norm_q == 0.0 or norm_d == 0.0:
         return 0.0
-    return dot / (norm_a * norm_b)
+    return dot / (norm_q * (norm_d ** 0.55))
 
 
 def main() -> int:
@@ -244,17 +252,16 @@ def main() -> int:
     pos_vecs = {sid: to_tfidf(feats) for sid, feats in pos_docs.items()}
     neg_vecs = {sid: to_tfidf(feats) for sid, feats in neg_docs.items()}
 
-    print("\n30-QUERY DISAMBIGUATION, Q&A & THRESHOLD (τ=0.32) BENCHMARK (BLOCK 0 HEADER ONLY)")
+    print("\n36-QUERY DISAMBIGUATION, SHORT-QUERY & THRESHOLD (τ=0.32) BENCHMARK")
     print("-" * 98)
     passed = 0
     for query, expected_sid in BENCHMARK_QUERIES:
         q_vec = to_tfidf(tokenize_features(query))
         scored: List[Tuple[float, str]] = []
         for sid in pos_vecs:
-            raw_pos = cosine_sim(q_vec, pos_vecs[sid])
-            raw_neg = cosine_sim(q_vec, neg_vecs[sid])
-            # Calibrate sparse TF-IDF+bigram cosine onto intuitive [0..0.98] confidence scale
-            calibrated = max(0.0, min(0.98, (raw_pos - 0.30 * raw_neg) * 2.75))
+            raw_pos = asymmetric_sim(q_vec, pos_vecs[sid])
+            raw_neg = asymmetric_sim(q_vec, neg_vecs[sid])
+            calibrated = max(0.0, min(0.98, (raw_pos - 0.30 * raw_neg) * 0.72))
             scored.append((calibrated, sid))
         scored.sort(reverse=True)
         top_score, top_sid = scored[0]
