@@ -220,6 +220,15 @@ def build_index() -> Dict[str, object]:
         s2_tok = estimate_bpe_tokens(stage2)
         hdr_tok = estimate_bpe_tokens(yaml_raw)
 
+        artifacts = meta.get("output_artifacts", [])
+        triggers = meta.get("trigger_queries", [])
+        embedding_text = (
+            f"{meta['title']}. Domain: {meta['domain']}. "
+            f"Purpose: {meta['intent_summary']} "
+            f"Deliverables: {', '.join(artifacts)}. "
+            f"Example requests: {'; '.join(triggers)}"
+        )
+
         skills_raw.append(
             {
                 "file": path.name,
@@ -228,9 +237,10 @@ def build_index() -> Dict[str, object]:
                 "domain": str(meta["domain"]),
                 "intent_summary": str(meta["intent_summary"]),
                 "when_not_to_use": str(meta.get("when_not_to_use", "")),
-                "output_artifacts": meta.get("output_artifacts", []),
-                "trigger_queries": meta.get("trigger_queries", []),
+                "output_artifacts": artifacts,
+                "trigger_queries": triggers,
                 "negative_triggers": meta.get("negative_triggers", []),
+                "embedding_text": embedding_text,
                 "stage1_markdown": stage1,
                 "stage2_markdown": stage2,
                 "stage1_questions": extract_stage1_bullets(stage1),
@@ -266,7 +276,7 @@ def build_index() -> Dict[str, object]:
         skills_indexed.append(item)
 
     payload = {
-        "schema_version": "2.0",
+        "schema_version": "2.1",
         "builder_threshold": 0.32,
         "qa_fallback_skill_id": "actuarial_domain_qa",
         "common_orchestrator_prompt": common_prompt,
@@ -279,7 +289,7 @@ def build_index() -> Dict[str, object]:
 
     INDEX_OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     INDEX_OUT_PATH.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-    print(f"Indexed {len(skills_indexed)} v2.0 skills -> {INDEX_OUT_PATH} (Full library = {total_library_llm_tokens} tok)")
+    print(f"Indexed {len(skills_indexed)} v2.1 skills -> {INDEX_OUT_PATH} (Full library = {total_library_llm_tokens} tok)")
     return payload
 
 

@@ -126,6 +126,89 @@ def asymmetric_sim(q_vec: Dict[str, float], doc_vec: Dict[str, float]) -> float:
     return dot / (na * (nb ** 0.55))
 
 
+def dense_cosine_similarity(vec_a: List[float], vec_b: List[float]) -> float:
+    """Standard L2-normalized dot product in [-1.0, 1.0] for dense embeddings."""
+    if not vec_a or not vec_b or len(vec_a) != len(vec_b):
+        return 0.0
+    dot = sum(a * b for a, b in zip(vec_a, vec_b))
+    na = math.sqrt(sum(a * a for a in vec_a))
+    nb = math.sqrt(sum(b * b for b in vec_b))
+    if na == 0.0 or nb == 0.0:
+        return 0.0
+    return dot / (na * nb)
+
+
+def calibrate_semantic_cosine(raw_cos: float, floor: float = 0.35, span: float = 0.55) -> float:
+    """Maps raw dense cosine similarity using a fixed empirical floor onto [0.0, 0.98].
+
+    Fixed-floor calibration ensures out-of-distribution queries stay below the tau=0.32
+    threshold instead of being artificially stretched to 1.0 by per-query min-max scaling.
+    """
+    return round(max(0.0, min(0.98, (raw_cos - floor) / span)), 3)
+
+
+def compute_hybrid_fusion(
+    lexical_scores: List[Dict[str, object]],
+    semantic_cosines: Optional[Dict[str, float]] = None,
+    retrieval_mode: str = "hybrid_rrf",
+    rrf_k: int = 60,
+    w_lex_rrf: float = 0.45,
+    w_sem_rrf: float = 0.55,
+) -> List[Dict[str, object]]:
+    """Combines Track A (lexical) and Track B (semantic embeddings) using RRF + Score Fusion."""
+    has_semantic = bool(semantic_cosines)
+    enriched: List[Dict[str, object]] = []
+    for row in lexical_scores:
+        sid = str(row["skill_id"])
+        lex_sc = float(row.get("lexical_score", row.get("confidence", 0.0)))  # type: ignore[arg-type]
+        raw_cos = float(semantic_cosines[sid]) if (semantic_cosines and sid in semantic_cosines) else None
+        sem_sc = calibrate_semantic_cosine(raw_cos) if raw_cos is not None else None
+        enriched.append(
+            {
+                **row,
+                "lexical_score": round(lex_sc, 3),
+                "raw_semantic_cosine": round(raw_cos, 4) if raw_cos is not None else None,
+                "semantic_score": sem_sc,
+                "rrf_score": None,
+                "confidence": round(lex_sc, 3),
+            }
+        )
+
+    if has_semantic:
+        lex_ranked = sorted(enriched, key=lambda r: float(r["lexical_score"]), reverse=True)  # type: ignore[arg-type]
+        sem_ranked = sorted(
+            enriched,
+            key=lambda r: float(r["semantic_score"]) if r["semantic_score"] is not None else -1.0,  # type: ignore[arg-type]
+            reverse=True,
+        )
+        rank_lex = {str(r["skill_id"]): idx for idx, r in enumerate(lex_ranked, start=1)}
+        rank_sem = {str(r["skill_id"]): idx for idx, r in enumerate(sem_ranked, start=1)}
+
+        for r in enriched:
+            sid = str(r["skill_id"])
+            lex_sc = float(r["lexical_score"])  # type: ignore[arg-type]
+            sem_sc = float(r["semantic_score"]) if r["semantic_score"] is not None else 0.0  # type: ignore[arg-type]
+            rrf_raw = (w_lex_rrf / (rrf_k + rank_lex[sid])) + (w_sem_rrf / (rrf_k + rank_sem[sid]))
+            rrf_norm = round(min(1.0, rrf_raw * (rrf_k + 1.0)), 3)
+            r["rrf_score"] = rrf_norm
+            if retrieval_mode == "semantic_only":
+                r["confidence"] = round(sem_sc, 3)
+            elif retrieval_mode == "hybrid_rrf":
+                r["confidence"] = round(max(0.0, min(0.98, 0.40 * lex_sc + 0.40 * sem_sc + 0.20 * rrf_norm)), 3)
+            else:
+                r["confidence"] = round(lex_sc, 3)
+
+    enriched.sort(
+        key=lambda r: (
+            float(r["confidence"]),  # type: ignore[arg-type]
+            float(r["rrf_score"]) if r["rrf_score"] is not None else 0.0,  # type: ignore[arg-type]
+            float(r["lexical_score"]),  # type: ignore[arg-type]
+        ),
+        reverse=True,
+    )
+    return enriched
+
+
 def classify_skill_need_locally(
     query: str,
     scored_skills: List[Dict[str, object]],
@@ -263,6 +346,8 @@ class SkillRAGEngine:
         stage: str = "stage2",
         selected_option: Optional[str] = None,
         log_event: bool = True,
+        retrieval_mode: str = "lexical_only",
+        semantic_cosines: Optional[Dict[str, float]] = None,
     ) -> Dict[str, object]:
         q_clean = (query or "").strip()
         if not q_clean:
@@ -271,21 +356,42 @@ class SkillRAGEngine:
         q_vec_b0 = self._query_vec(q_clean, include_bigrams=True, idf_key="idf_block0")
         q_vec_naive = self._query_vec(q_clean, include_bigrams=False, idf_key="idf_naive")
 
-        scored = []
+        lexical_rows = []
         naive_scored = []
         for s in self.index["skills"]:
             sid = s["skill_id"]
             pos_c = asymmetric_sim(q_vec_b0, s["pos_vec"])
             neg_c = asymmetric_sim(q_vec_b0, s["neg_vec"])
             boost = anchor_boost_for_query(q_clean, sid)
-            conf = round(max(0.0, min(0.98, (pos_c - 0.30 * neg_c) * 0.72 + boost)), 3)
+            lex_conf = round(max(0.0, min(0.98, (pos_c - 0.30 * neg_c) * 0.72 + boost)), 3)
 
             naive_c = round(max(0.0, min(0.95, asymmetric_sim(q_vec_naive, s["naive_vec"]) * 0.55)), 3)
-            scored.append({"skill_id": sid, "title": s["title"], "confidence": conf, "naive_score": naive_c})
+            lexical_rows.append(
+                {
+                    "skill_id": sid,
+                    "title": s["title"],
+                    "lexical_score": lex_conf,
+                    "confidence": lex_conf,
+                    "naive_score": naive_c,
+                }
+            )
             naive_scored.append((naive_c, sid, s["title"]))
 
-        scored.sort(key=lambda x: x["confidence"], reverse=True)
+        scored = compute_hybrid_fusion(
+            lexical_scores=lexical_rows,
+            semantic_cosines=semantic_cosines,
+            retrieval_mode=retrieval_mode,
+        )
         naive_scored.sort(reverse=True)
+
+        if semantic_cosines and retrieval_mode == "hybrid_rrf":
+            fusion_formula = "0.40 * S_lex + 0.40 * S_sem + 0.20 * RRF_norm(k=60, w_lex=0.45, w_sem=0.55)"
+        elif semantic_cosines and retrieval_mode == "semantic_only":
+            fusion_formula = "calibrate((raw_cos - 0.35) / 0.55)"
+        elif retrieval_mode == "llm_full_catalog":
+            fusion_formula = "Full-Catalog Pre-Flight LLM Router (all 7 skills passed; lexical telemetry)"
+        else:
+            fusion_formula = "AsymmetricContrastiveTFIDF(pos - 0.30 * neg) * 0.72 + AnchorBoost"
 
         top = scored[0]
         runner_up = scored[1]
@@ -294,8 +400,8 @@ class SkillRAGEngine:
 
         triggered_fallback = False
         routed_sid = str(top["skill_id"])
-        top_conf = float(top["confidence"])
-        ru_conf = float(runner_up["confidence"])
+        top_conf = float(top["confidence"])  # type: ignore[arg-type]
+        ru_conf = float(runner_up["confidence"])  # type: ignore[arg-type]
         dominates = top_conf >= 0.18 and top_conf >= 1.75 * max(0.01, ru_conf)
         if routed_sid != qa_sid and top_conf < threshold and not dominates:
             routed_sid = qa_sid
@@ -307,7 +413,7 @@ class SkillRAGEngine:
         )
 
         matched_skill = self.skills_by_id[router_skill_id]
-        margin = round(float(top["confidence"]) - float(runner_up["confidence"]), 3)
+        margin = round(top_conf - ru_conf, 3)
         is_qa = router_decision == "NO_SKILL_NEEDED"
 
         flow_mode = "two_turn" if (stage == "stage1" and router_decision == "ENFORCE_SKILL") else "direct_compare"
@@ -340,6 +446,7 @@ class SkillRAGEngine:
         log_entry = {
             "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "query": q_clean,
+            "retrieval_mode": retrieval_mode,
             "router_decision": router_decision,
             "matched_skill": router_skill_id,
             "top_raw_candidate": top["skill_id"],
@@ -364,6 +471,8 @@ class SkillRAGEngine:
             "query": q_clean,
             "query_tokens": q_tok,
             "routing": {
+                "retrieval_mode": retrieval_mode,
+                "fusion_formula": fusion_formula,
                 "router_decision": router_decision,
                 "router_reason": router_reason,
                 "routed_skill_id": router_skill_id,
