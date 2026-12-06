@@ -466,6 +466,31 @@ body {
   opacity: 0.75;
 }
 
+.score-subtags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  font-size: 10px;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  color: var(--ink-500);
+  margin-top: 1px;
+}
+
+.subtag-lex { color: #9a3412; }
+.subtag-sem { color: #3730a3; }
+.subtag-rrf { color: #065f46; font-weight: 700; }
+
+.retrieval-note {
+  margin-top: 8px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  font-size: 11px;
+  line-height: 1.38;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+  color: var(--ink-700);
+}
+
 .telemetry-box {
   margin-top: 12px;
   padding: 11px;

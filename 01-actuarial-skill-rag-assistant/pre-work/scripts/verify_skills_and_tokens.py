@@ -16,7 +16,11 @@ APP_DIR = PREWORK_DIR / "app"
 sys.path.insert(0, str(APP_DIR))
 
 from ingest import STAGE_DELIMITER, build_index, estimate_bpe_tokens, parse_simple_yaml  # noqa: E402
-from rag_engine import SkillRAGEngine  # noqa: E402
+from rag_engine import (  # noqa: E402
+    SkillRAGEngine,
+    calibrate_semantic_cosine,
+    compute_hybrid_fusion,
+)
 
 REQUIRED_YAML_KEYS = {
     "skill_id",
@@ -185,13 +189,99 @@ def main() -> int:
     print("-" * 102)
     print(f"Pre-Flight Router Accuracy: {r_passed}/{len(ROUTER_GATE_TESTS)} ({100.0 * r_passed / len(ROUTER_GATE_TESTS):.1f}%)")
 
+    print("\n3) HYBRID RRF & SEMANTIC COSINE FUSION UNIT TESTS (SYNONYM RESCUE / ACRONYM PRECISION / OOD REJECT)")
+    print("-" * 102)
+    # 3A: Calibration exact boundary checks
+    c_floor = calibrate_semantic_cosine(0.35)
+    c_mid = calibrate_semantic_cosine(0.625)
+    c_top = calibrate_semantic_cosine(0.95)
+    if not (abs(c_floor - 0.0) < 1e-6 and abs(c_mid - 0.5) < 1e-6 and abs(c_top - 0.98) < 1e-6):
+        errors.append(f"calibrate_semantic_cosine out of spec: floor={c_floor}, mid={c_mid}, top={c_top}")
+    else:
+        print(f"[PASS] calibrate_semantic_cosine(0.35->0.0, 0.625->0.5, 0.95->0.98) verified")
+
+    # 3B: Synonym Rescue — zero-lexical phrasing rescued by strong dense embedding cosine via RRF
+    synonym_query = "Review underwriting terms, retention structure, and exclusion clauses in our commercial contract"
+    syn_sem_cos = {
+        "policy_document_analyzer": 0.86,
+        "excel_governance_modeling": 0.41,
+        "consulting_ppt_builder": 0.38,
+        "governed_web_app_builder": 0.35,
+        "loss_run_extractor": 0.44,
+        "excel_rater_dependency_graph": 0.39,
+        "actuarial_domain_qa": 0.50,
+    }
+    syn_res = engine.evaluate_query(
+        synonym_query, log_event=False, retrieval_mode="hybrid_rrf", semantic_cosines=syn_sem_cos
+    )
+    syn_top = syn_res["routing"]["scores"][0]  # type: ignore[index]
+    if (
+        syn_top["skill_id"] == "policy_document_analyzer"
+        and syn_top["semantic_score"] is not None
+        and syn_top["rrf_score"] is not None
+    ):
+        print(
+            f"[PASS] Synonym Rescue -> {syn_top['skill_id']} "
+            f"(Hybrid={syn_top['confidence']:.3f}, Lex={syn_top['lexical_score']:.3f}, Sem={syn_top['semantic_score']:.3f}, RRF={syn_top['rrf_score']:.3f})"
+        )
+    else:
+        errors.append(f"Hybrid Synonym Rescue failed: got {syn_top}")
+
+    # 3C: Exact Acronym / Keyword Precision preserved over slight semantic smoothness
+    exact_query = "Extract all claims from carrier PDF loss run and tie out paid, case reserve, incurred, SUMIFS, COUNTIFS in Excel"
+    exact_sem_cos = {
+        "loss_run_extractor": 0.72,
+        "policy_document_analyzer": 0.74,  # slightly higher smooth cosine
+        "excel_governance_modeling": 0.58,
+        "consulting_ppt_builder": 0.36,
+        "governed_web_app_builder": 0.37,
+        "excel_rater_dependency_graph": 0.41,
+        "actuarial_domain_qa": 0.45,
+    }
+    exact_res = engine.evaluate_query(
+        exact_query, log_event=False, retrieval_mode="hybrid_rrf", semantic_cosines=exact_sem_cos
+    )
+    exact_top = exact_res["routing"]["scores"][0]  # type: ignore[index]
+    if exact_top["skill_id"] == "loss_run_extractor":
+        print(
+            f"[PASS] Exact Keyword/Acronym Precision -> {exact_top['skill_id']} "
+            f"(Hybrid={exact_top['confidence']:.3f}, Lex={exact_top['lexical_score']:.3f}, Sem={exact_top['semantic_score']:.3f})"
+        )
+    else:
+        errors.append(f"Hybrid Acronym Precision failed: expected loss_run_extractor, got {exact_top['skill_id']}")
+
+    # 3D: Out-of-Distribution Rejection (unmatched generic prompt stays below threshold and does not force builder skill)
+    ood_query = "How should I explain credibility vs chain ladder volatility in simple terms?"
+    ood_sem_cos = {sid: 0.39 for sid in engine.skills_by_id}
+    ood_res = engine.evaluate_query(
+        ood_query, log_event=False, retrieval_mode="hybrid_rrf", semantic_cosines=ood_sem_cos
+    )
+    ood_dec = ood_res["routing"]["router_decision"]  # type: ignore[index]
+    ood_sid = ood_res["routing"]["routed_skill_id"]  # type: ignore[index]
+    if ood_dec == "NO_SKILL_NEEDED" and ood_sid == "actuarial_domain_qa":
+        print(f"[PASS] OOD / Conceptual Rejection -> {ood_dec} ({ood_sid})")
+    else:
+        errors.append(f"Hybrid OOD Rejection failed: got ({ood_dec}, {ood_sid})")
+
+    # Direct compute_hybrid_fusion weight sanity check
+    fused = compute_hybrid_fusion(
+        [{"skill_id": "a", "confidence": 0.90}, {"skill_id": "b", "confidence": 0.20}],
+        semantic_cosines={"a": 0.60, "b": 0.85},
+        retrieval_mode="hybrid_rrf",
+    )
+    if len(fused) == 2 and all(x.get("rrf_score") is not None for x in fused):
+        print(f"[PASS] Direct compute_hybrid_fusion verified (top={fused[0]['skill_id']} conf={fused[0]['confidence']:.3f})")
+    else:
+        errors.append(f"Direct compute_hybrid_fusion invalid output: {fused}")
+
+    print("-" * 102)
     if errors:
         print("\nVALIDATION ERRORS:", file=sys.stderr)
         for err in errors:
             print(f"  - {err}", file=sys.stderr)
         return 1
 
-    print("\nOVERALL STATUS: PASS (All v2.0 actuary-first schemas, budgets, disambiguation & Pre-Flight Router gates verified)")
+    print("\nOVERALL STATUS: PASS (All v2.1 actuary-first schemas, budgets, disambiguation, Router gates & Hybrid RRF verified)")
     return 0
 
 

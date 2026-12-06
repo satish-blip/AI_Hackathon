@@ -44,6 +44,7 @@ from rag_engine import (  # noqa: E402
     EXPLICIT_DELIVERABLE_REGEX,
     SkillRAGEngine,
     build_rag_prompts,
+    dense_cosine_similarity,
 )
 
 BENCHMARK_15_QUERIES: List[Dict[str, object]] = [
@@ -129,48 +130,68 @@ PROVIDER_CLI_CONFIG: Dict[str, Dict[str, object]] = {
         "protocol": "gemini",
         "env_keys": ["GEMINI_API_KEY", "GOOGLE_API_KEY"],
         "models": ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-2.5-flash-lite"],
+        "embed_protocol": "gemini",
+        "embed_models": ["gemini-embedding-001", "text-embedding-004"],
     },
     "openai": {
         "protocol": "openai",
         "url": "https://api.openai.com/v1/chat/completions",
         "env_keys": ["OPENAI_API_KEY"],
         "models": ["gpt-4o-mini", "gpt-4.1-mini", "gpt-4.1", "gpt-4o"],
+        "embed_protocol": "openai",
+        "embed_url": "https://api.openai.com/v1/embeddings",
+        "embed_models": ["text-embedding-3-small", "text-embedding-3-large"],
     },
     "anthropic": {
         "protocol": "anthropic",
         "url": "https://api.anthropic.com/v1/messages",
         "env_keys": ["ANTHROPIC_API_KEY"],
         "models": ["claude-haiku-4-5-20251001", "claude-sonnet-4-5-20250929", "claude-3-5-sonnet-latest"],
+        "embed_protocol": None,
+        "embed_models": [],
     },
     "openrouter": {
         "protocol": "openai",
         "url": "https://openrouter.ai/api/v1/chat/completions",
         "env_keys": ["OPENROUTER_API_KEY"],
         "models": ["openai/gpt-4o-mini", "google/gemini-2.5-flash", "anthropic/claude-3.5-sonnet"],
+        "embed_protocol": "openai",
+        "embed_url": "https://openrouter.ai/api/v1/embeddings",
+        "embed_models": ["openai/text-embedding-3-small"],
     },
     "groq": {
         "protocol": "openai",
         "url": "https://api.groq.com/openai/v1/chat/completions",
         "env_keys": ["GROQ_API_KEY"],
         "models": ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"],
+        "embed_protocol": None,
+        "embed_models": [],
     },
     "mistral": {
         "protocol": "openai",
         "url": "https://api.mistral.ai/v1/chat/completions",
         "env_keys": ["MISTRAL_API_KEY"],
         "models": ["mistral-small-latest", "mistral-large-latest"],
+        "embed_protocol": "openai",
+        "embed_url": "https://api.mistral.ai/v1/embeddings",
+        "embed_models": ["mistral-embed"],
     },
     "deepseek": {
         "protocol": "openai",
         "url": "https://api.deepseek.com/chat/completions",
         "env_keys": ["DEEPSEEK_API_KEY"],
         "models": ["deepseek-chat", "deepseek-reasoner"],
+        "embed_protocol": None,
+        "embed_models": [],
     },
     "custom": {
         "protocol": "openai",
         "url": "",
         "env_keys": ["LLM_API_KEY", "AZURE_OPENAI_API_KEY", "OPENAI_API_KEY"],
         "models": [],
+        "embed_protocol": "openai",
+        "embed_url": "",
+        "embed_models": [],
     },
 }
 
@@ -284,6 +305,169 @@ def call_llm_with_failover(
     raise RuntimeError(last_err)
 
 
+_SKILL_EMBED_CACHE: Dict[Tuple[str, str], Dict[str, List[float]]] = {}
+
+
+def fetch_embeddings_cli(
+    api_key: str,
+    texts: List[str],
+    provider: str = "gemini",
+    embed_model: str = "",
+    task_type: str = "RETRIEVAL_DOCUMENT",
+    custom_embed_endpoint: str = "",
+    timeout_sec: float = 10.0,
+) -> Tuple[bool, List[List[float]], str]:
+    cfg = PROVIDER_CLI_CONFIG.get(provider, PROVIDER_CLI_CONFIG["gemini"])
+    ep = cfg.get("embed_protocol")
+    if not ep:
+        return False, [], f"{provider} has no public embeddings endpoint"
+
+    headers = {"Content-Type": "application/json"}
+    if ep == "gemini":
+        url = (
+            f"https://generativelanguage.googleapis.com/v1beta/models/"
+            f"{urllib.parse.quote(embed_model)}:batchEmbedContents?key={urllib.parse.quote(api_key)}"
+        )
+        body: Dict[str, object] = {
+            "requests": [
+                {
+                    "model": f"models/{embed_model}",
+                    "content": {"parts": [{"text": str(t or "")}]},
+                    "taskType": task_type,
+                }
+                for t in texts
+            ]
+        }
+    else:
+        url = custom_embed_endpoint or str(cfg.get("embed_url", ""))
+        if not url:
+            return False, [], "No embeddings URL configured for custom provider"
+        if ".openai.azure.com" in url.lower():
+            headers["api-key"] = api_key
+        else:
+            headers["Authorization"] = f"Bearer {api_key}"
+        body = {"model": embed_model, "input": texts}
+
+    req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), headers=headers, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        if ep == "gemini":
+            vecs = [list(e.get("values", [])) for e in data.get("embeddings", [])]
+        else:
+            items = sorted(data.get("data", []), key=lambda d: int(d.get("index", 0)))
+            vecs = [list(d.get("embedding", [])) for d in items]
+        if len(vecs) != len(texts) or any(not v for v in vecs):
+            return False, [], "Incomplete embedding response"
+        return True, vecs, ""
+    except Exception as exc:  # noqa: BLE001
+        return False, [], str(exc)
+
+
+def ensure_skill_embeddings_cli(
+    api_key: str,
+    engine: SkillRAGEngine,
+    provider: str = "gemini",
+    custom_embed_endpoint: str = "",
+    custom_embed_model: str = "",
+) -> Tuple[bool, Dict[str, List[float]], str, str]:
+    cfg = PROVIDER_CLI_CONFIG.get(provider, PROVIDER_CLI_CONFIG["gemini"])
+    if not cfg.get("embed_protocol"):
+        return False, {}, "", f"{provider} lacks embeddings API; using Lexical + Full-Catalog Router."
+
+    candidates = [custom_embed_model] if custom_embed_model else list(cfg.get("embed_models", []))  # type: ignore[arg-type]
+    if not candidates:
+        return False, {}, "", f"No embedding model configured for {provider}; using Lexical + Full-Catalog Router."
+
+    skills = engine.index.get("skills", [])
+    texts = [str(s.get("embedding_text") or f"{s['title']}. {s['intent_summary']}") for s in skills]
+    sids = [str(s["skill_id"]) for s in skills]
+
+    last_reason = "Embedding endpoint unavailable"
+    for em in candidates:
+        ckey = (provider, em)
+        if ckey in _SKILL_EMBED_CACHE:
+            return True, _SKILL_EMBED_CACHE[ckey], em, ""
+        ok, vecs, err = fetch_embeddings_cli(
+            api_key=api_key,
+            texts=texts,
+            provider=provider,
+            embed_model=em,
+            task_type="RETRIEVAL_DOCUMENT",
+            custom_embed_endpoint=custom_embed_endpoint,
+        )
+        if ok:
+            mapping = dict(zip(sids, vecs))
+            _SKILL_EMBED_CACHE[ckey] = mapping
+            return True, mapping, em, ""
+        last_reason = err
+
+    return False, {}, "", f"Skill embedding unavailable ({last_reason}); using Lexical + Full-Catalog Router."
+
+
+def resolve_retrieval_cli(
+    engine: SkillRAGEngine,
+    query: str,
+    retrieval_mode: str,
+    api_key: Optional[str],
+    provider: str = "gemini",
+    custom_embed_endpoint: str = "",
+    custom_embed_model: str = "",
+) -> Tuple[Dict[str, object], Dict[str, object]]:
+    if retrieval_mode in ("lexical_only", "llm_full_catalog") or not api_key:
+        eff_mode = retrieval_mode if retrieval_mode in ("lexical_only", "llm_full_catalog") else "lexical_only"
+        ev = engine.evaluate_query(query, log_event=False, retrieval_mode=eff_mode)
+        return ev, {
+            "retrieval_mode": retrieval_mode,
+            "embedding_model": "none ($0)",
+            "semantic_fallback": False,
+            "fallback_note": "",
+        }
+
+    ok_sk, sk_vecs, em_used, reason = ensure_skill_embeddings_cli(
+        api_key=api_key,
+        engine=engine,
+        provider=provider,
+        custom_embed_endpoint=custom_embed_endpoint,
+        custom_embed_model=custom_embed_model,
+    )
+    if not ok_sk:
+        ev = engine.evaluate_query(query, log_event=False, retrieval_mode="lexical_only")
+        return ev, {
+            "retrieval_mode": retrieval_mode,
+            "embedding_model": "fallback (lexical+all7)",
+            "semantic_fallback": True,
+            "fallback_note": reason,
+        }
+
+    ok_q, q_vecs, q_err = fetch_embeddings_cli(
+        api_key=api_key,
+        texts=[query],
+        provider=provider,
+        embed_model=em_used,
+        task_type="RETRIEVAL_QUERY",
+        custom_embed_endpoint=custom_embed_endpoint,
+    )
+    if not ok_q or not q_vecs:
+        ev = engine.evaluate_query(query, log_event=False, retrieval_mode="lexical_only")
+        return ev, {
+            "retrieval_mode": retrieval_mode,
+            "embedding_model": "fallback (lexical+all7)",
+            "semantic_fallback": True,
+            "fallback_note": f"Query embedding failed ({q_err}); fell back to Lexical + Full-Catalog Router.",
+        }
+
+    q_vec = q_vecs[0]
+    sem_cosines = {sid: dense_cosine_similarity(q_vec, s_vec) for sid, s_vec in sk_vecs.items()}
+    ev = engine.evaluate_query(query, log_event=False, retrieval_mode=retrieval_mode, semantic_cosines=sem_cosines)
+    return ev, {
+        "retrieval_mode": retrieval_mode,
+        "embedding_model": em_used,
+        "semantic_fallback": False,
+        "fallback_note": "",
+    }
+
+
 def run_preflight_router_llm(
     api_key: str,
     engine: SkillRAGEngine,
@@ -292,25 +476,35 @@ def run_preflight_router_llm(
     provider: str = "gemini",
     preferred_model: str = "",
     custom_endpoint: str = "",
+    retrieval_mode: str = "hybrid_rrf",
+    semantic_fallback: bool = False,
 ) -> Tuple[str, str, str]:
     routing = local_eval["routing"]  # type: ignore[assignment]
     scores = routing["scores"]  # type: ignore[index]
-    top2 = scores[:2]
+    use_all = retrieval_mode == "llm_full_catalog" or semantic_fallback
+    candidates = scores if use_all else scores[:3]
     cand_lines = []
-    for c in top2:
+    for c in candidates:
         sk = engine.skills_by_id[c["skill_id"]]
+        lex_v = c.get("lexical_score", c["confidence"])
+        parts = [f"score={c['confidence']}", f"Lex={lex_v}"]
+        if c.get("semantic_score") is not None:
+            parts.append(f"Sem={c['semantic_score']}")
+        if c.get("rrf_score") is not None:
+            parts.append(f"RRF={c['rrf_score']}")
         cand_lines.append(
-            f"- {sk['skill_id']} (score {c['confidence']}): Deliverable={sk['output_artifacts']} | "
+            f"- {sk['skill_id']} ({', '.join(parts)}): Deliverable={sk['output_artifacts']} | "
             f"Purpose={sk['intent_summary']} | When NOT to enforce={sk.get('when_not_to_use', '')}"
         )
 
+    scope_note = f"ALL {len(candidates)} SKILLS" if use_all else f"TOP-{len(candidates)} CANDIDATES"
     prompt = (
         "You are a Pre-Flight Skill-Need Router for a P&C Actuarial AI Assistant.\n"
         "Decide BEFORE generation whether a deliverable-building skill template is needed:\n"
         '1. "ENFORCE_SKILL": User explicitly asks to plan/build/extract that deliverable (.xlsx, .pptx, web tool, slip, loss run, rater sensitivity map).\n'
         '2. "REFERENCE_ONLY": Question touches a skill topic (e.g., how to understand a rater, model release governance checks) WITHOUT asking to generate an HTML/PPT/Excel build.\n'
         '3. "NO_SKILL_NEEDED": Conceptual/math/methodology pricing or reserving question.\n\n'
-        f"CANDIDATES:\n" + "\n".join(cand_lines) + f'\n\nQUESTION: "{query}"\n'
+        f"CANDIDATES ({scope_note}):\n" + "\n".join(cand_lines) + f'\n\nQUESTION: "{query}"\n'
         'Return ONLY JSON: {"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEEDED","skill_id":"...","reason":"one concise sentence"}'
     )
     try:
@@ -401,6 +595,14 @@ def main() -> int:
     parser.add_argument("--provider", default="gemini", choices=sorted(PROVIDER_CLI_CONFIG.keys()), help="LLM provider")
     parser.add_argument("--model", default="", help="Optional specific model ID or Azure deployment name")
     parser.add_argument("--endpoint", default="", help="Custom or Azure OpenAI chat completions URL")
+    parser.add_argument(
+        "--retrieval-mode",
+        default="hybrid_rrf",
+        choices=["hybrid_rrf", "lexical_only", "semantic_only", "llm_full_catalog"],
+        help="Skill retrieval strategy before Pre-Flight Router",
+    )
+    parser.add_argument("--embed-endpoint", default="", help="Optional custom OpenAI-compatible embeddings URL")
+    parser.add_argument("--embed-model", default="", help="Optional explicit embedding model ID")
     args = parser.parse_args()
 
     build_index()
@@ -420,7 +622,15 @@ def main() -> int:
         qid = int(item["id"])  # type: ignore[arg-type]
         lvl = str(item["level"])
         q = str(item["query"])
-        local_eval = engine.evaluate_query(q, log_event=False)
+        local_eval, ret_meta = resolve_retrieval_cli(
+            engine=engine,
+            query=q,
+            retrieval_mode=args.retrieval_mode,
+            api_key=None if args.init_only else api_key,
+            provider=args.provider,
+            custom_embed_endpoint=args.embed_endpoint,
+            custom_embed_model=args.embed_model,
+        )
 
         if args.init_only or not api_key:
             r_info = local_eval["routing"]  # type: ignore[assignment]
@@ -429,6 +639,9 @@ def main() -> int:
                     "id": qid,
                     "level": lvl,
                     "query": q,
+                    "retrieval_mode": ret_meta["retrieval_mode"],
+                    "embedding_model": ret_meta["embedding_model"],
+                    "semantic_fallback": ret_meta["semantic_fallback"],
                     "router_decision": r_info["router_decision"],  # type: ignore[index]
                     "matched_skill": r_info["routed_skill_id"],  # type: ignore[index]
                     "without_rag": "",
@@ -442,7 +655,15 @@ def main() -> int:
             continue
 
         dec, sid, reason = run_preflight_router_llm(
-            api_key, engine, q, local_eval, provider=args.provider, preferred_model=args.model, custom_endpoint=args.endpoint
+            api_key,
+            engine,
+            q,
+            local_eval,
+            provider=args.provider,
+            preferred_model=args.model,
+            custom_endpoint=args.endpoint,
+            retrieval_mode=str(ret_meta["retrieval_mode"]),
+            semantic_fallback=bool(ret_meta["semantic_fallback"]),
         )
         _, sys_prompt, usr_prompt = build_rag_prompts(
             common_prompt=engine.index["common_orchestrator_prompt"],
@@ -453,7 +674,11 @@ def main() -> int:
             flow_mode="direct_compare",
         )
 
-        print(f"[{qid:02d}/15] ({lvl:<9}) [{args.provider}] Router={dec:<15} Skill={sid:<28} ...", flush=True)
+        print(
+            f"[{qid:02d}/15] ({lvl:<9}) [{args.provider}/{ret_meta['retrieval_mode']}] "
+            f"Router={dec:<15} Skill={sid:<28} ...",
+            flush=True,
+        )
         raw_txt, raw_m, raw_ms, raw_in, raw_out = call_llm_with_failover(
             api_key, q, system_instruction="", max_output_tokens=2100, provider=args.provider, preferred_model=args.model, custom_endpoint=args.endpoint
         )
@@ -471,6 +696,9 @@ def main() -> int:
                 "id": qid,
                 "level": lvl,
                 "query": q,
+                "retrieval_mode": ret_meta["retrieval_mode"],
+                "embedding_model": ret_meta["embedding_model"],
+                "semantic_fallback": ret_meta["semantic_fallback"],
                 "router_decision": dec,
                 "router_reason": reason,
                 "matched_skill": sid,
@@ -492,6 +720,7 @@ def main() -> int:
     payload = {
         "execution_status": "TEMPLATE_AWAITING_API_KEY" if args.init_only else f"LIVE_{args.provider.upper()}_COMPLETED",
         "model_used": model_recorded,
+        "retrieval_mode": args.retrieval_mode,
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "items": out_items,
     }

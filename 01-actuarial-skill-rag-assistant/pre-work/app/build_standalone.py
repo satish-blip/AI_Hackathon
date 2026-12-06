@@ -26,6 +26,7 @@ def build_standalone() -> None:
     idx = json.loads(IDX_PATH.read_text(encoding="utf-8"))
 
     compact_index = {
+        "schema_version": idx.get("schema_version", "2.1"),
         "builder_threshold": idx["builder_threshold"],
         "qa_fallback_skill_id": idx["qa_fallback_skill_id"],
         "common_orchestrator_prompt": idx["common_orchestrator_prompt"],
@@ -39,6 +40,7 @@ def build_standalone() -> None:
                 "domain": s["domain"],
                 "intent_summary": s["intent_summary"],
                 "when_not_to_use": s.get("when_not_to_use", ""),
+                "embedding_text": s.get("embedding_text", ""),
                 "output_artifacts": s["output_artifacts"],
                 "stage1_markdown": s["stage1_markdown"],
                 "stage2_markdown": s["stage2_markdown"],
@@ -59,8 +61,8 @@ def build_standalone() -> None:
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Live Gemini API Actuarial Skill-RAG Studio with Pre-Flight Skill-Need Router, Actuary-First v2.0 Skills, and 15-Query Pricing Benchmark." />
-  <title>Actuarial Skill-RAG Studio — Pre-Flight Router &amp; Live Gemini Comparison</title>
+  <meta name="description" content="Multi-Provider Actuarial Skill-RAG Studio with Optional Hybrid (Lexical + Semantic RRF) Search, Pre-Flight Skill-Need Router, and 15-Query Pricing Benchmark." />
+  <title>Actuarial Skill-RAG Studio — Hybrid Retrieval, Pre-Flight Router &amp; Live Comparison</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
   <style>
@@ -87,6 +89,9 @@ def build_standalone() -> None:
         </button>
         <a class="btn-secondary-link" href="../docs/Actuarial-Skill-RAG-Pipeline-Architecture.pdf" target="_blank" rel="noopener">
           Pipeline Architecture PDF ↗
+        </a>
+        <a class="btn-secondary-link" href="../docs/Technical-Architecture-Deep-Dive.pdf" target="_blank" rel="noopener">
+          Technical Spec PDF ↗
         </a>
       </div>
     </header>
@@ -139,10 +144,37 @@ def build_standalone() -> None:
             id="custom-endpoint-input"
             type="text"
             class="api-key-input"
-            style="width:290px;"
+            style="width:260px;"
             placeholder="https://.../v1/chat/completions"
             autocomplete="off"
           />
+          <label class="api-label" for="custom-embed-endpoint-input">Embed URL (opt):</label>
+          <input
+            id="custom-embed-endpoint-input"
+            type="text"
+            class="api-key-input"
+            style="width:220px;"
+            placeholder="https://.../v1/embeddings"
+            autocomplete="off"
+          />
+          <input
+            id="custom-embed-model-input"
+            type="text"
+            class="api-key-input"
+            style="width:165px;"
+            placeholder="Embed model ID (opt)"
+            autocomplete="off"
+          />
+        </span>
+
+        <span style="display:inline-flex;align-items:center;gap:6px;">
+          <label class="api-label" for="retrieval-mode-select">Retrieval:</label>
+          <select id="retrieval-mode-select" class="select-control" onchange="onRetrievalModeChange()">
+            <option value="hybrid_rrf" selected>Hybrid: Lexical + Semantic (RRF Fusion)</option>
+            <option value="lexical_only">Lexical Only ($0 Local TF-IDF + Anchor)</option>
+            <option value="semantic_only">Semantic Embeddings Only (Dense Cosine)</option>
+            <option value="llm_full_catalog">Full-Catalog LLM Router (All 7 Skills)</option>
+          </select>
         </span>
 
         <span style="display:inline-flex;align-items:center;gap:6px;">
@@ -247,12 +279,13 @@ def build_standalone() -> None:
     <!-- Zone 2: Locked Studio Workspace Grid -->
     <main class="studio-grid">
 
-      <!-- Left Rail: Live Router Scores & Token Economy -->
+      <!-- Left Rail: Live Retrieval Scores & Token Economy -->
       <aside class="panel-card">
-        <div class="panel-kicker">Step 1 ($0 Shortlist) + Step 2 (Router)</div>
+        <div class="panel-kicker">Step 1 (Retrieval / Fusion) + Step 2 (Router)</div>
         <h2 class="panel-heading">7-Skill Scores &amp; Router Gate</h2>
 
         <div id="score-bars" class="score-list"></div>
+        <div id="retrieval-note-box" class="retrieval-note"></div>
 
         <div id="telemetry-panel" class="telemetry-box"></div>
 
@@ -282,7 +315,7 @@ def build_standalone() -> None:
     <section class="svg-pipeline-card" id="pipeline-svg-section" aria-labelledby="svg-heading">
       <div class="svg-header">
         <div>
-          <div class="panel-kicker">Live Pipeline State — Shows Vector Shortlist → Pre-Flight Skill-Need Router → Live Gemini</div>
+          <div class="panel-kicker">Live Pipeline State — Shows Hybrid/Lexical Retrieval → Pre-Flight Skill-Need Router → Live LLM</div>
           <h2 class="panel-heading" id="svg-heading" style="margin-bottom:0;">
             Reactive End-to-End Skill-RAG &amp; Pre-Flight Router Map
           </h2>
@@ -334,6 +367,9 @@ def build_standalone() -> None:
         protocol: "gemini",
         keyPlaceholder: "AIzaSy... (sessionStorage only)",
         fastModel: "gemini-3.5-flash-lite",
+        embeddingProtocol: "gemini",
+        embeddingUrl: "",
+        embeddingModels: ["gemini-embedding-001", "text-embedding-004"],
         models: [
           {{ id: "auto", label: "Auto-Fastest Healthy (3.5-flash-lite → 3.8-flash)" }},
           {{ id: "gemini-3.5-flash-lite", label: "gemini-3.5-flash-lite (Fast ~3s & Lowest Cost)" }},
@@ -352,6 +388,9 @@ def build_standalone() -> None:
         modelsUrl: "https://api.openai.com/v1/models",
         keyPlaceholder: "sk-proj-... or sk-... (sessionStorage only)",
         fastModel: "gpt-4o-mini",
+        embeddingProtocol: "openai",
+        embeddingUrl: "https://api.openai.com/v1/embeddings",
+        embeddingModels: ["text-embedding-3-small", "text-embedding-3-large"],
         models: [
           {{ id: "auto", label: "Auto-Fastest Healthy (gpt-4o-mini → gpt-4.1-mini)" }},
           {{ id: "gpt-4o-mini", label: "gpt-4o-mini (Fast & Low Cost)" }},
@@ -369,6 +408,9 @@ def build_standalone() -> None:
         modelsUrl: "https://api.anthropic.com/v1/models",
         keyPlaceholder: "sk-ant-... (sessionStorage only)",
         fastModel: "claude-haiku-4-5-20251001",
+        embeddingProtocol: null,
+        embeddingUrl: "",
+        embeddingModels: [],
         models: [
           {{ id: "auto", label: "Auto-Fastest Healthy (Haiku → Sonnet)" }},
           {{ id: "claude-sonnet-4-5-20250929", label: "claude-sonnet-4-5 (Flagship Actuarial)" }},
@@ -386,6 +428,9 @@ def build_standalone() -> None:
         modelsUrl: "https://openrouter.ai/api/v1/models",
         keyPlaceholder: "sk-or-v1-... (sessionStorage only)",
         fastModel: "openai/gpt-4o-mini",
+        embeddingProtocol: "openai",
+        embeddingUrl: "https://openrouter.ai/api/v1/embeddings",
+        embeddingModels: ["openai/text-embedding-3-small"],
         models: [
           {{ id: "auto", label: "Auto-Fastest (openai/gpt-4o-mini → gemini-2.5-flash)" }},
           {{ id: "openai/gpt-4o-mini", label: "openai/gpt-4o-mini" }},
@@ -403,6 +448,9 @@ def build_standalone() -> None:
         modelsUrl: "https://api.groq.com/openai/v1/models",
         keyPlaceholder: "gsk_... (sessionStorage only)",
         fastModel: "llama-3.3-70b-versatile",
+        embeddingProtocol: null,
+        embeddingUrl: "",
+        embeddingModels: [],
         models: [
           {{ id: "auto", label: "Auto-Fastest (llama-3.3-70b → llama-3.1-8b)" }},
           {{ id: "llama-3.3-70b-versatile", label: "llama-3.3-70b-versatile (Fast & Strong)" }},
@@ -418,6 +466,9 @@ def build_standalone() -> None:
         modelsUrl: "https://api.mistral.ai/v1/models",
         keyPlaceholder: "Mistral API key (sessionStorage only)",
         fastModel: "mistral-small-latest",
+        embeddingProtocol: "openai",
+        embeddingUrl: "https://api.mistral.ai/v1/embeddings",
+        embeddingModels: ["mistral-embed"],
         models: [
           {{ id: "auto", label: "Auto-Fastest (mistral-small → mistral-large)" }},
           {{ id: "mistral-small-latest", label: "mistral-small-latest (Fast & Low Cost)" }},
@@ -432,6 +483,9 @@ def build_standalone() -> None:
         modelsUrl: "https://api.deepseek.com/models",
         keyPlaceholder: "sk-... DeepSeek key (sessionStorage only)",
         fastModel: "deepseek-chat",
+        embeddingProtocol: null,
+        embeddingUrl: "",
+        embeddingModels: [],
         models: [
           {{ id: "auto", label: "Auto (deepseek-chat → deepseek-reasoner)" }},
           {{ id: "deepseek-chat", label: "deepseek-chat (DeepSeek-V3)" }},
@@ -445,6 +499,9 @@ def build_standalone() -> None:
         modelsUrl: "",
         keyPlaceholder: "Azure api-key or Bearer token",
         fastModel: "",
+        embeddingProtocol: "openai",
+        embeddingUrl: "",
+        embeddingModels: [],
         models: [
           {{ id: "__custom__", label: "Custom Model / Azure Deployment ID…" }}
         ]
@@ -453,6 +510,7 @@ def build_standalone() -> None:
 
     const RETIRED_OR_NON_TEXT_PATTERNS = /gemini-(1\\.|2\\.0|2\\.5-flash$|2\\.5-pro|3\\.5-flash$)|tts|image|imagen|veo|embedding|aqa|lyria|audio|live|robotics|computer-use|whisper|dall-e|moderation|realtime|transcribe|sora/i;
     const PER_ATTEMPT_TIMEOUT_MS = 22000;
+    const EMBED_TIMEOUT_MS = 8000;
 
     const SKILL_ANCHOR_REGEX = {{
       consulting_ppt_builder: /\\b(ppt|pptx|powerpoint|slide|slides|deck|storyboard|infographic|presentation)\\b/gi,
@@ -469,6 +527,7 @@ def build_standalone() -> None:
 
     const discoveredModelsByProvider = {{}};
     const lastWorkingModelByProvider = {{}};
+    const skillEmbeddingCache = {{}};
     let activeAbortController = null;
     let benchAbortController = null;
 
@@ -740,15 +799,74 @@ def build_standalone() -> None:
       }};
     }}
 
-    function routeQueryLocally(query, overrideVal = null) {{
+    function getSelectedRetrievalMode() {{
+      const el = document.getElementById("retrieval-mode-select");
+      return el ? el.value : "hybrid_rrf";
+    }}
+
+    function onRetrievalModeChange() {{
+      const mode = getSelectedRetrievalMode();
+      sessionStorage.setItem("llm_retrieval_mode", mode);
+      if (typeof renderLeftRail === "function") renderLeftRail();
+      renderReactiveSvg();
+    }}
+
+    function getCustomEmbedEndpoint() {{
+      const el = document.getElementById("custom-embed-endpoint-input");
+      const v = (el ? el.value : "").trim();
+      if (v) sessionStorage.setItem("llm_custom_embed_endpoint", v);
+      const saved = v || (sessionStorage.getItem("llm_custom_embed_endpoint") || "").trim();
+      if (saved) return saved;
+      const chatUrl = getCustomEndpoint();
+      if (chatUrl && /chat\\/completions/i.test(chatUrl)) {{
+        return chatUrl.replace(/chat\\/completions/i, "embeddings");
+      }}
+      return "";
+    }}
+
+    function getCustomEmbedModel() {{
+      const el = document.getElementById("custom-embed-model-input");
+      const v = (el ? el.value : "").trim();
+      if (v) sessionStorage.setItem("llm_custom_embed_model", v);
+      return v || (sessionStorage.getItem("llm_custom_embed_model") || "").trim();
+    }}
+
+    function denseCosine(vecA, vecB) {{
+      if (!Array.isArray(vecA) || !Array.isArray(vecB) || !vecA.length || vecA.length !== vecB.length) return 0;
+      let dot = 0, na = 0, nb = 0;
+      for (let i = 0; i < vecA.length; i++) {{
+        const a = Number(vecA[i]) || 0;
+        const b = Number(vecB[i]) || 0;
+        dot += a * b;
+        na += a * a;
+        nb += b * b;
+      }}
+      if (na === 0 || nb === 0) return 0;
+      return dot / (Math.sqrt(na) * Math.sqrt(nb));
+    }}
+
+    function calibrateSemanticCosine(rawCos, floor = 0.35, span = 0.55) {{
+      return Number(Math.max(0, Math.min(0.98, (rawCos - floor) / span)).toFixed(3));
+    }}
+
+    function routeQueryLocally(query, overrideVal = null, retrievalMode = null) {{
       const ov = overrideVal !== null ? overrideVal : document.getElementById("skill-override-select").value;
+      const rMode = retrievalMode || getSelectedRetrievalMode();
       const qv = queryVec(query);
       const scores = INDEX.skills.map(s => {{
         const pos = asymmetricSim(qv, s.pos_vec);
         const neg = asymmetricSim(qv, s.neg_vec);
         const boost = anchorBoostForQuery(query, s.skill_id);
-        const conf = Number(Math.max(0, Math.min(0.98, (pos - 0.30 * neg) * 0.72 + boost)).toFixed(3));
-        return {{ skill_id: s.skill_id, title: s.title, confidence: conf }};
+        const lexConf = Number(Math.max(0, Math.min(0.98, (pos - 0.30 * neg) * 0.72 + boost)).toFixed(3));
+        return {{
+          skill_id: s.skill_id,
+          title: s.title,
+          lexical_score: lexConf,
+          raw_semantic_cosine: null,
+          semantic_score: null,
+          rrf_score: null,
+          confidence: lexConf
+        }};
       }}).sort((a, b) => b.confidence - a.confidence);
 
       const top = scores[0];
@@ -777,7 +895,16 @@ def build_standalone() -> None:
         : classifySkillNeedLocally(query, scores, routedSid);
 
       const finalSid = SKILLS_BY_ID[localNeed.skill_id] ? localNeed.skill_id : routedSid;
+      const fusionFormula = rMode === "llm_full_catalog"
+        ? "Full-Catalog Pre-Flight LLM Router (all 7 skills evaluated directly)"
+        : "AsymmetricContrastiveTFIDF(pos - 0.30 * neg) * 0.72 + AnchorBoost";
+
       return {{
+        retrieval_mode: rMode,
+        fusion_formula: fusionFormula,
+        embedding_model: "",
+        semantic_fallback: false,
+        fallback_note: "",
         router_decision: localNeed.decision,
         router_reason: localNeed.reason,
         router_source: localNeed.source,
@@ -793,17 +920,242 @@ def build_standalone() -> None:
       }};
     }}
 
+    function applyHybridFusion(query, baseRouting, semanticCosines, retrievalMode, embedModelUsed) {{
+      if (baseRouting.manual_locked) return baseRouting;
+      const rrfK = 60, wLex = 0.45, wSem = 0.55;
+      const enriched = baseRouting.scores.map(row => {{
+        const rawCos = typeof semanticCosines[row.skill_id] === "number" ? semanticCosines[row.skill_id] : null;
+        const semScore = rawCos !== null ? calibrateSemanticCosine(rawCos) : null;
+        return {{
+          ...row,
+          raw_semantic_cosine: rawCos !== null ? Number(rawCos.toFixed(4)) : null,
+          semantic_score: semScore,
+          rrf_score: null
+        }};
+      }});
+
+      const lexRanked = [...enriched].sort((a, b) => b.lexical_score - a.lexical_score);
+      const semRanked = [...enriched].sort((a, b) => (b.semantic_score ?? -1) - (a.semantic_score ?? -1));
+      const rankLex = {{}}, rankSem = {{}};
+      lexRanked.forEach((r, idx) => {{ rankLex[r.skill_id] = idx + 1; }});
+      semRanked.forEach((r, idx) => {{ rankSem[r.skill_id] = idx + 1; }});
+
+      enriched.forEach(r => {{
+        const rrfRaw = (wLex / (rrfK + rankLex[r.skill_id])) + (wSem / (rrfK + rankSem[r.skill_id]));
+        const rrfNorm = Number(Math.min(1.0, rrfRaw * (rrfK + 1.0)).toFixed(3));
+        r.rrf_score = rrfNorm;
+        if (retrievalMode === "semantic_only") {{
+          r.confidence = Number((r.semantic_score ?? r.lexical_score).toFixed(3));
+        }} else {{
+          const sLex = r.lexical_score;
+          const sSem = r.semantic_score ?? 0;
+          r.confidence = Number(Math.max(0, Math.min(0.98, 0.40 * sLex + 0.40 * sSem + 0.20 * rrfNorm)).toFixed(3));
+        }}
+      }});
+
+      enriched.sort((a, b) => (b.confidence - a.confidence) || ((b.rrf_score ?? 0) - (a.rrf_score ?? 0)) || (b.lexical_score - a.lexical_score));
+
+      const top = enriched[0];
+      const runnerUp = enriched[1];
+      let routedSid = top.skill_id;
+      let triggeredFallback = false;
+      const dominates = top.confidence >= 0.18 && top.confidence >= 1.75 * Math.max(0.01, runnerUp.confidence);
+      if (routedSid !== INDEX.qa_fallback_skill_id && top.confidence < INDEX.builder_threshold && !dominates) {{
+        routedSid = INDEX.qa_fallback_skill_id;
+        triggeredFallback = true;
+      }}
+
+      const localNeed = classifySkillNeedLocally(query, enriched, routedSid);
+      const finalSid = SKILLS_BY_ID[localNeed.skill_id] ? localNeed.skill_id : routedSid;
+      const formula = retrievalMode === "semantic_only"
+        ? `Dense Cosine Calibrated((cos - 0.35) / 0.55) [${{embedModelUsed}}]`
+        : `0.40*S_lex + 0.40*S_sem + 0.20*RRF_norm(k=60, w_lex=0.45, w_sem=0.55) [${{embedModelUsed}}]`;
+
+      return {{
+        ...baseRouting,
+        retrieval_mode: retrievalMode,
+        fusion_formula: formula,
+        embedding_model: embedModelUsed,
+        semantic_fallback: false,
+        fallback_note: "",
+        router_decision: localNeed.decision,
+        router_reason: localNeed.reason,
+        router_source: localNeed.source,
+        routed_skill_id: finalSid,
+        skill: SKILLS_BY_ID[finalSid],
+        confidence: top.confidence,
+        margin: Number((top.confidence - runnerUp.confidence).toFixed(3)),
+        runner_up_id: runnerUp.skill_id,
+        is_qa: localNeed.decision === "NO_SKILL_NEEDED",
+        triggered_fallback: triggeredFallback,
+        scores: enriched
+      }};
+    }}
+
+    async function fetchEmbeddingsForTexts({{ providerId, apiKey, embedModel, texts, taskType, parentSignal }}) {{
+      const cfg = PROVIDER_CATALOG[providerId] || PROVIDER_CATALOG.gemini;
+      const ctrl = new AbortController();
+      const timeoutId = setTimeout(() => ctrl.abort("EMBED_TIMEOUT"), EMBED_TIMEOUT_MS);
+      const onParent = () => ctrl.abort("USER_STOPPED");
+      if (parentSignal) parentSignal.addEventListener("abort", onParent, {{ once: true }});
+
+      try {{
+        let url = "";
+        let headers = {{ "Content-Type": "application/json" }};
+        let body = {{}};
+
+        if (cfg.embeddingProtocol === "gemini") {{
+          url = `https://generativelanguage.googleapis.com/v1beta/models/${{encodeURIComponent(embedModel)}}:batchEmbedContents?key=${{encodeURIComponent(apiKey)}}`;
+          body = {{
+            requests: texts.map(t => ({{
+              model: `models/${{embedModel}}`,
+              content: {{ parts: [{{ text: String(t || "") }}] }},
+              taskType: taskType || "RETRIEVAL_DOCUMENT"
+            }}))
+          }};
+        }} else {{
+          url = providerId === "custom" ? getCustomEmbedEndpoint() : cfg.embeddingUrl;
+          if (!url) return {{ ok: false, status: 400, message: "No embeddings URL configured." }};
+          if (/\\.openai\\.azure\\.com/i.test(url)) headers["api-key"] = apiKey;
+          else headers["Authorization"] = `Bearer ${{apiKey}}`;
+          if (providerId === "openrouter") {{
+            headers["HTTP-Referer"] = window.location.href;
+            headers["X-Title"] = "Actuarial Skill-RAG Studio";
+          }}
+          body = {{ model: embedModel, input: texts }};
+        }}
+
+        const resp = await fetch(url, {{
+          method: "POST",
+          headers,
+          body: JSON.stringify(body),
+          signal: ctrl.signal
+        }});
+        clearTimeout(timeoutId);
+        if (parentSignal) parentSignal.removeEventListener("abort", onParent);
+
+        const data = await resp.json().catch(() => ({{}}));
+        if (!resp.ok) {{
+          return {{ ok: false, status: resp.status, message: data.error?.message || data.message || `HTTP ${{resp.status}}` }};
+        }}
+
+        if (cfg.embeddingProtocol === "gemini") {{
+          const vectors = (data.embeddings || []).map(e => e.values || []);
+          if (vectors.length !== texts.length) return {{ ok: false, status: 500, message: "Incomplete Gemini embedding batch." }};
+          return {{ ok: true, modelUsed: embedModel, vectors }};
+        }}
+
+        const sorted = Array.isArray(data.data) ? [...data.data].sort((a, b) => (a.index ?? 0) - (b.index ?? 0)) : [];
+        const vectors = sorted.map(d => d.embedding || []);
+        if (vectors.length !== texts.length) return {{ ok: false, status: 500, message: "Incomplete OpenAI-compatible embedding batch." }};
+        return {{ ok: true, modelUsed: embedModel, vectors }};
+      }} catch (err) {{
+        clearTimeout(timeoutId);
+        if (parentSignal) parentSignal.removeEventListener("abort", onParent);
+        if (parentSignal?.aborted || err.userStopped) throw err;
+        return {{ ok: false, status: 500, message: err.message || "Embedding network/CORS error" }};
+      }}
+    }}
+
+    async function ensureSkillEmbeddings(providerId, apiKey, parentSignal) {{
+      const cfg = PROVIDER_CATALOG[providerId] || PROVIDER_CATALOG.gemini;
+      if (!cfg.embeddingProtocol) {{
+        return {{ ok: false, reason: `${{cfg.label}} has no browser embeddings endpoint — auto-switched to Lexical + Full-Catalog LLM Router.` }};
+      }}
+      let embedCandidates = [...(cfg.embeddingModels || [])];
+      if (providerId === "custom") {{
+        const customM = getCustomEmbedModel();
+        if (customM) embedCandidates = [customM];
+      }}
+      if (!embedCandidates.length) {{
+        return {{ ok: false, reason: `No embedding model specified for ${{cfg.label}} — using Lexical + Full-Catalog LLM Router.` }};
+      }}
+
+      for (const em of embedCandidates) {{
+        const cKey = `${{providerId}}:${{em}}`;
+        if (skillEmbeddingCache[cKey]) {{
+          return {{ ok: true, modelUsed: em, vectorsBySkill: skillEmbeddingCache[cKey] }};
+        }}
+        const skillTexts = INDEX.skills.map(s => s.embedding_text || `${{s.title}}. ${{s.intent_summary}}`);
+        const res = await fetchEmbeddingsForTexts({{
+          providerId,
+          apiKey,
+          embedModel: em,
+          texts: skillTexts,
+          taskType: "RETRIEVAL_DOCUMENT",
+          parentSignal
+        }});
+        if (res.ok) {{
+          const map = {{}};
+          INDEX.skills.forEach((s, idx) => {{ map[s.skill_id] = res.vectors[idx]; }});
+          skillEmbeddingCache[cKey] = map;
+          return {{ ok: true, modelUsed: em, vectorsBySkill: map }};
+        }}
+      }}
+      return {{ ok: false, reason: `${{cfg.label}} embedding call unavailable — safely fell back to Lexical + Full-Catalog LLM Router.` }};
+    }}
+
+    async function resolveRetrievalAndRouting(providerId, apiKey, query, baseRouting, parentSignal) {{
+      const mode = baseRouting.retrieval_mode || getSelectedRetrievalMode();
+      if (baseRouting.manual_locked || mode === "lexical_only" || mode === "llm_full_catalog") {{
+        return baseRouting;
+      }}
+
+      const skillEmbRes = await ensureSkillEmbeddings(providerId, apiKey, parentSignal);
+      if (!skillEmbRes.ok) {{
+        return {{
+          ...baseRouting,
+          semantic_fallback: true,
+          fallback_note: skillEmbRes.reason,
+          fusion_formula: "Fallback: Lexical Shortlist + Full-Catalog (All 7) Pre-Flight LLM Router"
+        }};
+      }}
+
+      const qEmbRes = await fetchEmbeddingsForTexts({{
+        providerId,
+        apiKey,
+        embedModel: skillEmbRes.modelUsed,
+        texts: [query],
+        taskType: "RETRIEVAL_QUERY",
+        parentSignal
+      }});
+      if (!qEmbRes.ok || !qEmbRes.vectors?.length) {{
+        return {{
+          ...baseRouting,
+          semantic_fallback: true,
+          fallback_note: "Query embedding failed — safely fell back to Lexical + Full-Catalog LLM Router.",
+          fusion_formula: "Fallback: Lexical Shortlist + Full-Catalog (All 7) Pre-Flight LLM Router"
+        }};
+      }}
+
+      const qVec = qEmbRes.vectors[0];
+      const cosMap = {{}};
+      INDEX.skills.forEach(s => {{
+        cosMap[s.skill_id] = denseCosine(qVec, skillEmbRes.vectorsBySkill[s.skill_id]);
+      }});
+      return applyHybridFusion(query, baseRouting, cosMap, mode, skillEmbRes.modelUsed);
+    }}
+
     async function runPreFlightRouterLLM(providerId, apiKey, query, baseRouting, parentSignal) {{
       if (baseRouting.manual_locked) return baseRouting;
-      const topCandidates = baseRouting.scores.slice(0, 2).map(c => {{
+      const useFullCatalog = baseRouting.retrieval_mode === "llm_full_catalog" || baseRouting.semantic_fallback;
+      const candidateSlice = useFullCatalog ? baseRouting.scores : baseRouting.scores.slice(0, 3);
+      const candidateScopeLabel = useFullCatalog
+        ? `FULL 7-SKILL CATALOG`
+        : `TOP-${{candidateSlice.length}} (${{baseRouting.retrieval_mode.toUpperCase()}})`;
+
+      const topCandidates = candidateSlice.map(c => {{
         const sk = SKILLS_BY_ID[c.skill_id];
-        return `- ${{sk.skill_id}} (score ${{c.confidence}}): Deliverable=${{(sk.output_artifacts || []).join(",")}} | Purpose=${{sk.intent_summary}} | When NOT to enforce=${{sk.when_not_to_use}}`;
+        const parts = [`Fused=${{c.confidence}}`, `Lex=${{c.lexical_score}}`];
+        if (c.semantic_score !== null) parts.push(`Sem=${{c.semantic_score}}`);
+        if (c.rrf_score !== null) parts.push(`RRF=${{c.rrf_score}}`);
+        return `- ${{sk.skill_id}} (${{parts.join(", ")}}): Deliverable=${{(sk.output_artifacts || []).join(",")}} | Purpose=${{sk.intent_summary}} | When NOT to enforce=${{sk.when_not_to_use}}`;
       }}).join("\\n");
 
       const routerPrompt = `You are a strict Pre-Flight Skill-Need Router for a P&C Actuarial AI Assistant.
 Decide BEFORE generation whether the user's question needs a deliverable-building skill template.
 
-CANDIDATE SKILLS:
+CANDIDATE SKILLS [${{candidateScopeLabel}}]:
 ${{topCandidates}}
 
 DECISION RULES:
@@ -855,7 +1207,7 @@ Return ONLY valid JSON: {{"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEED
           ...baseRouting,
           router_decision: dec,
           router_reason: String(parsed.reason || baseRouting.router_reason),
-          router_source: `Live Router (${{res.modelUsed}})`,
+          router_source: `Live Router (${{res.modelUsed}}, ${{useFullCatalog ? "All-7" : "Top-3"}})`,
           routed_skill_id: sid,
           skill: SKILLS_BY_ID[sid],
           is_qa: dec === "NO_SKILL_NEEDED"
@@ -1400,8 +1752,11 @@ Return ONLY valid JSON: {{"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEED
           renderWorkbench();
         }});
 
-      // Step 2 on Right: Pre-Flight Skill-Need Router -> Governed Generation
+      // Step 2 on Right: Optional Semantic + Hybrid Fusion Retrieval -> Pre-Flight Router -> Governed Generation
       const pRight = (async () => {{
+        routing = await resolveRetrievalAndRouting(providerId, apiKey, query, routing, signal);
+        appState.routing = routing;
+        renderLeftRail();
         routing = await runPreFlightRouterLLM(providerId, apiKey, query, routing, signal);
         appState.routing = routing;
         const built = buildSkillRagPrompts(query, routing, flowMode);
@@ -1442,6 +1797,8 @@ Return ONLY valid JSON: {{"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEED
         appState.logs.unshift({{
           timestamp: new Date().toISOString(),
           provider: providerId,
+          retrieval_mode: appState.routing.retrieval_mode || "lexical_only",
+          embedding_model: appState.routing.embedding_model || "none",
           query,
           router_decision: appState.routing.router_decision,
           matched_skill: appState.routing.routed_skill_id,
@@ -1624,6 +1981,7 @@ Return ONLY valid JSON:
 
         try {{
           let r = routeQueryLocally(row.query, "auto");
+          r = await resolveRetrievalAndRouting(providerId, apiKey, row.query, r, signal);
           r = await runPreFlightRouterLLM(providerId, apiKey, row.query, r, signal);
           const built = buildSkillRagPrompts(row.query, r, "direct_compare");
           row.routerDecision = r.router_decision;
@@ -2003,9 +2361,20 @@ Return ONLY valid JSON:
 
     function renderLeftRail() {{
       const scoresEl = document.getElementById("score-bars");
+      const noteBox = document.getElementById("retrieval-note-box");
       const r = appState.routing;
 
       if (!r) {{
+        const selMode = typeof getSelectedRetrievalMode === "function" ? getSelectedRetrievalMode() : "hybrid_rrf";
+        if (noteBox) {{
+          noteBox.textContent = selMode === "hybrid_rrf"
+            ? "Hybrid RRF ready: Lexical + Dense Semantic (auto-fallback to All-7 LLM Router if provider lacks embeddings)."
+            : (selMode === "semantic_only"
+              ? "Dense Semantic Cosine ready: queries + v2.1 skill descriptions embedded on demand."
+              : (selMode === "llm_full_catalog"
+                ? "Full-Catalog LLM Router: passes all 7 skills directly to Pre-Flight LLM."
+                : "Lexical Only: $0 deterministic TF-IDF + Contrastive Anchor scoring."));
+        }}
         scoresEl.innerHTML = INDEX.skills.map(s => `
           <div class="score-row">
             <div class="score-meta"><span class="score-name">${{esc(s.skill_id)}}</span><span>—</span></div>
@@ -2018,10 +2387,14 @@ Return ONLY valid JSON:
 
         document.getElementById("telemetry-panel").innerHTML = `
           <div style="font-weight:700; color:var(--ink-900);">Waiting for Live Run</div>
-          <div style="color:var(--ink-500);">Click <strong>Run Live Gemini Comparison</strong> to run the Pre-Flight Router and compare Raw (Amber) vs. Skill-RAG (Teal).</div>
+          <div style="color:var(--ink-500);">Click <strong>Run Live LLM Comparison</strong> to run the Retriever + Pre-Flight Router and compare Raw (Amber) vs. Skill-RAG (Teal).</div>
         `;
         document.getElementById("recent-logs").innerHTML = `<div style="font-size:12px;color:var(--ink-400);">No runs executed in this session yet.</div>`;
         return;
+      }}
+
+      if (noteBox) {{
+        noteBox.textContent = r.fallback_note || r.fusion_formula || `Mode: ${{r.retrieval_mode || "lexical_only"}}`;
       }}
 
       scoresEl.innerHTML = r.scores.map(s => {{
@@ -2030,6 +2403,15 @@ Return ONLY valid JSON:
         const fillCls = isWin
           ? (r.router_decision === "ENFORCE_SKILL" ? "winner" : (r.router_decision === "REFERENCE_ONLY" ? "ref-winner" : "qa-winner"))
           : "";
+        const lexStr = (s.lexical_score !== undefined && s.lexical_score !== null)
+          ? Number(s.lexical_score).toFixed(2)
+          : Number(s.confidence).toFixed(2);
+        const semStr = (s.semantic_score !== undefined && s.semantic_score !== null)
+          ? Number(s.semantic_score).toFixed(2)
+          : null;
+        const rrfStr = (s.rrf_score !== undefined && s.rrf_score !== null)
+          ? Number(s.rrf_score).toFixed(2)
+          : null;
         return `
           <div class="score-row">
             <div class="score-meta">
@@ -2039,6 +2421,11 @@ Return ONLY valid JSON:
             <div class="score-track">
               <div class="score-fill ${{fillCls}}" style="width: ${{pct}}%"></div>
               <div class="threshold-marker" title="τ = 0.32"></div>
+            </div>
+            <div class="score-subtags">
+              <span class="subtag-lex">Lex ${{lexStr}}</span>
+              ${{semStr !== null ? `<span class="subtag-sem">Sem ${{semStr}}</span>` : ""}}
+              ${{rrfStr !== null ? `<span class="subtag-rrf">RRF ${{rrfStr}}</span>` : ""}}
             </div>
           </div>
         `;
@@ -2050,6 +2437,8 @@ Return ONLY valid JSON:
 
       document.getElementById("telemetry-panel").innerHTML = `
         <div style="font-weight:700; color:var(--ink-900);">Router &amp; Token Telemetry</div>
+        <div class="telemetry-row"><span>Retrieval Mode:</span><span class="mono">${{esc(r.retrieval_mode || "lexical_only")}}</span></div>
+        <div class="telemetry-row"><span>Embed Model:</span><span class="mono">${{esc(trunc(r.embedding_model || "none ($0)", 19))}}</span></div>
         <div class="telemetry-row"><span>Router Gate:</span><strong class="mono">${{esc(r.router_decision)}}</strong></div>
         <div class="telemetry-row"><span>Target Skill:</span><span class="mono">${{esc(trunc(r.routed_skill_id, 19))}}</span></div>
         <div class="telemetry-row"><span>Active Model:</span><span class="mono">${{esc(appState.right.model || "…")}}</span></div>
@@ -2092,8 +2481,8 @@ Return ONLY valid JSON:
             <div class="blank-title">${{isRight ? "With Actuarial Skill-RAG (Teal) — Blank Until Live Run" : "Without Skill-RAG (Amber) — Blank Until Live Run"}}</div>
             <div style="max-width: 340px; font-size: 12.5px;">
               ${{isRight
-                ? "Fixed 620px scrollable card. When you click <strong>Run Live Gemini Comparison</strong>, the Pre-Flight Router decides beforehand whether to enforce a skill, use domain concepts only, or skip skills."
-                : "Fixed 620px scrollable card. Sends your raw prompt directly to the exact same Gemini model with zero RAG augmentation."}}
+                ? "Fixed 620px scrollable card. When you click <strong>Run Live LLM Comparison</strong>, the Retriever + Pre-Flight Router decide beforehand whether to enforce a skill, use domain concepts only, or skip skills."
+                : "Fixed 620px scrollable card. Sends your raw prompt directly to the exact same selected LLM with zero RAG augmentation."}}
             </div>
           </div>
         `;
@@ -2103,7 +2492,7 @@ Return ONLY valid JSON:
         return `
           <div class="loading-box">
             <div class="spinner"></div>
-            <div style="font-weight:700;">Calling Gemini Live (<span class="mono">${{esc(side.model)}}</span>)… <span class="live-elapsed mono">0.0s</span></div>
+            <div style="font-weight:700;">Calling Live LLM (<span class="mono">${{esc(side.model)}}</span>)… <span class="live-elapsed mono">0.0s</span></div>
             <div style="font-size:12px; color:var(--ink-500);">
               Static card size locked • Click <strong>⏹ Stop Generation</strong> anytime
             </div>
@@ -2115,7 +2504,7 @@ Return ONLY valid JSON:
         return `
           <div class="blank-placeholder" style="border-color:var(--warn-border); background:var(--warn-bg); color:var(--warn-ink);">
             <div class="blank-title" style="color:var(--warn-ink);">⏹ Generation Stopped by User</div>
-            <div style="font-size:12.5px;">In-flight Gemini request cancelled cleanly.</div>
+            <div style="font-size:12.5px;">In-flight LLM request cancelled cleanly.</div>
           </div>
         `;
       }}
@@ -2123,7 +2512,7 @@ Return ONLY valid JSON:
       if (side.status === "error") {{
         return `
           <div class="blank-placeholder" style="border-color:var(--risk-border); background:var(--risk-bg); color:var(--risk-ink);">
-            <div class="blank-title" style="color:var(--risk-ink);">Gemini API Error</div>
+            <div class="blank-title" style="color:var(--risk-ink);">LLM API Error</div>
             <div class="mono" style="font-size:12px;">${{esc(side.error)}}</div>
             <button class="btn-small" style="margin-top:8px;" onclick="runLiveComparison()">Retry Live Run ↻</button>
           </div>
@@ -2218,7 +2607,7 @@ Return ONLY valid JSON:
         pill.textContent = "IDLE — WAITING FOR LIVE QUERY";
         pill.className = "badge badge-neutral";
       }} else if (phase === "running") {{
-        pill.textContent = `ROUTING & CALLING GEMINI (${{appState.right.model}})…`;
+        pill.textContent = `ROUTING & CALLING LLM (${{appState.right.model}})…`;
         pill.className = "badge badge-warn";
       }} else {{
         pill.textContent = `${{r.router_decision}} → ${{r.routed_skill_id.toUpperCase()}} (${{appState.right.latencyMs}} ms)`;
@@ -2268,13 +2657,13 @@ Return ONLY valid JSON:
             <text x="25" y="168" font-size="10" font-family="monospace" fill="#475569">${{hasRun ? estimateTokens(appState.query) + " query tok" : "Type query above"}}</text>
           </g>
 
-          <!-- Node 2: $0 Vector Shortlist -->
+          <!-- Node 2: Retrieval / Shortlist Stage -->
           <g class="svg-node" onclick="selectSvgNode('router')" ${{ring("router")}}>
             <rect class="node-box" x="210" y="104" width="172" height="92" rx="10" fill="#ffffff" stroke="${{hasRun ? C_PRIMARY : C_MUTED_STROKE}}" stroke-width="2"/>
-            <text x="222" y="124" font-size="10" font-weight="700" fill="${{hasRun ? C_PRIMARY : C_MUTED_TEXT}}">2. $0 VECTOR SHORTLIST</text>
-            <text x="222" y="144" font-size="11" font-weight="700" fill="${{C_INK}}">${{hasRun ? esc(trunc(r.scores[0].skill_id, 21)) : "7 v2.0 Skills"}}</text>
-            <text x="222" y="162" font-size="10" font-family="monospace" fill="#334155">${{hasRun ? `Top1: ${{r.scores[0].confidence.toFixed(2)}} (+${{r.margin.toFixed(2)}})` : "Contrastive Block-0"}}</text>
-            <text x="222" y="180" font-size="10" font-weight="600" fill="#475569">Shortlists Top-2 Skills</text>
+            <text x="222" y="124" font-size="10" font-weight="700" fill="${{hasRun ? C_PRIMARY : C_MUTED_TEXT}}">${{((m) => (m === "llm_full_catalog" || (hasRun && r.semantic_fallback)) ? "2. FULL-CATALOG ROUTER" : (m === "hybrid_rrf" ? "2. HYBRID LEX+SEM (RRF)" : (m === "semantic_only" ? "2. DENSE SEMANTIC" : "2. $0 LEXICAL VECTOR")))(hasRun ? r.retrieval_mode : getSelectedRetrievalMode())}}</text>
+            <text x="222" y="144" font-size="11" font-weight="700" fill="${{C_INK}}">${{hasRun ? esc(trunc(r.scores[0].skill_id, 21)) : "7 v2.1 Skills"}}</text>
+            <text x="222" y="162" font-size="10" font-family="monospace" fill="#334155">${{hasRun ? `Top1: ${{r.scores[0].confidence.toFixed(2)}} (+${{r.margin.toFixed(2)}})` : "TF-IDF / Cosine / RRF"}}</text>
+            <text x="222" y="180" font-size="10" font-weight="600" fill="#475569">${{((m) => (m === "llm_full_catalog" || (hasRun && r.semantic_fallback)) ? "Evaluates All 7 Skills" : "Shortlists Top-3 Skills")(hasRun ? r.retrieval_mode : getSelectedRetrievalMode())}}</text>
           </g>
 
           <!-- Node 3: Pre-Flight Skill-Need Router Gate -->
@@ -2323,7 +2712,7 @@ Return ONLY valid JSON:
 
       const DETAILS = {{
         query: hasRun ? `<strong>Node 1 (Actuary Query):</strong> <em>"${{esc(trunc(appState.query, 80))}}"</em>` : `<strong>Node 1 (Idle):</strong> Enter any pricing or reserving question above.`,
-        router: hasRun ? `<strong>Node 2 ($0 Vector Shortlist):</strong> Top candidate <code>${{esc(r.scores[0].skill_id)}}</code> (score <code>${{r.scores[0].confidence.toFixed(2)}}</code>).` : `<strong>Node 2 ($0 Shortlist):</strong> Contrastive Block-0 TF-IDF + bigram shortlist.`,
+        router: hasRun ? `<strong>Node 2 (Retriever — ${{esc(r.retrieval_mode || "lexical_only")}}):</strong> Top candidate <code>${{esc(r.scores[0].skill_id)}}</code> (score <code>${{r.scores[0].confidence.toFixed(2)}}</code>; Lex <code>${{(r.scores[0].lexical_score ?? r.scores[0].confidence).toFixed(2)}}</code>${{r.scores[0].semantic_score != null ? ` · Sem <code>${{r.scores[0].semantic_score.toFixed(2)}}</code>` : ""}}${{r.scores[0].rrf_score != null ? ` · RRF <code>${{r.scores[0].rrf_score.toFixed(2)}}</code>` : ""}}).${{r.fallback_note ? ` <em>${{esc(r.fallback_note)}}</em>` : ""}}` : `<strong>Node 2 (Hybrid / Lexical / Semantic Retriever):</strong> Combines Block-0 TF-IDF with optional Dense Embeddings via RRF (<code>k=60</code>), or routes All-7 skills via LLM.`,
         gate: hasRun ? `<strong>Node 3 (Pre-Flight Router Verdict — ${{esc(r.router_decision)}}):</strong> ${{esc(r.router_reason)}}` : `<strong>Node 3 (Pre-Flight Router):</strong> Decides beforehand whether a skill blueprint is needed so small skill libraries never hijack exploratory questions.`,
         enforce: `<strong>Lane A (ENFORCE_SKILL):</strong> Activated only when the actuary explicitly wants that skill's storyboard, Excel sheet, slip extraction, loss-run tie-out, or rater sensitivity map.`,
         reference: `<strong>Lane B (REFERENCE_ONLY):</strong> Uses the matched skill purely for P&amp;C domain concepts (e.g., rater base rates, relativities, collars) while forbidding unrequested HTML/PPT/Excel build templates.`,
@@ -2349,7 +2738,20 @@ Return ONLY valid JSON:
       if (savedProv && PROVIDER_CATALOG[savedProv]) {{
         document.getElementById("provider-select").value = savedProv;
       }}
+      const savedMode = sessionStorage.getItem("llm_retrieval_mode");
+      const modeSel = document.getElementById("retrieval-mode-select");
+      if (savedMode && modeSel && [...modeSel.options].some(o => o.value === savedMode)) {{
+        modeSel.value = savedMode;
+      }}
+      const savedEmbedEndpoint = sessionStorage.getItem("llm_custom_embed_endpoint");
+      const embedEndpointEl = document.getElementById("custom-embed-endpoint-input");
+      if (savedEmbedEndpoint && embedEndpointEl) embedEndpointEl.value = savedEmbedEndpoint;
+      const savedEmbedModel = sessionStorage.getItem("llm_custom_embed_model");
+      const embedModelEl = document.getElementById("custom-embed-model-input");
+      if (savedEmbedModel && embedModelEl) embedModelEl.value = savedEmbedModel;
+
       onProviderChange();
+      if (typeof onRetrievalModeChange === "function") onRetrievalModeChange();
 
       const pid = getSelectedProvider();
       const savedKey = getApiKey(pid);
@@ -2368,6 +2770,14 @@ Return ONLY valid JSON:
       }});
       document.getElementById("custom-endpoint-input").addEventListener("change", () => getCustomEndpoint());
       document.getElementById("custom-model-input").addEventListener("change", () => getSelectedModel());
+      if (embedEndpointEl) embedEndpointEl.addEventListener("change", () => {{
+        sessionStorage.setItem("llm_custom_embed_endpoint", embedEndpointEl.value.trim());
+        if (typeof getCustomEmbedEndpoint === "function") getCustomEmbedEndpoint();
+      }});
+      if (embedModelEl) embedModelEl.addEventListener("change", () => {{
+        sessionStorage.setItem("llm_custom_embed_model", embedModelEl.value.trim());
+        if (typeof getCustomEmbedModel === "function") getCustomEmbedModel();
+      }});
       document.getElementById("live-query-input").addEventListener("keydown", ev => {{
         if (ev.key === "Enter") {{ ev.preventDefault(); runLiveComparison(); }}
       }});
@@ -2379,7 +2789,7 @@ Return ONLY valid JSON:
 """
     OUT_PATH.write_text(html, encoding="utf-8")
     (APP_DIR / "static" / "index.html").write_text(html, encoding="utf-8")
-    print(f"Built upgraded Live Gemini standalone_studio.html ({OUT_PATH.stat().st_size} bytes)")
+    print(f"Built upgraded Live Multi-Provider Hybrid-RAG standalone_studio.html ({OUT_PATH.stat().st_size} bytes)")
 
 
 if __name__ == "__main__":

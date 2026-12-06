@@ -1,28 +1,37 @@
-# Project 01 (`pre-work` `v2.0`) — Pre-Flight Skill-Need Router, Actuary-First Skills & Live Gemini Studio
+# Project 01 (`pre-work` `v2.1`) — Hybrid Lexical + Semantic RRF, Pre-Flight Skill-Need Router & Live Studio
 
-This `pre-work/` directory contains our **7 Actuary-First `v2.0` RAG Skills**, **Pre-Flight Skill-Need Router**, **Common Actuarial Orchestrator (`v1.1`)**, **3-Sheet Pipeline Architecture PDF**, **15-Query Pricing Actuary Benchmark (`RAG_vs_Raw_Benchmark.xlsx`)**, and the **Live Gemini Comparison Studio**.
+This `pre-work/` directory contains our **7 Actuary-First `v2.1` RAG Skills**, **Optional Hybrid Retrieval (`Lexical + Dense Semantic RRF Fusion`)**, **Anti-Hijacking Pre-Flight Skill-Need Router**, **Common Actuarial Orchestrator (`496 tok`)**, **Technical Architecture Deep-Dive Docs (`.md` + `.pdf`)**, **15-Query Pricing Actuary Benchmark (`RAG_vs_Raw_Benchmark.xlsx`)**, and the **Live Multi-Provider Comparison Studio**.
 
 ---
 
-## 1. Quick Start — Open the Live Multi-Provider LLM Comparison Studio
+## 1. Quick Start — Open the Live Multi-Provider Hybrid-RAG Studio
 
-- **Open Live Web App (GitHub Pages):** **[Launch Actuarial Skill-RAG Live Proof Studio ↗](https://satish-blip.github.io/AI_Hackathon/01-actuarial-skill-rag-assistant/pre-work/app/standalone_studio.html?v=multiprovider)** *(source at [`app/standalone_studio.html`](./app/standalone_studio.html))*.
+- **Open Live Web App (GitHub Pages):** **[Launch Actuarial Skill-RAG Live Proof Studio ↗](https://satish-blip.github.io/AI_Hackathon/01-actuarial-skill-rag-assistant/pre-work/app/standalone_studio.html?v=hybrid-semantic)** *(source at [`app/standalone_studio.html`](./app/standalone_studio.html))*.
 
-### Key Capabilities in `v2.0`
-1. **Multi-Provider LLM Support (8 Providers + Custom Gateway):** Switch seamlessly between **Google Gemini, OpenAI (GPT / o-series), Anthropic (Claude), OpenRouter, Groq, Mistral AI, DeepSeek, and Azure OpenAI / Custom OpenAI-Compatible Gateways**, with per-provider `sessionStorage` key memory, live model sync, and custom model ID override.
-2. **Pre-Flight Skill-Need Router (Prevents "When Skills Harm"):** Before generating a response, the router evaluates the exact question against candidate skills and `when_not_to_use` boundaries to choose one of three lanes:
+### Key Capabilities in `v2.1`
+1. **Selectable 4-Mode Retrieval Pipeline (`Retrieval` Dropdown):**
+   - **`hybrid_rrf` (Default):** Combines `$0` Sparse Lexical (`TF-IDF + Bi-grams + Contrastive Block-0 + Anchor Boosts`) with optional calibrated **Dense Embeddings** via **Weighted Reciprocal Rank Fusion (`k=60`, `S_hybrid = 0.40·S_lex + 0.40·S_sem + 0.20·RRF_norm`)** and displays `Lex / Sem / RRF` sub-tags live.
+   - **`lexical_only`:** Strict `$0` deterministic offline TF-IDF + Anchor routing (`< 2 ms`).
+   - **`semantic_only`:** Dense embedding cosine similarity calibrated via `clamp((cos - 0.35) / 0.55, 0, 0.98)`.
+   - **`llm_full_catalog`:** Bypasses top-K narrowing and passes **all 7 skills** directly to the Pre-Flight Router LLM.
+   - **Graceful Auto-Fallback:** Providers without browser embeddings (`Anthropic`, `Groq`, `DeepSeek`, or unconfigured/blocked custom gateways) automatically fall back to **Lexical + Full-Catalog (All-7) Pre-Flight LLM Router**—never failing a live run.
+2. **Multi-Provider LLM Support (8 Providers + Custom Gateway):** Switch seamlessly between **Google Gemini, OpenAI (GPT / o-series), Anthropic (Claude), OpenRouter, Groq, Mistral AI, DeepSeek, and Azure OpenAI / Custom OpenAI-Compatible Gateways**, with per-provider `sessionStorage` key memory, optional custom embedding URL/model inputs, and live model sync.
+3. **Pre-Flight Skill-Need Router (Prevents "When Skills Harm"):** Before generating a response, evaluates the top candidates (Top-3 in vector/hybrid modes or All-7 in full-catalog/fallback mode) plus `when_not_to_use` rules and deterministic advisory regex guards:
    - **`ENFORCE_SKILL`:** User explicitly wants that skill's deliverable planned, built, or extracted.
    - **`REFERENCE_ONLY`:** Question touches a skill topic (e.g., *"how can I go about understanding our new rater model"*), borrowing P&C domain concepts **without** forcing unrequested HTML/PPT/Excel templates.
    - **`NO_SKILL_NEEDED`:** Direct P&C pricing/reserving Q&A with standard actuarial formulas and worked numerical intuition.
-3. **Actuary-First `v2.0` Skills (Zero Unrequested Python/Code Bloat):** All 7 skills are written in plain P&C actuarial language—producing slide storyboards, sheet-by-sheet workbook layouts, Excel formulas, slip towers, and tie-out checks rather than dumping raw Python/HTML scripts.
-4. **Static `50% / 50%` Colored Scrollable UI:** Both boxes start blank at a locked `620px` height with internal scrolling—**Warm Amber** for *Without RAG (Raw Prompt)* vs. **Crisp Emerald/Teal** for *With Actuarial Skill-RAG*.
-5. **Built-In 15-Query Pricing Actuary Benchmark (`.xlsx`):** Click **📊 15-Query Actuary Benchmark (.xlsx)** in the Studio header (or run [`scripts/run_benchmark.py`](./scripts/run_benchmark.py) with `--provider gemini|openai|anthropic|openrouter|groq|mistral|deepseek|custom`) to test 5 Analyst, 5 Mid-Level, and 5 Senior pricing queries live and export [`benchmark/RAG_vs_Raw_Benchmark.xlsx`](./benchmark/RAG_vs_Raw_Benchmark.xlsx).
+4. **Actuary-First `v2.1` Skills (Zero Unrequested Python/Code Bloat):** All 7 skills produce consulting slide storyboards, sheet-by-sheet workbook layouts, Excel formulas, slip towers, and tie-out checks while achieving **~82.4% average input token savings** (`~1,117` avg Stage 2 tokens vs. `6,331` full-library stuffing).
+5. **Static `50% / 50%` Colored Scrollable UI:** Both boxes start blank at a locked `620px` height with internal scrolling—**Warm Amber** for *Without RAG (Raw Prompt)* vs. **Crisp Emerald/Teal** for *With Actuarial Skill-RAG*.
+6. **Built-In 15-Query Pricing Actuary Benchmark (`.xlsx`):** Click **📊 15-Query Actuary Benchmark (.xlsx)** in the Studio header (or run [`scripts/run_benchmark.py`](./scripts/run_benchmark.py)) to test 5 Analyst, 5 Mid-Level, and 5 Senior pricing queries live (**`12/15` Skill-RAG blind wins**, **`3.99 → 4.56`** score lift).
 
 ---
 
-## 2. Pipeline Architecture PDF, Benchmark Workbook & Sample Outputs
+## 2. Technical Architecture Docs, Pipeline Deck & Sample Outputs
 
-- **Pipeline Deck (`v2.0`):** **[`docs/Actuarial-Skill-RAG-Pipeline-Architecture.pdf`](./docs/Actuarial-Skill-RAG-Pipeline-Architecture.pdf)** ([Open Direct PDF in Browser ↗](https://satish-blip.github.io/AI_Hackathon/01-actuarial-skill-rag-assistant/pre-work/docs/Actuarial-Skill-RAG-Pipeline-Architecture.pdf))
+- **Deep Technical Architecture Specification (`v2.1`):**
+  - **Markdown Spec:** **[`docs/TECHNICAL_ARCHITECTURE.md`](./docs/TECHNICAL_ARCHITECTURE.md)** *(exact code vs. model split, lexical & dense math, RRF fusion equations, Pre-Flight Router safeguards, multi-provider gateway & benchmark tables)*
+  - **Executive PDF Deep-Dive:** **[`docs/Technical-Architecture-Deep-Dive.pdf`](./docs/Technical-Architecture-Deep-Dive.pdf)** ([Open Direct PDF in Browser ↗](https://satish-blip.github.io/AI_Hackathon/01-actuarial-skill-rag-assistant/pre-work/docs/Technical-Architecture-Deep-Dive.pdf))
+- **Overview Pipeline Deck:** **[`docs/Actuarial-Skill-RAG-Pipeline-Architecture.pdf`](./docs/Actuarial-Skill-RAG-Pipeline-Architecture.pdf)** ([Open Direct PDF in Browser ↗](https://satish-blip.github.io/AI_Hackathon/01-actuarial-skill-rag-assistant/pre-work/docs/Actuarial-Skill-RAG-Pipeline-Architecture.pdf))
 - **15-Query Pricing Actuary Benchmark Workbook:** [`benchmark/RAG_vs_Raw_Benchmark.xlsx`](./benchmark/RAG_vs_Raw_Benchmark.xlsx) (`Query Level | Query | Without RAG | With RAG` + live `COUNTIFS` scorecard tab)
 - **Saved Reference Deliverables (`app/sample_outputs/`):**
   - [`governed_excel_pricing_demo.xlsx`](./app/sample_outputs/governed_excel_pricing_demo.xlsx) — 5-tab left-to-right formula-driven pricing workbook
@@ -33,7 +42,7 @@ This `pre-work/` directory contains our **7 Actuary-First `v2.0` RAG Skills**, *
 
 ---
 
-## 3. Complete `v2.0` Actuary-First 7-Skill Registry (`skills/`)
+## 3. Complete `v2.1` Actuary-First 7-Skill Registry (`skills/`)
 
 | # | Skill File | `skill_id` | Target Output(s) | Actuary-First Governance & `when_not_to_use` Boundary |
 | :--- | :--- | :--- | :--- | :--- |
@@ -50,9 +59,12 @@ This `pre-work/` directory contains our **7 Actuary-First `v2.0` RAG Skills**, *
 ## 4. Verification & Live 15-Query Benchmark Commands
 
 ```bash
-# 1. Verify v2.0 schemas, zero-code hygiene, token budgets, 41 disambiguation queries & 16 router gates ($0 API cost)
+# 1. Verify v2.1 schemas, zero-code hygiene, token budgets, 41 disambiguation queries, 16 router gates & Hybrid RRF unit tests ($0 API cost)
 python3 01-actuarial-skill-rag-assistant/pre-work/scripts/verify_skills_and_tokens.py
 
-# 2. Execute all 15 Analyst / Mid-Level / Senior queries live on Gemini & generate RAG_vs_Raw_Benchmark.xlsx
-GEMINI_API_KEY="your_key_here" python3 01-actuarial-skill-rag-assistant/pre-work/scripts/run_benchmark.py
+# 2. Rebuild v2.1 index payload and zero-backend standalone_studio.html
+python3 01-actuarial-skill-rag-assistant/pre-work/app/build_standalone.py
+
+# 3. Execute all 15 Analyst / Mid-Level / Senior queries live on any provider + retrieval mode
+GEMINI_API_KEY="your_key_here" python3 01-actuarial-skill-rag-assistant/pre-work/scripts/run_benchmark.py --provider gemini --retrieval-mode hybrid_rrf
 ```
