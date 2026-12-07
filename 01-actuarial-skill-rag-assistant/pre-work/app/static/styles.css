@@ -402,6 +402,43 @@ body {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  max-height: 332px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.stats-math-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.stats-math-card {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+  border-radius: 9px;
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.48;
+  color: var(--ink-700);
+}
+
+.stats-math-card strong {
+  color: var(--ink-900);
+}
+
+.stats-formula-pill {
+  display: block;
+  margin-top: 5px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: #ffffff;
+  border: 1px solid var(--border-light);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 11px;
+  color: var(--ink-900);
+  overflow-x: auto;
 }
 
 .score-row {

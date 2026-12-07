@@ -565,7 +565,7 @@ def blind_judge_pair(
         'Return ONLY valid JSON: {"score_a":4.1,"score_b":4.7,"better":"A|B|TIE","reason":"1-2 concise actuarial sentences"}'
     )
     txt, _, _, _, _ = call_llm_with_failover(
-        api_key, judge_prompt, max_output_tokens=180, provider=provider, preferred_model=preferred_model, custom_endpoint=custom_endpoint, timeout_sec=18.0
+        api_key, judge_prompt, max_output_tokens=260, provider=provider, preferred_model=preferred_model, custom_endpoint=custom_endpoint, timeout_sec=20.0
     )
     m = re.search(r"\{[\s\S]*\}", txt)
     if not m:
@@ -680,10 +680,10 @@ def main() -> int:
             flush=True,
         )
         raw_txt, raw_m, raw_ms, raw_in, raw_out = call_llm_with_failover(
-            api_key, q, system_instruction="", max_output_tokens=2100, provider=args.provider, preferred_model=args.model, custom_endpoint=args.endpoint
+            api_key, q, system_instruction="", max_output_tokens=2800, provider=args.provider, preferred_model=args.model, custom_endpoint=args.endpoint
         )
         rag_txt, rag_m, rag_ms, rag_in, rag_out = call_llm_with_failover(
-            api_key, usr_prompt, system_instruction=sys_prompt, max_output_tokens=2100, provider=args.provider, preferred_model=raw_m, custom_endpoint=args.endpoint
+            api_key, usr_prompt, system_instruction=sys_prompt, max_output_tokens=2800, provider=args.provider, preferred_model=raw_m, custom_endpoint=args.endpoint
         )
         model_recorded = f"{args.provider}:{rag_m}"
         raw_sc, rag_sc, winner, judge_note = blind_judge_pair(

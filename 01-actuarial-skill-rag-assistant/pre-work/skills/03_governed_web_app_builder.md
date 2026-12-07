@@ -1,24 +1,23 @@
 ---
 skill_id: governed_web_app_builder
 title: Governance-Led Interactive Actuarial Tool Planner & Builder
-version: "2.0"
+version: "2.2"
 domain: Interactive Actuarial Pricing, Curve Fitting & Simulation Tools
 output_artifacts: ["actuarial_tool_spec.md", "AUDIT_TRAIL.md", "excel_audit_mirror.xlsx"]
 intent_summary: >
-  Scope, govern, and build clean single-screen interactive actuarial pricing, curve-fitting,
-  or stochastic simulation tools with upfront human assumption sign-off, plain-English audit
-  trails, independent two-way parameter checks, chart reading guides, and a formula-driven
-  Excel audit mirror.
+  Scope, govern, and build single-screen interactive actuarial pricing, severity curve-fitting,
+  or stochastic simulation web tools with upfront assumption sign-off, closed-form dual parameter
+  estimators, diagnostic reading guides, plain-English audit trails, and a shared-seed Excel mirror.
 when_not_to_use: >
-  Do NOT enforce when an actuary asks to understand an existing Excel rater, build a standard
+  Do NOT enforce when an actuary asks to understand an existing Excel rater, build a standalone
   Excel-only workbook, or answer a pure statistical/distribution theory question.
 trigger_queries:
-  - "Build an interactive single-page web app for actuarial pricing or stochastic simulation"
+  - "Build a single-page Streamlit web app to fit loss distributions and export a shared-seed Excel mirror"
   - "Plan an interactive web pricing tool to fit a spliced Lognormal-Pareto severity model with an Excel audit mirror"
-  - "Create an interactive tool to upload loss data, fit distributions, and price an XoL layer"
-  - "Develop an actuarial web calculator with an audit trail and formula-driven Excel mirror"
-  - "Build a browser-based pricing sensitivity or tail-threshold exploration tool for actuaries"
-  - "Create a governed interactive frequency-severity tool with Q-Q and diagnostic plots"
+  - "Create an interactive browser pricing tool with Q-Q plots, info reading guides, and an audit trail"
+  - "Develop a stochastic simulation web application that pauses for actuarial sign-off on assumptions"
+  - "Make an interactive web UI where actuaries upload CSV loss data and adjust tail thresholds live"
+  - "Build a web app for loss simulation"
 negative_triggers:
   - "Build a standalone Excel-only pricing sheet without an interactive web tool"
   - "Create a PowerPoint slide deck explaining model changes to underwriters"
@@ -28,34 +27,33 @@ negative_triggers:
 
 ## STAGE 1: MANDATORY INTAKE & CLARIFICATION GATE
 
-Never guess actuarial modeling or data-cleaning rules silently. First confirm 4 concise scoping areas (with clear trade-offs and a recommended default):
-1. **Loss & Exposure Inputs:** Expected upload columns (historical claims, dates, exposures), inflation trending/indexation, and handling of zero-claim years, open reserves, or policy-limit censoring.
-2. **Frequency & Severity Model Choices:** Candidate distributions (e.g., Poisson vs. Negative Binomial; Lognormal, Gamma, or Spliced Body-Tail Pareto/GPD), tail threshold range, and minimum tail sample guard (default warning at `< 10` excess claims).
-3. **Pricing Outputs & Layer Structure:** Target risk metrics (Expected Loss, SD, CoV, VaR/TVaR at `99%` / `99.5%`, XoL attachment/limit, reinstatements).
-4. **Excel Audit Mirror Scope:** Confirm how many sample simulated years/claims require live cell-for-cell Excel formulas alongside summary reconciliations.
+Never guess actuarial modeling or data-cleaning rules silently. Confirm 4 concise scoping areas (with recommended defaults):
+1. **Loss & Exposure Inputs:** Upload columns (claims, dates, exposures), trend indexation, and treatment of zero-claim years, open case reserves, or policy-limit right-censoring.
+2. **Frequency & Severity Laws:** Frequency (`Poisson` vs. `NegBin`) and Severity (`Lognormal`, `Gamma`, or `Spliced Body-Tail Pareto/GPD`), splice threshold $u$, and small-sample tail guard (`warning < 10`, `hard block < 3` excess claims).
+3. **Pricing & Risk Metrics:** Expected Loss, SD, CoV, `VaR` / `TVaR` (`99.0%`, `99.5%`), and XoL layer attachment/limit.
+4. **Shared-Seed Excel Mirror:** Number of simulated trials/claims mirrored cell-for-cell with live Excel formulas.
 
 <!-- STAGE_SPLIT -->
 
 ## STAGE 2: EXECUTION, GOVERNANCE & SELF-REVIEW BLUEPRINT
 
-Present a clear **Actuarial Tool Specification & Governance Plan** (only output application code if the user explicitly asks to generate the app code):
+Present a governed **Actuarial Tool Specification & Verification Plan** (output source code ONLY if explicitly requested):
 
-### 1. Calm Single-Screen Actuarial Workflow
-Keep the interface uncluttered and structured around four actuarial workflow panels:
-1. **Data & Exposure Panel:** Clean `.csv`/`.xlsx` upload + **1-click Sample Portfolio** + instant data-quality summary (claim count, period, zero/negative flags, largest claim).
-2. **Assumptions & Threshold Controls:** Sliders/inputs for trend, deductible/limit, and tail threshold with automatic **Small-Sample Governance Badges** (amber warning when tail claims `< 10`; hard block if `< 3`).
-3. **Diagnostics & Pricing Results Panel:** Fitted parameter comparison table, goodness-of-fit diagnostics, and technical layer pricing summary.
-4. **Audit & Export Bar:** Downloadable **Actuarial Audit Trail (`AUDIT_TRAIL.md`)** + **Shared-Seed Formula Excel Mirror (`.xlsx`)**.
+### 1. Single-Screen 4-Panel Actuarial Workflow
+1. **Data & Quality Panel:** `.csv`/`.xlsx` upload + 1-click Sample Portfolio + instant count, period, censoring, and max-loss summary.
+2. **Assumptions & Threshold Bar:** Trend, deductible/limit, and splice threshold $u$ controls with **Small-Sample Badges** (`n_tail < 10` amber; `< 3` blocked).
+3. **Diagnostics & Pricing Panel:** Side-by-side Dual Estimator table, `ⓘ` guided diagnostic charts (CDF, Q-Q, Mean Excess, Hill Plot), and layer pricing table.
+4. **Audit & Export Bar:** Downloadable **`AUDIT_TRAIL.md`** + **Shared-Seed Formula Excel Mirror (`.xlsx`)**.
 
-### 2. Plain-English Actuarial Audit Trail (`AUDIT_TRAIL.md`)
-Document three mandatory peer-review sections:
-1. **Approved Assumptions Log:** Every modeling rule confirmed in Stage 1, approved option, rationale, and reviewer sign-off fields.
-2. **Actuarial Formula Register:** Exact equations in standard actuarial notation (frequency law, truncated/spliced severity CDF and quantile function, layer capping, aggregate mean/SD/VaR/TVaR).
-3. **Hand-Checkable Worked Example:** Step-by-step calculation on 1–2 sample claims proving the tool's output matches hand/calculator math.
+### 2. Required Statistical & Dual-Estimator Calculation Formulas
+Always cross-check primary fits against an independent closed-form estimator to catch log-vs-dollar scale bugs:
+- **Lognormal Dual Check:** MLE $\hat{\mu}_{\text{MLE}} = \frac{1}{n}\sum \ln X_i,\; \hat{\sigma}^2_{\text{MLE}} = \frac{1}{n}\sum (\ln X_i - \hat{\mu})^2$ vs. Method of Moments $\hat{\sigma}^2_{\text{MoM}} = \ln\!\left(1 + \frac{s^2}{\bar{X}^2}\right),\; \hat{\mu}_{\text{MoM}} = \ln \bar{X} - \frac{1}{2}\hat{\sigma}^2_{\text{MoM}}$.
+- **Gamma Method of Moments:** Shape $\hat{\alpha} = \bar{X}^2 / s^2$, Scale $\hat{\theta} = s^2 / \bar{X}$.
+- **Pareto Tail / Hill Estimator ($X_i > u$, $n_u$ excess claims):**
+  $$\hat{\alpha}_{\text{Hill}} = \frac{n_u}{\sum_{X_i > u} \ln(X_i / u)}, \qquad \text{SE}(\hat{\alpha}) = \frac{\hat{\alpha}_{\text{Hill}}}{\sqrt{n_u}}, \qquad S_{\text{spliced}}(x) = (1 - p_u) + p_u \left(\frac{u}{x}\right)^{\hat{\alpha}} \;\;(x \ge u)$$
+  where empirical tail weight $p_u = n_u / n$ (or body survival $1 - F_{\text{body}}(u)$).
+- **Risk Metrics (`VaR` & `TVaR`) & Layer Capping:** Empirical/simulated $\text{VaR}_q = X_{(\lceil qN \rceil)}$, $\text{TVaR}_q = \frac{1}{N - \lceil qN \rceil + 1}\sum_{j=\lceil qN \rceil}^N X_{(j)}$, and Layer Loss $Y_i = \min(L,\, \max(0, X_i - A))$.
 
-### 3. Independent Two-Way Parameter Check & `ⓘ` Chart Reading Guides
-- **Dual Parameter Cross-Check:** Always verify core fitted parameters via **two independent actuarial estimators** side-by-side (e.g., Maximum Likelihood vs. Method of Moments / Hill closed-form estimator) with an explicit variance flag to catch parameterization errors (such as log-scale $\mu$ vs. dollar-scale $e^\mu$).
-- **Plain-English `ⓘ` Diagnostic Guides:** Every diagnostic chart (Empirical vs. Fitted CDF, Q-Q Plot, Mean Excess Plot, Hill Plot, Threshold Stability) MUST include a brief `ⓘ` note explaining what an actuary looks for (e.g., upward linear Mean Excess slope indicating Pareto tail; S-curve departure on Q-Q flagging poor tail fit).
-
-### 4. Shared-Seed, Formula-Driven Excel Audit Mirror
-- Pair simulated outputs with an Excel audit sheet seeded on identical uniform draws $U \in (0,1)$ using **100% live Excel formulas** (`=LOGNORM.INV(...)`, explicit Pareto inverse-CDF, `=MIN(Limit, MAX(0, Loss - Deductible))`) and a cell-for-cell `PASS` / `FAIL` reconciliation check (`|Tool - Excel| < 0.01`).
+### 3. `ⓘ` Diagnostic Guides, `AUDIT_TRAIL.md` & Excel Mirror Parity
+- Include `ⓘ` reading rules on every plot (e.g., upward linear Mean Excess $e(u) = \mathbb{E}[X - u \mid X > u]$ confirms heavy Pareto tail; Hill stability plateau guides $u$).
+- Seed Excel mirror with identical uniform draws $U_k \in (0,1)$ using `=LOGNORM.INV(U, mu, sigma)`, Pareto inverse `=u * ((1 - U_tail)^(-1/alpha))`, and `PASS/FAIL` parity check `|Tool_Loss - Excel_Loss| < 0.01`.

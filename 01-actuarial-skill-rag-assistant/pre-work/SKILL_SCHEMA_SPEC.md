@@ -1,18 +1,18 @@
-# Cost-Effective & Actuary-First Skill Schema Specification (`v2.0`)
+# Cost-Effective & Actuary-First Skill Schema Specification (`v2.2`)
 
-This document defines the standardized **3-Block Markdown Schema** and **Pre-Flight Router Contract** used across all actuarial RAG skills in [`skills/`](./skills/). It is designed specifically for **Pricing & Reserving Actuaries**—minimizing token costs, preventing unrequested code dumps, and stopping false-positive template hijacking when the skill library is compact.
+This document defines the standardized **3-Block Markdown Schema** and **Hybrid Retrieval + Pre-Flight Router Contract** used across all **15 actuarial RAG skills (`01`–`15`)** in [`skills/`](./skills/). It is designed specifically for **Pricing, Reserving, Reinsurance & Valuation Actuaries**—minimizing token costs (~91.5% Stage-2 reduction vs. 15-skill stuffing), embedding explicit actuarial & statistical calculation formulas, preventing unrequested code dumps, and stopping false-positive template hijacking.
 
 ---
 
 ## 1. File Structure Overview
 
-Every skill file MUST contain three clearly delimited blocks and keep its runtime payload (`Stage 1 + Stage 2`) under **1,100 tokens**:
+Every skill file MUST contain three clearly delimited blocks and keep its runtime payload (`Stage 1 + Stage 2`) under **1,100 tokens** (and YAML index header `<= 440` tokens):
 
 ```markdown
 ---
 skill_id: unique_snake_case_id
 title: Human-Readable Actuarial Skill Name
-version: "2.0"
+version: "2.2"
 domain: P&C Actuarial Domain Category
 output_artifacts: [".xlsx", ".md"]
 intent_summary: >
@@ -28,30 +28,30 @@ negative_triggers:
 ---
 
 ## STAGE 1: MANDATORY INTAKE & CLARIFICATION GATE
-[Compact ~130-240 token actuarial scoping questions with concrete options & recommended defaults.]
+[Compact ~150-260 token actuarial scoping questions with concrete options & recommended defaults.]
 
 <!-- STAGE_SPLIT -->
 
 ## STAGE 2: EXECUTION, GOVERNANCE & SELF-REVIEW BLUEPRINT
-[Compact ~350-650 token actuarial deliverable structure, formula & tie-out standards,
-plain-English communication rules, and PASS/FAIL governance checks — ZERO Python/library boilerplate.]
+[Compact ~500-880 token actuarial deliverable structure, Required Actuarial & Statistical Calculation
+Formulas, worked numerical spot-check, and PASS/FAIL governance checks — ZERO Python/HTML boilerplate.]
 ```
 
 ---
 
-## 2. Two-Step Routing & Pre-Flight Skill-Need Gate
+## 2. Three-Step Hybrid Retrieval & Pre-Flight Skill-Need Gate (`v2.2`)
 
 | Pipeline Step | What Runs | Accuracy & Cost Benefit |
 | :--- | :--- | :--- |
-| **Step 1 — Local Vector Shortlist (`ingest.py`)** | Scores `title + domain + intent_summary + trigger_queries` (contrasted with `negative_triggers`) locally. | **`$0.00` embedding API cost.** Shortlists Top-2 candidate skills in `< 1 ms`. |
-| **Step 2 — Pre-Flight Skill-Need Router** | Evaluates the actuary's exact question against `intent_summary` + `when_not_to_use` to decide: **`ENFORCE_SKILL`**, **`REFERENCE_ONLY`**, or **`NO_SKILL_NEEDED`**. | **Prevents "When Skills Harm":** Advisory/onboarding queries (*"how to understand our rater"*) get P&C domain context (`REFERENCE_ONLY`) without forcing an unrequested HTML/PPT/Excel template. |
-| **Turn 1 / Turn 2 Execution** | Injects only the needed stage (`STAGE 1` intake gate, `STAGE 2` blueprint, or `REFERENCE_ONLY` domain guardrails). | **~80%+ token savings** vs. stuffing all 7 skills, with zero unrequested Python/HTML code dumps. |
+| **Step 1 — Selectable Retriever (`hybrid_rrf`, `lexical_only`, `semantic_only`, `llm_full_catalog`)** | Combines `$0` Sparse Lexical (`IDF + asym + -0.30*neg + AnchorBoost`) with optional calibrated Dense Cosine + Weighted RRF (`k=60`, `0.40/0.40/0.20`). | Scales cleanly across all **15 skills**; rescues zero-overlap synonyms while keeping `$0` offline precision. |
+| **Step 2 — Pre-Flight Skill-Need Router** | Evaluates **Top-3** candidates (or **All 15** in `llm_full_catalog` / auto-fallback) against `intent_summary`, `when_not_to_use`, `ONBOARD_OR_GOVERNANCE`, and `PURE_THEORY_QA` guards to choose: **`ENFORCE_SKILL`**, **`REFERENCE_ONLY`**, or **`NO_SKILL_NEEDED`**. | **Prevents "When Skills Harm":** Onboarding/sign-off queries (*"how to understand our rater"*) get P&C domain context (`REFERENCE_ONLY`); pure math Q&A routes directly to `NO_SKILL_NEEDED`. |
+| **Turn 1 / Turn 2 Execution** | Injects only Common Orchestrator (`496 tok`) + matched Skill (`avg 701.5 tok` Stage 2). | **~91.5% Stage-2 savings** (`1,197.5` vs `14,075` 15-skill stuffing; `90.0%` in 1-Click Stg1+Stg2 mode). |
 
 ---
 
 ## 3. Authoring Guardrails for Actuarial Skills
 
-1. **Write for Actuaries, Never Software Engineers:** Describe workbook tabs, slide storyboards, rating flows, Excel formulas (`SUMIFS`, `INDEX/MATCH`, `MIN/MAX`), and actuarial tie-outs in plain P&C language. **Never** instruct the LLM to dump `python-pptx`, `openpyxl`, or HTML/JS scripts unless the user explicitly asks for code.
-2. **Always Define `when_not_to_use`:** Clearly state when a topic match should downgrade from `ENFORCE_SKILL` to `REFERENCE_ONLY`.
-3. **Keep Token Budgets Lean:** `YAML Header <= 400` tokens (local index only), `Stage 1 <= 320` tokens, `Stage 1 + Stage 2 <= 1,100` tokens.
-4. **Validate Before Committing:** Run `python3 01-actuarial-skill-rag-assistant/pre-work/scripts/verify_skills_and_tokens.py` to verify schema compliance, token budgets, Top-1 disambiguation, and Pre-Flight Router classifications.
+1. **Write for Actuaries & Specify Exact Statistical Math:** Describe workbook tabs, slide storyboards, rating flows, live Excel formulas (`SUMIFS`, `INDEX/MATCH`, `MIN/MAX`), and include a **`Required Actuarial & Statistical Calculation Formulas`** block (e.g., Volume-Weighted LDFs, CRLF, leveraged XoL trend, GLM Off-Balance, RARC/Mix-Shift, OEP/AEP TVaR, IFRS 17 LRC/LIC/RA, Day-Count Earned Exposure). **Never** instruct the LLM to dump `python-pptx`, `openpyxl`, or HTML/JS scripts unless the user explicitly asks for code.
+2. **Always Define `when_not_to_use`:** Clearly state when a topic match should downgrade from `ENFORCE_SKILL` to `REFERENCE_ONLY` or `NO_SKILL_NEEDED`.
+3. **Keep Token Budgets Lean:** `YAML Header <= 440` tokens, `Stage 1 <= 320` tokens, `Stage 1 + Stage 2 <= 1,100` tokens.
+4. **Validate Before Committing:** Run `python3 01-actuarial-skill-rag-assistant/pre-work/scripts/verify_skills_and_tokens.py` to confirm all 15 YAML schemas/budgets, **73/73** Top-1 disambiguations, **24/24** Pre-Flight Router gates, and **5/5** Hybrid RRF unit tests pass at `$0` API cost.
