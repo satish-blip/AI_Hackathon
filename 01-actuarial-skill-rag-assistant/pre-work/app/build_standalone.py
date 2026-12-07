@@ -85,10 +85,10 @@ def build_standalone() -> None:
       </div>
       <div class="masthead-actions">
         <button class="btn-secondary-link" onclick="toggleStatsDrawer()">
-          📐 How Stats &amp; Scores Are Calculated
+          📐 Retrieval Math &amp; Evaluation Method
         </button>
         <button class="btn-secondary-link" onclick="toggleBenchmarkDrawer()">
-          📊 15-Query Actuary Benchmark (.xlsx)
+          🧪 15-Query Actuary Test Pack (.xlsx)
         </button>
         <a class="btn-secondary-link" href="../docs/Actuarial-Skill-RAG-Pipeline-Architecture.pdf" target="_blank" rel="noopener">
           Pipeline Architecture PDF ↗
@@ -213,68 +213,63 @@ def build_standalone() -> None:
       <span id="key-status-badge" class="badge badge-neutral">Keys stay in browser memory only</span>
     </section>
 
-    <!-- Collapsible Stat & KPI Calculation Transparency Drawer -->
-    <section class="benchmark-card" id="stats-math-drawer" style="display:none;" aria-label="How Stats and Scores Are Calculated">
+    <!-- Collapsible Retrieval Math & Human-First Evaluation Drawer -->
+    <section class="benchmark-card" id="stats-math-drawer" style="display:none;" aria-label="Retrieval Math and Evaluation Methodology">
       <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
         <div>
-          <div class="panel-kicker">Audit Transparency • Exact Mathematical &amp; Statistical Derivations</div>
-          <h2 class="panel-heading" style="margin-bottom:2px;">How All Headline KPIs, Retrieval Scores &amp; Benchmark Stats Are Calculated</h2>
+          <div class="panel-kicker">Methodology Transparency • Retrieval Math &amp; Human-First Evaluation</div>
+          <h2 class="panel-heading" style="margin-bottom:2px;">How Routing Scores &amp; Optional Model Checks Work (Why Human Actuaries Decide)</h2>
           <div style="font-size:12.5px; color:var(--ink-500);">
-            Every score, token-reduction percentage, and blind-judge benchmark figure in this Studio and in <code>Technical-Architecture-Deep-Dive.pdf</code> is derived deterministically from the formulas below.
+            We do <strong>not</strong> use AI-assessed quality scores or token-reduction percentages as project metrics. Routing formulas strictly shortlist candidate skills; practicing actuaries judge real outputs side by side.
           </div>
         </div>
         <button class="btn-small" onclick="toggleStatsDrawer()">Close ✕</button>
       </div>
       <div class="stats-math-grid">
         <div class="stats-math-card">
-          <strong>1. Token Estimation &amp; ~91.5% (15-Skill) / ~82.4% (7-Skill) Reduction</strong><br/>
-          Offline BPE tokens use the deterministic max of word and character heuristics; live runs read exact API <code>promptTokenCount</code> / <code>prompt_tokens</code>:
-          <code class="stats-formula-pill">BPE_est = max(round(1.33 × Words), round(Chars / 4.2))</code>
-          • Common Orchestrator = <code>496 tok</code>; all 15 v2.2 skills = <code>13,579 tok</code> → <strong>Full 15-Skill Stuffing = <code>14,075 tok</code></strong> (v2.1 7-skill baseline = <code>6,331 tok</code>).<br/>
-          • Mean Stage-2 injection = <code>496 + 701.5 = 1,197.5 tok</code> → <strong><code>91.5%</code> saved vs. 15 skills</strong> (<code>90.0%</code> in 1-Click Stg1+Stg2 mode at <code>1,401 tok</code>; <code>82.4%</code> vs. 7 skills).<br/>
-          <code class="stats-formula-pill">Live Saved % = 100 × (1 − RAG_Input_Tok / (14,075 + Query_Tok))</code>
-        </div>
-        <div class="stats-math-card">
-          <strong>2. Sparse Lexical Score (<code>Lex</code> / S_lex ∈ [0, 0.98])</strong><br/>
-          Tokenizes unigrams + adjacent bi-grams with smoothed IDF across <em>N = 15</em> skills, asymmetric query-normalized cosine, negative-trigger penalty, and regex anchor boosts:
+          <strong>1. Sparse Lexical Routing Score (<code>Lex</code> / S_lex ∈ [0, 0.98])</strong><br/>
+          Used strictly to shortlist candidate skills. Tokenizes unigrams + adjacent bi-grams with smoothed IDF across <em>N = 15</em> skills, asymmetric query-normalized cosine, negative-trigger penalty, and regex anchor boosts:
           <code class="stats-formula-pill">IDF(t) = ln((1 + N) / (1 + df(t))) + 1.0;  w(t) = (1 + ln tf) · IDF(t)</code>
           <code class="stats-formula-pill">asym(q, d) = (q · d) / (||q||₂ · ||d||₂^0.55)</code>
           <code class="stats-formula-pill">S_lex = clip((asym_pos − 0.30·asym_neg)·0.72 + AnchorBoost, 0, 0.98)</code>
         </div>
         <div class="stats-math-card">
-          <strong>3. Dense Semantic (<code>Sem</code>) &amp; Hybrid RRF Fusion (<code>RRF</code>, S_hybrid)</strong><br/>
-          Raw embedding cosine is stretched onto <code>[0, 0.98]</code> via fixed <code>0.35</code> floor (preventing OOD inflation), then combined via Weighted Reciprocal Rank Fusion (<code>k=60</code>):
+          <strong>2. Dense Semantic (<code>Sem</code>) &amp; Hybrid RRF Fusion (<code>RRF</code>, S_hybrid)</strong><br/>
+          Used strictly to rank skills in Hybrid / Semantic modes. Raw embedding cosine is stretched onto <code>[0, 0.98]</code> via fixed <code>0.35</code> floor (preventing OOD inflation), then combined via Weighted Reciprocal Rank Fusion (<code>k=60</code>):
           <code class="stats-formula-pill">S_sem = clip((cos(q, d) − 0.35) / 0.55, 0, 0.98)</code>
           <code class="stats-formula-pill">RRF_norm = min(1.0, 61 × [0.45/(60 + r_lex) + 0.55/(60 + r_sem)])</code>
           <code class="stats-formula-pill">S_hybrid = min(0.98, 0.40·S_lex + 0.40·S_sem + 0.20·RRF_norm)</code>
         </div>
         <div class="stats-math-card">
-          <strong>4. 15-Query Blind Benchmark (<code>12/15 Wins</code> &amp; <code>+0.57 Lift</code>)</strong><br/>
-          Each query flips <code>Random(100 + qid)</code> to assign Raw vs. RAG anonymously to Response A/B, scored <code>1.0–5.0</code> by Chief Actuary rubric with a <code>±0.15</code> tie deadband:
-          <code class="stats-formula-pill">Raw Mean = 59.8 / 15 = 3.9867 (3.99) | RAG Mean = 68.4 / 15 = 4.5600</code>
-          <code class="stats-formula-pill">Lift = 4.5600 − 3.9867 = +0.5733 (+0.57, or +14.4% relative lift)</code>
-          • Tally in <code>RAG_vs_Raw_Benchmark (1).xlsx</code>: <strong>12 Skill-RAG wins (80%)</strong>, 2 Raw wins (Q5, Q12 — addressed in v2.2), 1 Tie (Q8). Ex-2 JSON fallback rows: <code>4.06 → 4.65 (+0.58 lift)</code>.
+          <strong>3. Background: How Optional Model Quality Checks Work (Not Used as Metrics)</strong><br/>
+          Our evaluation harness includes an optional automated LLM screen (<code>judgeBlindPair</code> / <code>blind_judge_pair</code>) that randomly assigns Raw vs. Skill-RAG to A/B and asks a fast model (1.0–5.0 across Actuarial Accuracy, Direct Relevance, Governance Tie-Outs, Practical Clarity) over truncated text excerpts with a <code>±0.15</code> tie band.<br/>
+          <strong>Why NOT used as metrics:</strong> LLM judges exhibit formatting/self-preference bias and cannot audit portfolio fit or regulatory filings. Short prompt caps prevent context drift, not quality measurement.
+        </div>
+        <div class="stats-math-card">
+          <strong>4. Human Actuary Evaluation Plan (What Counts)</strong><br/>
+          Practicing Pricing, Reserving, Reinsurance, and Valuation actuaries test representative work prompts side by side in the locked <code>50% / 50%</code> panes (<strong>Without RAG [Amber]</strong> vs. <strong>With Skill-RAG [Teal]</strong>) and export <code>Actuary_SideBySide_Human_Test_Pack.xlsx</code>.<br/>
+          Human actuaries score outputs with their own team-defined criteria—actuarial accuracy, formula auditability, peer-review readiness, and rework saved—to decide which works better for them.
         </div>
       </div>
     </section>
 
-    <!-- Collapsible 15-Query Pricing Actuary Benchmark Suite -->
-    <section class="benchmark-card" id="benchmark-drawer" style="display:none;" aria-label="15-Query Pricing Actuary Benchmark">
+    <!-- Collapsible 15-Query Side-by-Side Actuary Test Pack -->
+    <section class="benchmark-card" id="benchmark-drawer" style="display:none;" aria-label="15-Query Side-by-Side Actuary Test Pack">
       <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
         <div>
-          <div class="panel-kicker">Pricing Actuary Evaluation Suite (5 Analyst • 5 Mid-Level • 5 Senior)</div>
-          <h2 class="panel-heading" style="margin-bottom:2px;">15-Question Live RAG vs. Raw Benchmark &amp; Excel Summary</h2>
+          <div class="panel-kicker">Pricing Actuary Test Pack (5 Analyst • 5 Mid-Level • 5 Senior)</div>
+          <h2 class="panel-heading" style="margin-bottom:2px;">15-Question Side-by-Side Actuary Test Pack &amp; Excel Export</h2>
           <div style="font-size:12.5px; color:var(--ink-500);">
-            Runs each pricing query live on your selected provider through <strong>Without RAG (Amber)</strong> and <strong>With Skill-RAG + Pre-Flight Router (Teal)</strong>, scores both via a blind actuarial judge, and exports a multi-sheet <code>RAG_vs_Raw_Benchmark.xlsx</code> workbook.
+            Runs all 15 queries live side by side through <strong>Without RAG (Amber)</strong> and <strong>With Skill-RAG + Pre-Flight Router (Teal)</strong>, and exports <code>Actuary_SideBySide_Human_Test_Pack.xlsx</code> with blank human-scoring columns so actuaries can decide which works best for them. Any automated model note is shown strictly as background reference, not as a project metric.
           </div>
         </div>
         <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
           <span id="bench-progress-pill" class="badge badge-neutral">15 Queries Ready</span>
           <button id="btn-run-bench" class="btn-primary" style="padding:8px 14px; font-size:12.5px;" onclick="runFull15Benchmark()">
-            ▶ Run All 15 Live &amp; Score
+            ▶ Run All 15 Side-by-Side
           </button>
           <button id="btn-stop-bench" class="btn-stop" style="display:none; padding:8px 14px; font-size:12.5px;" onclick="stopBenchmarkRun()">
-            ⏹ Stop Benchmark
+            ⏹ Stop Test Run
           </button>
           <button id="btn-export-xlsx" class="btn-small" onclick="downloadBenchmarkXlsx()">
             ⬇ Export Excel (.xlsx)
@@ -282,7 +277,7 @@ def build_standalone() -> None:
           <button class="btn-small" onclick="toggleBenchmarkDrawer()">Close ✕</button>
         </div>
       </div>
-      <div id="bench-scorecard-strip" style="display:none; padding:9px 12px; border-radius:8px; background:var(--teal-soft); border:1px solid hsl(160,42%,78%); font-size:12.5px;"></div>
+      <div id="bench-scorecard-strip" style="display:none; padding:9px 12px; border-radius:8px; background:var(--bg-subtle); border:1px solid var(--border-light); font-size:12.5px;"></div>
       <div class="bench-table-wrap">
         <table class="bench-table">
           <thead>
@@ -293,7 +288,7 @@ def build_standalone() -> None:
               <th style="width:145px;">Router Decision</th>
               <th style="width:240px;" class="bench-col-raw">Without RAG (Summary)</th>
               <th style="width:240px;" class="bench-col-rag">With RAG (Summary)</th>
-              <th style="width:130px;">Winner &amp; Score</th>
+              <th style="width:155px;">AI Screening Note (Ref Only)</th>
               <th style="width:74px;">Action</th>
             </tr>
           </thead>
@@ -2141,8 +2136,7 @@ Return ONLY valid JSON:
         let winHtml = `<span style="color:var(--ink-400);">Pending run</span>`;
         if (r.status === "running") winHtml = `<span class="badge badge-warn">Running live…</span>`;
         else if (r.status === "done") {{
-          const wCls = r.winner === "With Skill-RAG" ? "badge-rag" : (r.winner === "Without RAG" ? "badge-raw" : "badge-neutral");
-          winHtml = `<span class="badge ${{wCls}}">${{esc(r.winner)}}</span><div class="mono" style="font-size:10.5px;margin-top:3px;">Raw:${{r.rawScore}} | RAG:${{r.ragScore}}</div><div style="font-size:11px;color:var(--ink-500);margin-top:2px;">${{esc(trunc(r.judgeReason, 95))}}</div>`;
+          winHtml = `<span class="badge badge-neutral">AI Ref Only</span><div style="font-size:11px;color:var(--ink-500);margin-top:4px;">${{esc(trunc(r.judgeReason || "Automated screening note (not used as a metric).", 115))}}</div>`;
         }} else if (r.status === "error") {{
           winHtml = `<span class="badge badge-risk">Error</span>`;
         }}
@@ -2164,13 +2158,8 @@ Return ONLY valid JSON:
       const done = benchRows.filter(x => x.status === "done");
       const strip = document.getElementById("bench-scorecard-strip");
       if (done.length > 0) {{
-        const ragWins = done.filter(x => x.winner === "With Skill-RAG").length;
-        const rawWins = done.filter(x => x.winner === "Without RAG").length;
-        const ties = done.length - ragWins - rawWins;
-        const avgRaw = (done.reduce((a, b) => a + (b.rawScore || 0), 0) / done.length).toFixed(2);
-        const avgRag = (done.reduce((a, b) => a + (b.ragScore || 0), 0) / done.length).toFixed(2);
         strip.style.display = "block";
-        strip.innerHTML = `<strong>Live Scorecard (${{done.length}}/${{benchRows.length}} evaluated):</strong> With Skill-RAG won <strong>${{ragWins}}</strong> • Without RAG won <strong>${{rawWins}}</strong> • Ties: <strong>${{ties}}</strong> &nbsp;|&nbsp; Mean Blind Judge Score: Raw <strong>${{avgRaw}}/5.0</strong> vs. With Skill-RAG <strong>${{avgRag}}/5.0</strong>. Click <strong>⬇ Export Excel (.xlsx)</strong> to download the full workbook.`;
+        strip.innerHTML = `Completed <strong>${{done.length}}/${{benchRows.length}}</strong> side-by-side runs. Optional AI screening notes are for background reference only (not official metrics) — click <strong>⬇ Export Excel (.xlsx)</strong> to collect human actuary ratings.`;
       }} else {{
         strip.style.display = "none";
       }}
@@ -2280,7 +2269,7 @@ Return ONLY valid JSON:
       // Styles: 0=default, 1=Navy Header, 2=Amber Raw Cell, 3=Teal RAG Cell, 4=Standard Wrapped Cell
       const sheet1Rows = [
         {{
-          height: 28,
+          height: 30,
           cells: [
             {{ value: "Query Level", style: 1 }},
             {{ value: "Query", style: 1 }},
@@ -2288,10 +2277,11 @@ Return ONLY valid JSON:
             {{ value: "With RAG", style: 1 }},
             {{ value: "Router Decision", style: 1 }},
             {{ value: "Matched Skill", style: 1 }},
-            {{ value: "Raw Score (1-5)", style: 1 }},
-            {{ value: "RAG Score (1-5)", style: 1 }},
-            {{ value: "Better Approach (Winner)", style: 1 }},
-            {{ value: "Actuarial Evaluation Notes", style: 1 }}
+            {{ value: "Human: Raw Score (1-5)", style: 1 }},
+            {{ value: "Human: RAG Score (1-5)", style: 1 }},
+            {{ value: "Human: Preferred (With Skill-RAG | Without RAG | Tie)", style: 1 }},
+            {{ value: "Human: Actuary Notes & Rework Assessment", style: 1 }},
+            {{ value: "AI Screening Note (Ref Only - Not a Metric)", style: 1 }}
           ]
         }}
       ];
@@ -2303,29 +2293,30 @@ Return ONLY valid JSON:
           cells: [
             {{ value: r.level, style: 4 }},
             {{ value: r.query, style: 4 }},
-            {{ value: r.withoutRag || "(Run benchmark live to populate)", style: 2 }},
-            {{ value: r.withRag || "(Run benchmark live to populate)", style: 3 }},
+            {{ value: r.withoutRag || "(Run side-by-side test live to populate)", style: 2 }},
+            {{ value: r.withRag || "(Run side-by-side test live to populate)", style: 3 }},
             {{ value: r.routerDecision || loc.router_decision, style: 4 }},
             {{ value: r.matchedSkill || loc.routed_skill_id, style: 4 }},
-            {{ value: r.rawScore !== null ? r.rawScore : "", style: 4 }},
-            {{ value: r.ragScore !== null ? r.ragScore : "", style: 4 }},
-            {{ value: r.winner || "Pending", style: 4 }},
-            {{ value: r.judgeReason || loc.router_reason, style: 4 }}
+            {{ value: "", style: 4 }},
+            {{ value: "", style: 4 }},
+            {{ value: "", style: 4 }},
+            {{ value: "", style: 4 }},
+            {{ value: r.judgeReason || "", style: 4 }}
           ]
         }});
       }});
 
       const sheet2Rows = [
         {{
-          height: 26,
+          height: 28,
           cells: [
             {{ value: "Query Level", style: 1 }},
             {{ value: "Total Queries", style: 1 }},
-            {{ value: "With Skill-RAG Wins", style: 1 }},
-            {{ value: "Without RAG Wins", style: 1 }},
-            {{ value: "Ties", style: 1 }},
-            {{ value: "Avg Raw Score", style: 1 }},
-            {{ value: "Avg With-RAG Score", style: 1 }}
+            {{ value: "Human: With Skill-RAG", style: 1 }},
+            {{ value: "Human: Without RAG", style: 1 }},
+            {{ value: "Human: Tie", style: 1 }},
+            {{ value: "Human: Avg Raw Score", style: 1 }},
+            {{ value: "Human: Avg With-RAG Score", style: 1 }}
           ]
         }},
         ...["Analyst", "Mid-Level", "Senior"].map((lvl, idx) => {{
@@ -2334,12 +2325,12 @@ Return ONLY valid JSON:
             height: 22,
             cells: [
               {{ value: lvl, style: 4 }},
-              {{ formula: `COUNTIF('01_Benchmark_Comparison'!A2:A16, A${{rNum}})`, style: 4 }},
-              {{ formula: `COUNTIFS('01_Benchmark_Comparison'!A2:A16, A${{rNum}}, '01_Benchmark_Comparison'!I2:I16, "With Skill-RAG")`, style: 3 }},
-              {{ formula: `COUNTIFS('01_Benchmark_Comparison'!A2:A16, A${{rNum}}, '01_Benchmark_Comparison'!I2:I16, "Without RAG")`, style: 2 }},
-              {{ formula: `COUNTIFS('01_Benchmark_Comparison'!A2:A16, A${{rNum}}, '01_Benchmark_Comparison'!I2:I16, "Tie")`, style: 4 }},
-              {{ formula: `IFERROR(AVERAGEIF('01_Benchmark_Comparison'!A2:A16, A${{rNum}}, '01_Benchmark_Comparison'!G2:G16), 0)`, style: 2 }},
-              {{ formula: `IFERROR(AVERAGEIF('01_Benchmark_Comparison'!A2:A16, A${{rNum}}, '01_Benchmark_Comparison'!H2:H16), 0)`, style: 3 }}
+              {{ formula: `COUNTIF('01_Side_by_Side_Test'!A2:A16, A${{rNum}})`, style: 4 }},
+              {{ formula: `COUNTIFS('01_Side_by_Side_Test'!A2:A16, A${{rNum}}, '01_Side_by_Side_Test'!I2:I16, "With Skill-RAG")`, style: 3 }},
+              {{ formula: `COUNTIFS('01_Side_by_Side_Test'!A2:A16, A${{rNum}}, '01_Side_by_Side_Test'!I2:I16, "Without RAG")`, style: 2 }},
+              {{ formula: `COUNTIFS('01_Side_by_Side_Test'!A2:A16, A${{rNum}}, '01_Side_by_Side_Test'!I2:I16, "Tie")`, style: 4 }},
+              {{ formula: `IFERROR(AVERAGEIF('01_Side_by_Side_Test'!A2:A16, A${{rNum}}, '01_Side_by_Side_Test'!G2:G16), "")`, style: 2 }},
+              {{ formula: `IFERROR(AVERAGEIF('01_Side_by_Side_Test'!A2:A16, A${{rNum}}, '01_Side_by_Side_Test'!H2:H16), "")`, style: 3 }}
             ]
           }};
         }}),
@@ -2351,8 +2342,8 @@ Return ONLY valid JSON:
             {{ formula: "SUM(C2:C4)", style: 3 }},
             {{ formula: "SUM(D2:D4)", style: 2 }},
             {{ formula: "SUM(E2:E4)", style: 4 }},
-            {{ formula: "IFERROR(AVERAGE('01_Benchmark_Comparison'!G2:G16), 0)", style: 2 }},
-            {{ formula: "IFERROR(AVERAGE('01_Benchmark_Comparison'!H2:H16), 0)", style: 3 }}
+            {{ formula: `IFERROR(AVERAGE('01_Side_by_Side_Test'!G2:G16), "")`, style: 2 }},
+            {{ formula: `IFERROR(AVERAGE('01_Side_by_Side_Test'!H2:H16), "")`, style: 3 }}
           ]
         }}
       ];
@@ -2415,8 +2406,8 @@ Return ONLY valid JSON:
           content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
   <sheets>
-    <sheet name="01_Benchmark_Comparison" sheetId="1" r:id="rId1"/>
-    <sheet name="02_Executive_Scorecard" sheetId="2" r:id="rId2"/>
+    <sheet name="01_Side_by_Side_Test" sheetId="1" r:id="rId1"/>
+    <sheet name="02_Human_Actuary_Scorecard" sheetId="2" r:id="rId2"/>
   </sheets>
 </workbook>`
         }},
@@ -2430,14 +2421,14 @@ Return ONLY valid JSON:
 </Relationships>`
         }},
         {{ name: "xl/styles.xml", content: stylesXml }},
-        {{ name: "xl/worksheets/sheet1.xml", content: buildSheetXml(sheet1Rows, [14, 38, 56, 56, 18, 26, 14, 14, 20, 42]) }},
-        {{ name: "xl/worksheets/sheet2.xml", content: buildSheetXml(sheet2Rows, [18, 16, 20, 20, 12, 16, 18]) }}
+        {{ name: "xl/worksheets/sheet1.xml", content: buildSheetXml(sheet1Rows, [14, 38, 56, 56, 18, 26, 16, 16, 24, 34, 34]) }},
+        {{ name: "xl/worksheets/sheet2.xml", content: buildSheetXml(sheet2Rows, [18, 16, 22, 22, 14, 20, 22]) }}
       ];
 
       const blob = buildZipBlob(files);
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = "RAG_vs_Raw_Benchmark.xlsx";
+      a.download = "Actuary_SideBySide_Human_Test_Pack.xlsx";
       a.click();
     }}
 
@@ -2540,23 +2531,13 @@ Return ONLY valid JSON:
         `;
       }}).join("");
 
-      const fullLib = INDEX.full_library_stuffing_tokens;
-      const ragIn = appState.right.inTok || (INDEX.common_orchestrator_tokens + r.skill.tokens.stage2);
-      const savePct = Math.max(0, (100 * (1 - ragIn / (fullLib + estimateTokens(appState.query))))).toFixed(1);
-
       document.getElementById("telemetry-panel").innerHTML = `
-        <div style="font-weight:700; color:var(--ink-900);">Router &amp; Token Telemetry</div>
+        <div style="font-weight:700; color:var(--ink-900);">Routing &amp; Runtime Trace</div>
         <div class="telemetry-row"><span>Retrieval Mode:</span><span class="mono">${{esc(r.retrieval_mode || "lexical_only")}}</span></div>
         <div class="telemetry-row"><span>Embed Model:</span><span class="mono">${{esc(trunc(r.embedding_model || "none ($0)", 19))}}</span></div>
         <div class="telemetry-row"><span>Router Gate:</span><strong class="mono">${{esc(r.router_decision)}}</strong></div>
         <div class="telemetry-row"><span>Target Skill:</span><span class="mono">${{esc(trunc(r.routed_skill_id, 19))}}</span></div>
         <div class="telemetry-row"><span>Active Model:</span><span class="mono">${{esc(appState.right.model || "…")}}</span></div>
-        <div class="telemetry-row"><span>Raw In/Out:</span><span class="mono">${{appState.left.inTok || "…"}} / ${{appState.left.outTok || "…"}}</span></div>
-        <div class="telemetry-row"><span>RAG In/Out:</span><strong class="mono">${{appState.right.inTok || "…"}} / ${{appState.right.outTok || "…"}}</strong></div>
-        <div class="telemetry-row" style="padding-top:4px; border-top:1px solid hsl(160,42%,78%);">
-          <span>Saved vs. All ${{INDEX.skills.length}} Skills:</span>
-          <strong class="mono" style="color:var(--pass-ink);">${{savePct}}% saved</strong>
-        </div>
       `;
 
       document.getElementById("recent-logs").innerHTML = appState.logs.slice(0, 4).map(l => `
@@ -2653,12 +2634,12 @@ Return ONLY valid JSON:
       return `
         <div class="api-meta-strip">
           <span>● ${{esc(side.model)}} @ ${{esc(side.timestamp)}}${{failoverTag}}</span>
-          <span>${{side.latencyMs}} ms • In: ${{side.inTok}} | Out: ${{side.outTok}} tok</span>
+          <span>${{side.latencyMs}} ms</span>
         </div>
         <div class="llm-output-body">${{renderMarkdown(side.text)}}</div>
         ${{stage2Box}}
         <details class="prompt-details">
-          <summary>Inspect Exact Prompt Sent (${{side.inTok}} input tokens)</summary>
+          <summary>Inspect Exact Prompt Sent</summary>
           <pre class="prompt-pre">${{esc(side.promptSent)}}</pre>
         </details>
       `;
@@ -2763,7 +2744,7 @@ Return ONLY valid JSON:
             <rect class="node-box" x="14" y="108" width="162" height="84" rx="10" fill="${{hasRun ? C_PRIMARY_BG : C_MUTED_BG}}" stroke="${{hasRun ? C_PRIMARY : C_MUTED_STROKE}}" stroke-width="2"/>
             <text x="25" y="128" font-size="10" font-weight="700" fill="${{hasRun ? C_PRIMARY : C_MUTED_TEXT}}">1. ACTUARY QUERY</text>
             <text x="25" y="148" font-size="11" font-weight="600" fill="${{C_INK}}">${{hasRun ? '"' + esc(trunc(appState.query, 20)) + '"' : "Blank (Idle)"}}</text>
-            <text x="25" y="168" font-size="10" font-family="monospace" fill="#475569">${{hasRun ? estimateTokens(appState.query) + " query tok" : "Type query above"}}</text>
+            <text x="25" y="168" font-size="10" font-family="monospace" fill="#475569">${{hasRun ? "Live query active" : "Type query above"}}</text>
           </g>
 
           <!-- Node 2: Retrieval / Shortlist Stage -->
@@ -2813,7 +2794,7 @@ Return ONLY valid JSON:
             <rect class="node-box" x="962" y="102" width="184" height="96" rx="10" fill="${{llmDone ? C_PASS_BG : (phase === "running" ? C_WARN_BG : C_MUTED_BG)}}" stroke="${{llmDone ? C_PASS : (phase === "running" ? C_WARN : C_MUTED_STROKE)}}" stroke-width="2.2"/>
             <text x="974" y="122" font-size="10" font-weight="700" fill="${{llmDone ? C_PASS : C_MUTED_TEXT}}">4. LIVE LLM API</text>
             <text x="974" y="142" font-size="11" font-weight="700" fill="${{C_INK}}">${{phase === "running" ? "Generating…" : (llmDone ? esc(trunc(appState.right.model, 22)) : "Idle (Blank)")}}</text>
-            <text x="974" y="160" font-size="10" font-family="monospace" fill="#334155">${{llmDone ? `In:${{appState.right.inTok}} Out:${{appState.right.outTok}}` : "8 API Providers"}}</text>
+            <text x="974" y="160" font-size="10" font-family="monospace" fill="#334155">${{llmDone ? esc(r ? r.router_decision : "") : "8 API Providers"}}</text>
             <text x="974" y="179" font-size="10" font-weight="700" fill="${{llmDone ? C_PASS : C_MUTED_TEXT}}">${{llmDone ? `✓ ${{appState.right.latencyMs}} ms` : "Static 620px UI"}}</text>
           </g>
         </svg>
@@ -2821,7 +2802,7 @@ Return ONLY valid JSON:
 
       const DETAILS = {{
         query: hasRun ? `<strong>Node 1 (Actuary Query):</strong> <em>"${{esc(trunc(appState.query, 80))}}"</em>` : `<strong>Node 1 (Idle):</strong> Enter any pricing or reserving question above.`,
-        router: hasRun ? `<strong>Node 2 (Retriever — ${{esc(r.retrieval_mode || "lexical_only")}}):</strong> Top candidate <code>${{esc(r.scores[0].skill_id)}}</code> (score <code>${{r.scores[0].confidence.toFixed(2)}}</code>; Lex <code>${{(r.scores[0].lexical_score ?? r.scores[0].confidence).toFixed(2)}}</code>${{r.scores[0].semantic_score != null ? ` · Sem <code>${{r.scores[0].semantic_score.toFixed(2)}}</code>` : ""}}${{r.scores[0].rrf_score != null ? ` · RRF <code>${{r.scores[0].rrf_score.toFixed(2)}}</code>` : ""}}).${{r.fallback_note ? ` <em>${{esc(r.fallback_note)}}</em>` : ""}}` : `<strong>Node 2 (Hybrid / Lexical / Semantic Retriever):</strong> Combines Block-0 TF-IDF with optional Dense Embeddings via RRF (<code>k=60</code>), or routes All-7 skills via LLM.`,
+        router: hasRun ? `<strong>Node 2 (Retriever — ${{esc(r.retrieval_mode || "lexical_only")}}):</strong> Top candidate <code>${{esc(r.scores[0].skill_id)}}</code> (score <code>${{r.scores[0].confidence.toFixed(2)}}</code>; Lex <code>${{(r.scores[0].lexical_score ?? r.scores[0].confidence).toFixed(2)}}</code>${{r.scores[0].semantic_score != null ? ` · Sem <code>${{r.scores[0].semantic_score.toFixed(2)}}</code>` : ""}}${{r.scores[0].rrf_score != null ? ` · RRF <code>${{r.scores[0].rrf_score.toFixed(2)}}</code>` : ""}}).${{r.fallback_note ? ` <em>${{esc(r.fallback_note)}}</em>` : ""}}` : `<strong>Node 2 (Hybrid / Lexical / Semantic Retriever):</strong> Combines Block-0 TF-IDF with optional Dense Embeddings via RRF (<code>k=60</code>), or routes All-${{INDEX.skills.length}} skills via LLM.`,
         gate: hasRun ? `<strong>Node 3 (Pre-Flight Router Verdict — ${{esc(r.router_decision)}}):</strong> ${{esc(r.router_reason)}}` : `<strong>Node 3 (Pre-Flight Router):</strong> Decides beforehand whether a skill blueprint is needed so small skill libraries never hijack exploratory questions.`,
         enforce: `<strong>Lane A (ENFORCE_SKILL):</strong> Activated only when the actuary explicitly wants that skill's storyboard, Excel sheet, slip extraction, loss-run tie-out, or rater sensitivity map.`,
         reference: `<strong>Lane B (REFERENCE_ONLY):</strong> Uses the matched skill purely for P&amp;C domain concepts (e.g., rater base rates, relativities, collars) while forbidding unrequested HTML/PPT/Excel build templates.`,

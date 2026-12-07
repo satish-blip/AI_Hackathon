@@ -1,6 +1,6 @@
 # Actuarial Skill-RAG Studio (`v2.2`) — Technical Architecture & Retrieval Specification
 
-> **Document Purpose:** Deep engineering and actuarial specification explaining the **Actuarial Skill-RAG Studio (`v2.2`)** runtime pipeline — explicitly distinguishing **what deterministic Python/JavaScript code computes**, **what each AI model computes**, **how Sparse Lexical search and Dense Semantic Embeddings work**, **how Reciprocal Rank Fusion (RRF) & Score Fusion merge rankings**, **how the Pre-Flight Skill-Need Router prevents skill hijacking across 15 actuarial skills**, and **how every headline KPI, retrieval score, and blind-benchmark figure is calculated mathematically**.
+> **Document Purpose:** Engineering and actuarial specification explaining the **Actuarial Skill-RAG Studio (`v2.2`)** runtime pipeline — explicitly distinguishing **what deterministic Python/JavaScript code computes**, **what each AI model computes**, **how Sparse Lexical search and Dense Semantic Embeddings work**, **how Reciprocal Rank Fusion (RRF) & Score Fusion merge rankings**, **how the Pre-Flight Skill-Need Router prevents skill hijacking across 15 actuarial skills**, and **how optional automated quality checks work vs. why we rely exclusively on practicing actuaries' human-defined evaluations rather than AI-assessed scores or token-reduction KPIs**.
 
 ---
 
@@ -8,7 +8,7 @@
 
 Traditional "prompt library" or "all-skills-in-system-prompt" assistants suffer from two production failure modes in P&C actuarial workflows:
 
-1. **Context Stuffing Bloat:** Injecting all **15** actuarial skill playbooks simultaneously burns **14,075 input tokens** per call (`496` Common Orchestrator + `13,579` across 15 skills; even the earlier 7-skill catalog consumed `6,331` tokens), diluting attention across unrelated domain rules.
+1. **Context Stuffing Dilution:** Injecting all **15** actuarial skill playbooks simultaneously inflates prompt size (`496` Common Orchestrator + `13,579` across 15 skills) and dilutes attention across unrelated reserving, pricing, reinsurance, and reporting rules.
 2. **Deliverable Hijacking ("When Skills Harm"):** Passing an operational template skill to an exploratory or conceptual question (*"How can I go about understanding the new rater model?"* or *"When should I use Bornhuetter-Ferguson vs. Chain-Ladder?"*) causes the model to dump unrequested HTML apps, PowerPoint scripts, or rigid workbook outlines instead of giving concise actuarial guidance.
 
 **Actuarial Skill-RAG (`v2.2`)** resolves both failures via a **Four-Stage Hybrid Pipeline** implemented identically in Python ([`app/rag_engine.py`](../app/rag_engine.py)) and in the zero-backend browser bundle ([`app/build_standalone.py`](../app/build_standalone.py) -> `app/standalone_studio.html`):
@@ -27,8 +27,7 @@ Traditional "prompt library" or "all-skills-in-system-prompt" assistants suffer 
       │
       └──► Stage 3: Dual-Lane Execution & Two-Stage Progressive Disclosure
               ├─ Left Lane  (Amber): Raw prompt -> exact same LLM (zero Skill-RAG)
-              └─ Right Lane (Teal) : Common Orchestrator (`496 tok`) + Routed Skill Stage 2 (`avg 701.5 tok`)
-                                      (91.5% Stage-2 reduction vs. 14,075-token 15-skill stuffing; 90.0% 1-Click)
+              └─ Right Lane (Teal) : Common Orchestrator + Routed Skill (Stage 1 intake -> Stage 2 blueprint)
 ```
 
 ---
@@ -37,42 +36,36 @@ Traditional "prompt library" or "all-skills-in-system-prompt" assistants suffer 
 
 | Pipeline Component | Executor | Input / Output | Latency & Cost | What It Guarantees |
 | :--- | :--- | :--- | :--- | :--- |
-| **Stage 0: Index Builder** (`ingest.py`) | **Deterministic Python** | `skills/01..15_*.md` $\to$ `skill_index.json` (`v2.2`) | Build time (`< 70 ms`, `$0`) | Parses YAML frontmatter, estimates BPE tokens, builds TF-IDF + Block-0 vectors, builds `embedding_text`. |
+| **Stage 0: Index Builder** (`ingest.py`) | **Deterministic Python** | `skills/01..15_*.md` $\to$ `skill_index.json` (`v2.2`) | Build time (`< 70 ms`, `$0`) | Parses YAML frontmatter, checks prompt-size hygiene caps, builds TF-IDF + Block-0 vectors and `embedding_text`. |
 | **Stage 1A: Sparse Lexical Scorer** | **Deterministic Python/JS** | Query text + 15 skill records $\to$ `S_lex` $\in [0, 0.98]$ | `< 2 ms`, **`$0`** | Exact acronym/workflow matching (`IBNR`, `CRLF`, `XoL`, `GLM`, `RARC`, `OEP/AEP`, `IFRS 17`, `ASOP 23`) + negative penalties. |
 | **Stage 1B: Dense Semantic Embedder** | **Embedding Model** *(optional)* | 15 `embedding_text` docs (cached) + 1 query $\to$ $\mathbb{R}^d$ vectors | `~150–400 ms` *(query only)* | Captures zero-lexical paraphrases & conceptual synonyms (*"underwriting contract clauses"* $\leftrightarrow$ `policy_document_analyzer`). |
 | **Stage 1C: RRF & Score Fusion** | **Deterministic Math** | Ranked lists `S_lex`, `S_sem` $\to$ `S_hybrid` | `< 0.5 ms`, **`$0`** | Eliminates scale sensitivity via Reciprocal Rank Fusion (`k=60`) and prevents Top-2 misses via Top-3 / All-15 expansion. |
-| **Stage 2: Pre-Flight Router** | **Router LLM + Regex Guards** | Query + Top-3 (or All-15) candidate summaries $\to$ `{decision, skill_id, reason}` | `~250–600 ms`, `~110 out tok` | Separates *deliverable build intent* (`ENFORCE_SKILL`) from *onboarding/sign-off* (`REFERENCE_ONLY`) and *pure theory Q&A* (`NO_SKILL_NEEDED`). |
-| **Stage 3: Governed Response Generator** | **Selected Chat LLM** | System Orchestrator + Skill Stage 1/2 (or clean Q&A persona) $\to$ Output | Full generation (`<= 2,800 tok`) | Produces formula-verified workbooks, triangle projections, treaty burn sheets, GLM tables, and un-truncated derivations. |
+| **Stage 2: Pre-Flight Router** | **Router LLM + Regex Guards** | Query + Top-3 (or All-15) candidate summaries $\to$ `{decision, skill_id, reason}` | `~250–600 ms` | Separates *deliverable build intent* (`ENFORCE_SKILL`) from *onboarding/sign-off* (`REFERENCE_ONLY`) and *pure theory Q&A* (`NO_SKILL_NEEDED`). |
+| **Stage 3: Governed Response Generator** | **Selected Chat LLM** | System Orchestrator + Skill Stage 1/2 (or clean Q&A persona) $\to$ Output | Full generation (`<= 2,800` cap) | Produces formula-verified workbooks, triangle projections, treaty burn sheets, GLM tables, and un-truncated derivations. |
 
 ---
 
-## 3. Stage 0 — Zero-Cost Offline Ingestion & Measured 15-Skill Token Budgets (`ingest.py`)
+## 3. Stage 0 — Zero-Cost Offline Ingestion & 15-Skill Context-Budget Hygiene (`ingest.py`)
 
-In **`v2.2` (`schema_version: "2.2"`)**, `build_index()` in [`app/ingest.py`](../app/ingest.py) indexes all 15 actuary-first skills, capping every YAML index header at `<= 440` tokens, Stage 1 intake at `<= 320` tokens, and full Stage 1+2 runtime payload (`LLM_Tot`) at `<= 1,100` tokens. Each skill now includes a mandatory **`Required Actuarial & Statistical Calculation Formulas`** block so statistical definitions are never left implicit.
+In **`v2.2` (`schema_version: "2.2"`)**, `build_index()` in [`app/ingest.py`](../app/ingest.py) indexes all 15 actuary-first skills, capping every YAML index header at `<= 440` tokens, Stage 1 intake at `<= 320` tokens, and full Stage 1+2 runtime payload (`LLM_Tot`) at `<= 1,100` tokens (`496` Common Orchestrator). These limits act strictly as **engineering context-hygiene bounds** so loading a matched skill avoids diluting model attention—not as evaluation metrics. Each skill now includes a mandatory **`Required Actuarial & Statistical Calculation Formulas`** block so statistical definitions are never left implicit.
 
-### Measured `v2.2` 15-Skill Library Token Footprint (`app/index/skill_index.json`)
-
-- **Common Orchestrator (`prompts/00_common_orchestrator.md`):** **`496 tokens`**
-- **Full 15-Skill Stuffing Baseline (`496 + Σ LLM_Tot`):** **`14,075 tokens`** *(Legacy `v2.1` 7-skill baseline was `6,331 tokens`)*
-- **Average Routed Injection:** **`1,197.5 tokens`** Stage-2 only (`496 + 701.5`, **`91.5%` reduction**); **`1,401.3 tokens`** in 1-Click Stg1+Stg2 mode (`496 + 905.3`, **`90.0%` reduction**); **`~82.4%`** Stage-2 savings on the 7-skill cohort (`1,117` vs `6,331`).
-
-| # | `skill_id` | Domain Coverage | `IdxHdr` | `Stg 1` | `Stg 2` | `LLM_Tot` | `Turn-1 Save` |
-| :- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **01** | `excel_governance_modeling` | Account experience pricing, capping, `1-V-Q` gross-up | `430` | `221` | `653` | `874` | `74.7%` |
-| **02** | `consulting_ppt_builder` | Executive Pyramid storyline & zero-plug waterfalls | `369` | `234` | `573` | `807` | `71.0%` |
-| **03** | `governed_web_app_builder` | Interactive curve-fitting tool, MLE vs MoM, Hill `SE`, `VaR/TVaR` | `408` | `199` | `609` | `808` | `75.4%` |
-| **04** | `policy_document_analyzer` | Slip extraction, tower continuity, ROL, coinsurance, reinstatements | `409` | `214` | `652` | `866` | `75.3%` |
-| **05** | `loss_run_extractor` | Claim row tie-out, `CWOP` separation, Ex-CWOP severity, `SUMIFS` | `401` | `153` | `596` | `749` | `79.6%` |
-| **06** | `excel_rater_dependency_graph` | Rating chain audit, arc elasticity, capping leakage & collar breach | `414` | `163` | `506` | `669` | `75.6%` |
-| **07** | `actuarial_domain_qa` | Front-loaded BF/CL, Bühlmann-Straub $\hat{v},\hat{a}$, excess/reinst Q&A | `430` | `72` | `542` | `614` | `88.3%` |
-| **08** | `loss_reserving_triangle_ibnr` | `AY × Dev` paid/inc triangles, VW/Medial LDFs, CL/BF/Cape Cod IBNR | `431` | `232` | `862` | `1094` | `78.8%` |
-| **09** | `rate_indication_onlevel_trending` | Parallelogram `CRLF`, trend alignment, Cat/LAE, $Z=\sqrt{n/1082}$, PLR | `432` | `258` | `758` | `1016` | `74.6%` |
-| **10** | `reinsurance_treaty_xol_pricing` | Ground-up leveraged burn, ALAE basis, ILF/Riebesell, paid reinst ROL | `422` | `214` | `860` | `1074` | `80.1%` |
-| **11** | `glm_relativity_and_retention_opt` | Log-link GLM $\exp(\hat{\beta})$, 95% CI, Double-Lift, exact Off-Balance, logit retention | `423` | `220` | `830` | `1050` | `79.0%` |
-| **12** | `portfolio_monitoring_ave_pack` | Matched-policy `RARC`/`RPI`, centered 2-way mix-shift attribution, `AvE` | `421` | `211` | `881` | `1092` | `80.7%` |
-| **13** | `catastrophe_pml_accumulation` | `YLT`/`ELT` `OEP` vs `AEP`, 1-in-250 `PML` & `TVaR`, `AAL`, Gross-to-Net | `436` | `242` | `739` | `981` | `75.3%` |
-| **14** | `ifrs17_paa_gmm_valuation` | `PAA` `LRC`, Onerous `LC`, discounted `LIC` (`BEL`), Quantile & `CoC` `RA` | `416` | `201` | `655` | `856` | `76.5%` |
-| **15** | `actuarial_data_reconciliation_qa` | ASOP 23 GL tie-out, pro-rata day-count earned exposure, orphan/window checks | `431` | `223` | `806` | `1029` | `78.3%` |
+| # | `skill_id` | Domain Coverage | `IdxHdr` | `Stg 1` | `Stg 2` | `LLM_Tot` |
+| :- | :--- | :--- | :---: | :---: | :---: | :---: |
+| **01** | `excel_governance_modeling` | Account experience pricing, capping, `1-V-Q` gross-up | `430` | `221` | `653` | `874` |
+| **02** | `consulting_ppt_builder` | Executive Pyramid storyline & zero-plug waterfalls | `369` | `234` | `573` | `807` |
+| **03** | `governed_web_app_builder` | Interactive curve-fitting tool, MLE vs MoM, Hill `SE`, `VaR/TVaR` | `408` | `199` | `609` | `808` |
+| **04** | `policy_document_analyzer` | Slip extraction, tower continuity, ROL, coinsurance, reinstatements | `409` | `214` | `652` | `866` |
+| **05** | `loss_run_extractor` | Claim row tie-out, `CWOP` separation, Ex-CWOP severity, `SUMIFS` | `401` | `153` | `596` | `749` |
+| **06** | `excel_rater_dependency_graph` | Rating chain audit, arc elasticity, capping leakage & collar breach | `414` | `163` | `506` | `669` |
+| **07** | `actuarial_domain_qa` | Front-loaded BF/CL, Bühlmann-Straub $\hat{v},\hat{a}$, excess/reinst Q&A | `430` | `72` | `542` | `614` |
+| **08** | `loss_reserving_triangle_ibnr` | `AY × Dev` paid/inc triangles, VW/Medial LDFs, CL/BF/Cape Cod IBNR | `431` | `232` | `862` | `1094` |
+| **09** | `rate_indication_onlevel_trending` | Parallelogram `CRLF`, trend alignment, Cat/LAE, $Z=\sqrt{n/1082}$, PLR | `432` | `258` | `758` | `1016` |
+| **10** | `reinsurance_treaty_xol_pricing` | Ground-up leveraged burn, ALAE basis, ILF/Riebesell, paid reinst ROL | `422` | `214` | `860` | `1074` |
+| **11** | `glm_relativity_and_retention_opt` | Log-link GLM $\exp(\hat{\beta})$, 95% CI, Double-Lift, exact Off-Balance, logit retention | `423` | `220` | `830` | `1050` |
+| **12** | `portfolio_monitoring_ave_pack` | Matched-policy `RARC`/`RPI`, centered 2-way mix-shift attribution, `AvE` | `421` | `211` | `881` | `1092` |
+| **13** | `catastrophe_pml_accumulation` | `YLT`/`ELT` `OEP` vs `AEP`, 1-in-250 `PML` & `TVaR`, `AAL`, Gross-to-Net | `436` | `242` | `739` | `981` |
+| **14** | `ifrs17_paa_gmm_valuation` | `PAA` `LRC`, Onerous `LC`, discounted `LIC` (`BEL`), Quantile & `CoC` `RA` | `416` | `201` | `655` | `856` |
+| **15** | `actuarial_data_reconciliation_qa` | ASOP 23 GL tie-out, pro-rata day-count earned exposure, orphan/window checks | `431` | `223` | `806` | `1029` |
 
 ---
 
@@ -130,7 +123,7 @@ Given skill rankings $r_{\text{lex}}(d), r_{\text{sem}}(d) \in \{1..15\}$:
 ## 7. Stage 2 & 3 — Anti-Hijacking Pre-Flight Router & Progressive Disclosure
 
 - **Dual Safety Regex Architecture:** `rag_engine.py` and `build_standalone.py` split advisory handling into **`ONBOARD_OR_GOVERNANCE_REGEX`** (onboarding / understanding / sign-off queries touching a workflow $\to$ **`REFERENCE_ONLY`**) and **`PURE_THEORY_QA_REGEX`** (conceptual / formula / comparison queries $\to$ **`NO_SKILL_NEEDED`**), alongside **`EXPLICIT_DELIVERABLE_REGEX`** (**`ENFORCE_SKILL`**). Any mistaken LLM `ENFORCE_SKILL` proposal on an exploratory/theory prompt is deterministically overridden.
-- **Anti-Truncation Generation Budget:** Default output budget raised from `2,100` to **`2,800` tokens** across both Raw and Skill-RAG lanes (and `260` tokens for Judge JSON) so multi-step derivations (e.g., Bühlmann-Straub estimators, LDF matrices) complete without cutting off.
+- **Anti-Truncation Generation Budget:** Default output budget raised from `2,000` to **`2,800`** across both Raw and Skill-RAG lanes (and `260` tokens for optional JSON screening notes) so multi-step derivations (e.g., Bühlmann-Straub estimators, LDF matrices) complete cleanly in human side-by-side tests.
 
 ---
 
@@ -140,21 +133,31 @@ All **8 providers** (`Google Gemini`, `OpenAI`, `Anthropic Claude`, `OpenRouter`
 
 ---
 
-## 9. Empirical Benchmark Results (`RAG_vs_Raw_Benchmark (1).xlsx`) & `v2.2` Verification
+## 9. Evaluation Methodology: How AI Models Assess Quality (Background Only) vs. Human Actuary Evaluation
 
-- **Live 15-Query Pricing Actuary Blind Benchmark:** **With Skill-RAG wins `12 / 15` (`80.0%`)**, Without RAG `2 / 15` (Q5 LDF triangle & Q12 Bühlmann-Straub estimators — both directly addressed in `v2.2` via new Skill `08` + Skill `07` front-loaded formulas + `2,800`-token ceiling), Tie `1 / 15`. Mean blind-judge score improves from **`3.99` $\to$ `4.56 / 5.0` (`+0.57` lift)**:
-  - Analyst `4-1-0` (`3.90 -> 4.44`, `+0.54`) | Mid-Level `4-0-1` (`3.90 -> 4.68`, `+0.78`) | Senior `4-1-0` (`4.16 -> 4.56`, `+0.40`).
-  - `ENFORCE_SKILL`: `6-1-0` (`3.67 -> 4.44`, **`+0.77`**) | `REFERENCE_ONLY`: `2-0-0` (`4.25 -> 4.85`, `+0.60`) | `NO_SKILL_NEEDED`: `4-1-1` (`4.27 -> 4.60`, `+0.33`).
-- **`v2.2` Automated CI Suite (`scripts/verify_skills_and_tokens.py`):** Verifies all 15 YAML schemas/budgets, **73/73 (`100.0%`)** Top-1 disambiguation queries, **24/24 (`100.0%`)** Pre-Flight Router gates, and **5/5** Hybrid RRF fusion unit tests at `$0` API cost. UI grid locks `.score-list` (`max-height: 332px` scrollable) and `.method-card` (`507x620 px`).
+We intentionally **remove automated AI-judge win counts and token-reduction percentages from project metrics**. Instead, we document clearly how the optional automated quality check works behind the scenes and why practicing actuaries run the real side-by-side evaluation using human-defined metrics.
+
+1. **Background — How Models Assess Output Quality (`blind_judge_pair` in [`scripts/run_benchmark.py`](../scripts/run_benchmark.py) / `judgeBlindPair` in [`build_standalone.py`](../app/build_standalone.py)):**
+   - **Blinded A/B Pairing:** Flips a deterministic PRNG (`Random(100 + idx)`) in Python or `Math.random() < 0.5` in JS so Response A and Response B cannot be identified by slot position.
+   - **Prompted Chief P&C Pricing Actuary Persona:** Truncates each output (`3,400–3,600` chars) and asks a fast LLM to score `1.0–5.0` across 4 unweighted criteria: *(1) P&C Actuarial Accuracy & Technical Soundness, (2) Direct Relevance (penalizing unrequested Python/HTML code dumps or forced templates), (3) Actuarial Governance & Reconciliation Controls, (4) Practical Clarity for Actuaries / Underwriters*.
+   - **Structured Verdict Parsing:** Returns `{score_a, score_b, better, reason}` (`<= 260` output allowance) with a `±0.15` tie band.
+2. **Why We Do NOT Use AI Scores or Token Counts as Project Metrics:**
+   - **LLM Self-Preference & Formatting Bias:** Automated model judges tend to reward structured headings, length, and phrasing aligned with their own generation style—overstating quality compared to real actuarial judgment.
+   - **No Real Portfolio or Filing Validation:** Scoring truncated text excerpts cannot check whether formulas, reserving tails, rate indications, or IFRS 17 disclosures satisfy company experience data or ASOP / regulatory review.
+   - **Token Counts Measure Prompt Hygiene Only:** Keeping retrieved skills compact prevents context drift, but shorter prompts do not imply greater actuarial usefulness or trustworthiness.
+3. **Human-Led Side-by-Side Actuary Testing Protocol:**
+   - Practicing Pricing, Reserving, Reinsurance, and Valuation actuaries test queries in the locked **`50% / 50%` Studio** (**Without RAG [Amber]** vs. **With Skill-RAG [Teal]**) or via the exported **15-Query Side-by-Side Actuary Test Pack (`Actuary_SideBySide_Human_Test_Pack.xlsx`)**, entering their own human scores, preferred lane, and rework notes (`01_Side_by_Side_Test` -> `02_Human_Actuary_Scorecard`).
+4. **Deterministic Routing & UI Verification (`scripts/verify_skills_and_tokens.py`):**
+   - Verifies engineering correctness only at `$0` cost: all **15** YAML schemas & prompt-size hygiene bounds (`<= 440` header, `<= 320` Stg1, `<= 1,100` Stg1+2), **73/73 (`100.0%`)** Top-1 disambiguation queries, **24/24 (`100.0%`)** Pre-Flight Router gates, and **5/5** Hybrid RRF unit tests. UI CSS locks `.score-list` (`max-height: 332px`) and `.method-card` (`507x620 px`).
 
 ---
 
-## 10. Complete Audit of How Headline KPIs & Benchmark Stats Are Calculated
+## 10. Retrieval Math & Engineering Reference
 
-| Headline KPI / Metric | Exact Derivation & Mathematical Formula | Source & Code Pointer |
+| Engineering Component | Exact Mathematical Formula / Specification | Code Pointer |
 | :--- | :--- | :--- |
-| **Token Count & `% Reduction`** (`91.5%` / `82.4%`) | Offline BPE estimator: $\text{tok}(s)=\max\!\big(\text{round}(1.33\cdot\text{Words}),\,\text{round}(\text{Chars}/4.2)\big)$. Live runs read API `promptTokenCount`/`prompt_tokens`. Common Orchestrator = `496`. **15-Skill Full Stuffing** = `496 + 13,579 = 14,075`. Avg Stage-2 = `496 + 701.5 = 1,197.5` $\implies 1 - 1,197.5/14,075 = \mathbf{91.49\%}$ (**`90.04%`** for 1-Click Stg1+Stg2 `1,401.3`; **`82.35%`** vs. `v2.1` 7-skill `6,331`). Pre-Flight Router adds `~110–250` tokens when enabled. | [`ingest.py#L102-L105`](../app/ingest.py#L102-L105), [`build_standalone.py#L2490-L2492`](../app/build_standalone.py#L2490-L2492) |
-| **`12 / 15` Blind Wins (`80.0%`)** | Deterministic A/B coin-flip `Random(100 + qid)` assigns Raw vs. RAG anonymously to Response A/B (preventing position bias). Chief Actuary judge scores `1.0–5.0` across 4 criteria (`Accuracy`, `Relevance/No-Code`, `Governance Checks`, `Clarity`). Winner uses `better` flag or `±0.15` tie band (`\|RAG - Raw\| <= 0.15` = `Tie`). Ex-2 JSON-fallback rows: `10/13` Skill-RAG wins (`76.9%`). | [`blind_judge_pair`](../scripts/run_benchmark.py#L539-L590), Sheet `02_Executive_Scorecard` (`COUNTIF`/`COUNTIFS`) in [`build_benchmark_xlsx.py`](../scripts/build_benchmark_xlsx.py#L207-L290) |
-| **`+0.57` Mean Quality Lift** (`3.99 -> 4.56 / 5.0`) | Arithmetic mean across all 15 queries: $\overline{\text{Raw}} = \frac{59.8}{15} = 3.9867 \to \mathbf{3.99}$; $\overline{\text{RAG}} = \frac{68.4}{15} = \mathbf{4.5600}$; Net Lift $= 4.5600 - 3.9867 = \mathbf{+0.5733 \approx +0.57}$ (`+14.4%` relative gain). Ex-2 fallback rows: `4.0615 -> 4.6462` (`+0.5846` lift). | `AVERAGE` / `AVERAGEIF` formulas (`G5 - F5`) in `02_Executive_Scorecard` |
-| **`4 Modes`** | Exact count of selectable retrieval tiers: `hybrid_rrf` (Lex+Sem+RRF `k=60`), `lexical_only` (`$0` TF-IDF+Anchors), `semantic_only` (Calibrated Cosine), and `llm_full_catalog` (All 15 skills). | [`rag_engine.py#L150-L209`](../app/rag_engine.py#L150-L209), `#retrieval-mode-select` |
-| **`8 APIs` / `15 Skills`** | **5** Native Embedding + Chat providers (`Gemini`, `OpenAI`, `OpenRouter`, `Mistral`, `Custom/Azure`) + **3** Auto-Fallback Chat providers (`Anthropic`, `Groq`, `DeepSeek`) = **8 Unified Backends** gating **15 `v2.2` Actuarial Skills** (`01`–`15`). | `PROVIDER_CATALOG`, `skills/01..15_*.md` |
+| **Sparse Lexical Routing (`S_lex`)** | $\text{IDF}(t)=\ln\!\left(\frac{1+15}{1+\text{df}(t)}\right)+1.0$, $\text{asym}(\mathbf{q},\mathbf{d})=\frac{\mathbf{q}\cdot\mathbf{d}}{\|\mathbf{q}\|_2\,\|\mathbf{d}\|_2^{0.55}}$, $S_{\text{lex}}=\text{clip}\!\big((\text{asym}_{\text{pos}}-0.30\,\text{asym}_{\text{neg}})\cdot 0.72+\text{AnchorBoost},\,0,\,0.98\big)$ | [`rag_engine.py#L205-L211`](../app/rag_engine.py#L205-L211), [`build_standalone.py`](../app/build_standalone.py) |
+| **Dense Semantic Calibration (`S_sem`)** | $S_{\text{sem}}(q, d)=\text{clip}\!\left(\frac{\cos(\mathbf{q},\mathbf{d}) - 0.35}{0.55},\,0.0,\,0.98\right)$ | [`calibrate_semantic_cosine`](../app/rag_engine.py#L226-L232) |
+| **Hybrid RRF & Blended Score (`S_hybrid`)** | $\text{RRF}_{\text{norm}}=\min\!\big(1.0,\,61\cdot[\frac{0.45}{60+r_{\text{lex}}}+\frac{0.55}{60+r_{\text{sem}}}]\big)$; $S_{\text{hybrid}}=\min(0.98,\,0.40\,S_{\text{lex}}+0.40\,S_{\text{sem}}+0.20\,\text{RRF}_{\text{norm}})$ | [`compute_hybrid_fusion`](../app/rag_engine.py#L235-L290) |
+| **Prompt-Size Hygiene Estimator (`BPE_est`)** | $\text{tok}(s)=\max\!\big(\text{round}(1.33\cdot\text{Words}),\,\text{round}(\text{Chars}/4.2)\big)$ (build-time cap check only) | [`ingest.py#L174-L176`](../app/ingest.py#L174-L176) |
+| **`4 Modes` & `8 APIs`** | **4 Modes:** `hybrid_rrf`, `lexical_only`, `semantic_only`, `llm_full_catalog`. **8 Providers:** `Gemini`, `OpenAI`, `Anthropic`, `OpenRouter`, `Groq`, `Mistral`, `DeepSeek`, `Custom/Azure`. | [`rag_engine.py`](../app/rag_engine.py), `PROVIDER_CATALOG` |

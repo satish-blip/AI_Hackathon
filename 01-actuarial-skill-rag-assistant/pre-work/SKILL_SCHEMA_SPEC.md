@@ -1,12 +1,12 @@
 # Cost-Effective & Actuary-First Skill Schema Specification (`v2.2`)
 
-This document defines the standardized **3-Block Markdown Schema** and **Hybrid Retrieval + Pre-Flight Router Contract** used across all **15 actuarial RAG skills (`01`–`15`)** in [`skills/`](./skills/). It is designed specifically for **Pricing, Reserving, Reinsurance & Valuation Actuaries**—minimizing token costs (~91.5% Stage-2 reduction vs. 15-skill stuffing), embedding explicit actuarial & statistical calculation formulas, preventing unrequested code dumps, and stopping false-positive template hijacking.
+This document defines the standardized **3-Block Markdown Schema** and **Hybrid Retrieval + Pre-Flight Router Contract** used across all **15 actuarial RAG skills (`01`–`15`)** in [`skills/`](./skills/). It is designed specifically for **Pricing, Reserving, Reinsurance & Valuation Actuaries**—keeping system prompts focused on the single matched workflow rather than stuffing all 15 playbooks at once, embedding explicit actuarial & statistical calculation formulas, preventing unrequested code dumps, and stopping false-positive template hijacking.
 
 ---
 
 ## 1. File Structure Overview
 
-Every skill file MUST contain three clearly delimited blocks and keep its runtime payload (`Stage 1 + Stage 2`) under **1,100 tokens** (and YAML index header `<= 440` tokens):
+Every skill file MUST contain three clearly delimited blocks and keep its runtime payload (`Stage 1 + Stage 2`) under **1,100 tokens** (and YAML index header `<= 440` tokens) as internal context-hygiene caps:
 
 ```markdown
 ---
@@ -41,11 +41,11 @@ Formulas, worked numerical spot-check, and PASS/FAIL governance checks — ZERO 
 
 ## 2. Three-Step Hybrid Retrieval & Pre-Flight Skill-Need Gate (`v2.2`)
 
-| Pipeline Step | What Runs | Accuracy & Cost Benefit |
+| Pipeline Step | What Runs | Accuracy & Context Benefit |
 | :--- | :--- | :--- |
 | **Step 1 — Selectable Retriever (`hybrid_rrf`, `lexical_only`, `semantic_only`, `llm_full_catalog`)** | Combines `$0` Sparse Lexical (`IDF + asym + -0.30*neg + AnchorBoost`) with optional calibrated Dense Cosine + Weighted RRF (`k=60`, `0.40/0.40/0.20`). | Scales cleanly across all **15 skills**; rescues zero-overlap synonyms while keeping `$0` offline precision. |
 | **Step 2 — Pre-Flight Skill-Need Router** | Evaluates **Top-3** candidates (or **All 15** in `llm_full_catalog` / auto-fallback) against `intent_summary`, `when_not_to_use`, `ONBOARD_OR_GOVERNANCE`, and `PURE_THEORY_QA` guards to choose: **`ENFORCE_SKILL`**, **`REFERENCE_ONLY`**, or **`NO_SKILL_NEEDED`**. | **Prevents "When Skills Harm":** Onboarding/sign-off queries (*"how to understand our rater"*) get P&C domain context (`REFERENCE_ONLY`); pure math Q&A routes directly to `NO_SKILL_NEEDED`. |
-| **Turn 1 / Turn 2 Execution** | Injects only Common Orchestrator (`496 tok`) + matched Skill (`avg 701.5 tok` Stage 2). | **~91.5% Stage-2 savings** (`1,197.5` vs `14,075` 15-skill stuffing; `90.0%` in 1-Click Stg1+Stg2 mode). |
+| **Turn 1 / Turn 2 Execution** | Injects only the Common Orchestrator + matched Skill (Stage 1 intake → Stage 2 execution blueprint). | Avoids stuffing all 15 playbooks into one prompt, preventing context dilution and instruction drift. |
 
 ---
 
