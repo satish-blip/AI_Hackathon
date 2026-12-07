@@ -84,8 +84,12 @@ def build_standalone() -> None:
         </p>
       </div>
       <div class="masthead-actions">
-        <button class="btn-secondary-link" onclick="toggleStatsDrawer()">
-          📐 Retrieval Math &amp; Evaluation Method
+        <div class="mode-switch" role="group" aria-label="Studio Mode">
+          <button id="btn-mode-open" class="mode-btn active" onclick="setStudioMode('open')">🔍 Open Explorer</button>
+          <button id="btn-mode-blind" class="mode-btn" onclick="setStudioMode('blind')">🙈 Blind Scoring Mode</button>
+        </div>
+        <button id="btn-human-db" class="btn-secondary-link" onclick="toggleHumanDbDrawer()">
+          🗂️ Human Database (<span id="human-db-count">0</span>)
         </button>
         <button class="btn-secondary-link" onclick="toggleBenchmarkDrawer()">
           🧪 15-Query Actuary Test Pack (.xlsx)
@@ -180,7 +184,7 @@ def build_standalone() -> None:
           </select>
         </span>
 
-        <span style="display:inline-flex;align-items:center;gap:6px;">
+        <span id="wrap-flow-mode" style="display:inline-flex;align-items:center;gap:6px;">
           <label class="api-label" for="flow-mode-select">RAG Flow:</label>
           <select id="flow-mode-select" class="select-control">
             <option value="direct_compare" selected>1-Click Full Compare (Side-by-Side Plan/Answer)</option>
@@ -188,7 +192,7 @@ def build_standalone() -> None:
           </select>
         </span>
 
-        <span style="display:inline-flex;align-items:center;gap:6px;">
+        <span id="wrap-router-mode" style="display:inline-flex;align-items:center;gap:6px;">
           <label class="api-label" for="skill-override-select">Router Mode:</label>
           <select id="skill-override-select" class="select-control">
             <option value="auto" selected>Auto Pre-Flight Router (Recommended)</option>
@@ -209,48 +213,50 @@ def build_standalone() -> None:
             <option value="actuarial_data_reconciliation_qa">Force 15 • ASOP 23 Data Audit</option>
           </select>
         </span>
+        <span id="blind-mode-pill" class="badge badge-ref" style="display:none;">🙈 Blind A/B Active • Randomized Slots • 1-Click Compare</span>
       </div>
       <span id="key-status-badge" class="badge badge-neutral">Keys stay in browser memory only</span>
     </section>
 
-    <!-- Collapsible Retrieval Math & Human-First Evaluation Drawer -->
-    <section class="benchmark-card" id="stats-math-drawer" style="display:none;" aria-label="Retrieval Math and Evaluation Methodology">
+    <!-- Collapsible Human Preference Evaluation Database Drawer -->
+    <section class="benchmark-card" id="human-db-drawer" style="display:none;" aria-label="Human Preference Evaluation Database">
       <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
         <div>
-          <div class="panel-kicker">Methodology Transparency • Retrieval Math &amp; Human-First Evaluation</div>
-          <h2 class="panel-heading" style="margin-bottom:2px;">How Routing Scores &amp; Optional Model Checks Work (Why Human Actuaries Decide)</h2>
+          <div class="panel-kicker">Human Evaluation Database • Blind Actuary Preference Records</div>
+          <h2 class="panel-heading" style="margin-bottom:2px;">Saved Actuary Preference Records (Question, Both Outputs &amp; Winner)</h2>
           <div style="font-size:12.5px; color:var(--ink-500);">
-            We do <strong>not</strong> use AI-assessed quality scores or token-reduction percentages as project metrics. Routing formulas strictly shortlist candidate skills; practicing actuaries judge real outputs side by side.
+            Every blind vote stores the exact question, both LLM outputs, A/B slot assignment, and who won in browser <code>localStorage</code> (plus local JSONL when using <code>server.py</code>). Export or merge team files below.
           </div>
         </div>
-        <button class="btn-small" onclick="toggleStatsDrawer()">Close ✕</button>
-      </div>
-      <div class="stats-math-grid">
-        <div class="stats-math-card">
-          <strong>1. Sparse Lexical Routing Score (<code>Lex</code> / S_lex ∈ [0, 0.98])</strong><br/>
-          Used strictly to shortlist candidate skills. Tokenizes unigrams + adjacent bi-grams with smoothed IDF across <em>N = 15</em> skills, asymmetric query-normalized cosine, negative-trigger penalty, and regex anchor boosts:
-          <code class="stats-formula-pill">IDF(t) = ln((1 + N) / (1 + df(t))) + 1.0;  w(t) = (1 + ln tf) · IDF(t)</code>
-          <code class="stats-formula-pill">asym(q, d) = (q · d) / (||q||₂ · ||d||₂^0.55)</code>
-          <code class="stats-formula-pill">S_lex = clip((asym_pos − 0.30·asym_neg)·0.72 + AnchorBoost, 0, 0.98)</code>
-        </div>
-        <div class="stats-math-card">
-          <strong>2. Dense Semantic (<code>Sem</code>) &amp; Hybrid RRF Fusion (<code>RRF</code>, S_hybrid)</strong><br/>
-          Used strictly to rank skills in Hybrid / Semantic modes. Raw embedding cosine is stretched onto <code>[0, 0.98]</code> via fixed <code>0.35</code> floor (preventing OOD inflation), then combined via Weighted Reciprocal Rank Fusion (<code>k=60</code>):
-          <code class="stats-formula-pill">S_sem = clip((cos(q, d) − 0.35) / 0.55, 0, 0.98)</code>
-          <code class="stats-formula-pill">RRF_norm = min(1.0, 61 × [0.45/(60 + r_lex) + 0.55/(60 + r_sem)])</code>
-          <code class="stats-formula-pill">S_hybrid = min(0.98, 0.40·S_lex + 0.40·S_sem + 0.20·RRF_norm)</code>
-        </div>
-        <div class="stats-math-card">
-          <strong>3. Background: How Optional Model Quality Checks Work (Not Used as Metrics)</strong><br/>
-          Our evaluation harness includes an optional automated LLM screen (<code>judgeBlindPair</code> / <code>blind_judge_pair</code>) that randomly assigns Raw vs. Skill-RAG to A/B and asks a fast model (1.0–5.0 across Actuarial Accuracy, Direct Relevance, Governance Tie-Outs, Practical Clarity) over truncated text excerpts with a <code>±0.15</code> tie band.<br/>
-          <strong>Why NOT used as metrics:</strong> LLM judges exhibit formatting/self-preference bias and cannot audit portfolio fit or regulatory filings. Short prompt caps prevent context drift, not quality measurement.
-        </div>
-        <div class="stats-math-card">
-          <strong>4. Human Actuary Evaluation Plan (What Counts)</strong><br/>
-          Practicing Pricing, Reserving, Reinsurance, and Valuation actuaries test representative work prompts side by side in the locked <code>50% / 50%</code> panes (<strong>Without RAG [Amber]</strong> vs. <strong>With Skill-RAG [Teal]</strong>) and export <code>Actuary_SideBySide_Human_Test_Pack.xlsx</code>.<br/>
-          Human actuaries score outputs with their own team-defined criteria—actuarial accuracy, formula auditability, peer-review readiness, and rework saved—to decide which works better for them.
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+          <button class="btn-small" onclick="exportHumanDbXlsx()">⬇ Export Excel (.xlsx)</button>
+          <button class="btn-small" onclick="exportHumanDbCsv()">⬇ Export CSV (.csv)</button>
+          <button class="btn-small" onclick="exportHumanDbJsonl()">⬇ Export JSONL (.jsonl)</button>
+          <button class="btn-small" onclick="document.getElementById('human-db-import-input').click()">⬆ Import / Merge</button>
+          <input id="human-db-import-input" type="file" accept=".json,.jsonl" style="display:none;" onchange="importHumanDbFile(event)"/>
+          <button class="btn-small" onclick="clearHumanDb()">🗑 Clear DB</button>
+          <button class="btn-small" onclick="toggleHumanDbDrawer()">Close ✕</button>
         </div>
       </div>
+      <div id="human-db-summary" class="human-db-summary"></div>
+      <div class="bench-table-wrap">
+        <table class="bench-table">
+          <thead>
+            <tr>
+              <th style="width:42px;">#</th>
+              <th style="width:130px;">Timestamp</th>
+              <th style="width:130px;">Reviewer</th>
+              <th style="width:260px;">Question</th>
+              <th style="width:110px;">Blind Choice</th>
+              <th style="width:135px;">True Winner</th>
+              <th style="width:190px;">Notes</th>
+              <th style="width:120px;">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="human-db-tbody"></tbody>
+        </table>
+      </div>
+      <div id="human-db-detail" class="human-db-detail-box" style="display:none;"></div>
     </section>
 
     <!-- Collapsible 15-Query Side-by-Side Actuary Test Pack -->
@@ -302,7 +308,7 @@ def build_standalone() -> None:
       <div class="sandbox-top">
         <div>
           <span class="sandbox-title" id="sandbox-heading">Try It Yourself — Live Model Test</span>
-          <span class="sandbox-hint"> — Type any pricing/reserving request, hit <strong>Run Live LLM Comparison</strong>, or click <strong>Stop</strong> anytime</span>
+          <span class="sandbox-hint" id="sandbox-hint"> — Type any pricing/reserving request, hit <strong>Run Live LLM Comparison</strong>, or click <strong>Stop</strong> anytime</span>
         </div>
       </div>
 
@@ -328,10 +334,10 @@ def build_standalone() -> None:
     </section>
 
     <!-- Zone 2: Locked Studio Workspace Grid -->
-    <main class="studio-grid">
+    <main class="studio-grid" id="studio-grid-main">
 
-      <!-- Left Rail: Live Retrieval Scores & Token Economy -->
-      <aside class="panel-card">
+      <!-- Left Rail: Live Retrieval Scores & Runtime Trace -->
+      <aside class="panel-card" id="left-rail-panel">
         <div class="panel-kicker">Step 1 (Retrieval / Fusion) + Step 2 (Router)</div>
         <h2 class="panel-heading">15-Skill Scores &amp; Router Gate</h2>
 
@@ -352,15 +358,18 @@ def build_standalone() -> None:
       <!-- Right Workbench: Locked 50%/50% Fixed-Height Scrollable Cards -->
       <div class="methods-grid">
 
-        <!-- LEFT CARD: WARM AMBER — WITHOUT SKILL-RAG -->
+        <!-- LEFT CARD: WARM AMBER — WITHOUT SKILL-RAG (OR BLIND RESPONSE A) -->
         <section class="method-card raw-card" id="card-without-rag"></section>
 
-        <!-- RIGHT CARD: CRISP TEAL — WITH ACTUARIAL SKILL-RAG + ROUTER -->
+        <!-- RIGHT CARD: CRISP TEAL — WITH ACTUARIAL SKILL-RAG + ROUTER (OR BLIND RESPONSE B) -->
         <section class="method-card governed" id="card-with-rag"></section>
 
       </div>
 
     </main>
+
+    <!-- Zone 2B: Zero-Leak Blind Human Vote Panel -->
+    <section id="blind-vote-panel" class="blind-vote-panel" style="display:none;" aria-label="Blind Human Vote Panel"></section>
 
     <!-- Zone 3: Live Reactive 3-Lane Pipeline SVG View -->
     <section class="svg-pipeline-card" id="pipeline-svg-section" aria-labelledby="svg-heading">
@@ -385,15 +394,15 @@ def build_standalone() -> None:
     const INDEX = {index_json_str};
 
     const STARTER_PRESETS = [
-      {{ label: "Rater Onboarding (REFERENCE_ONLY)", query: "Give me a plan on how I can go about understanding the new rater model before quoting my first risk." }},
-      {{ label: "08 • Loss Triangle & IBNR", query: "Build an incurred claims triangle with volume-weighted LDFs, tail factor, and Bornhuetter-Ferguson IBNR." }},
-      {{ label: "09 • Portfolio Rate Indication", query: "Build a portfolio rate indication workbook with parallelogram CRLF on-leveling, trend, credibility, and permissible loss ratio." }},
-      {{ label: "10 • Reinsurance XoL Pricing", query: "Build an Excess-of-Loss treaty pricing model blending experience burn and ILF exposure rating for a 10M xs 5M layer." }},
-      {{ label: "11 • GLM & Retention Opt", query: "Build a GLM relativity selection workbook with double-lift validation, revenue-neutral off-balance, and logistic retention trade-offs." }},
-      {{ label: "12 • RARC & AvE Monitoring", query: "Build a monthly P&C portfolio monitoring workbook tracking Risk-Adjusted Rate Change (RARC), mix-shift, and Actual vs Expected losses." }},
-      {{ label: "04 • Property Slip → Tower", query: "Analyze a multi-layer commercial property slip and extract the insurance tower and peril/region deductibles to Excel." }},
-      {{ label: "05 • Loss Run Tie-Out", query: "Extract all claims from a carrier PDF loss run and reconcile the paid and incurred totals in Excel." }},
-      {{ label: "Pure Q&A (NO_SKILL_NEEDED)", query: "When should I use Bornhuetter-Ferguson instead of Chain-Ladder when pricing a volatile casualty portfolio?" }}
+      {{ label: "Rater Onboarding (REFERENCE_ONLY)", blindLabel: "Rater Model Onboarding", query: "Give me a plan on how I can go about understanding the new rater model before quoting my first risk." }},
+      {{ label: "08 • Loss Triangle & IBNR", blindLabel: "Loss Triangle & IBNR", query: "Build an incurred claims triangle with volume-weighted LDFs, tail factor, and Bornhuetter-Ferguson IBNR." }},
+      {{ label: "09 • Portfolio Rate Indication", blindLabel: "Portfolio Rate Indication", query: "Build a portfolio rate indication workbook with parallelogram CRLF on-leveling, trend, credibility, and permissible loss ratio." }},
+      {{ label: "10 • Reinsurance XoL Pricing", blindLabel: "Reinsurance XoL Pricing", query: "Build an Excess-of-Loss treaty pricing model blending experience burn and ILF exposure rating for a 10M xs 5M layer." }},
+      {{ label: "11 • GLM & Retention Opt", blindLabel: "GLM & Retention Opt", query: "Build a GLM relativity selection workbook with double-lift validation, revenue-neutral off-balance, and logistic retention trade-offs." }},
+      {{ label: "12 • RARC & AvE Monitoring", blindLabel: "RARC & AvE Monitoring", query: "Build a monthly P&C portfolio monitoring workbook tracking Risk-Adjusted Rate Change (RARC), mix-shift, and Actual vs Expected losses." }},
+      {{ label: "04 • Property Slip → Tower", blindLabel: "Property Slip Tower", query: "Analyze a multi-layer commercial property slip and extract the insurance tower and peril/region deductibles to Excel." }},
+      {{ label: "05 • Loss Run Tie-Out", blindLabel: "Loss Run Tie-Out", query: "Extract all claims from a carrier PDF loss run and reconcile the paid and incurred totals in Excel." }},
+      {{ label: "Pure Q&A (NO_SKILL_NEEDED)", blindLabel: "BF vs Chain-Ladder Q&A", query: "When should I use Bornhuetter-Ferguson instead of Chain-Ladder when pricing a volatile casualty portfolio?" }}
     ];
 
     const PRICING_BENCHMARK_15 = [
@@ -419,19 +428,19 @@ def build_standalone() -> None:
         label: "Google Gemini",
         protocol: "gemini",
         keyPlaceholder: "AIzaSy... (sessionStorage only)",
-        fastModel: "gemini-3.5-flash-lite",
+        fastModel: "gemini-4-carbon",
         embeddingProtocol: "gemini",
         embeddingUrl: "",
         embeddingModels: ["gemini-embedding-001", "text-embedding-004"],
         models: [
-          {{ id: "auto", label: "Auto-Fastest Healthy (3.5-flash-lite → 3.8-flash)" }},
-          {{ id: "gemini-3.5-flash-lite", label: "gemini-3.5-flash-lite (Fast ~3s & Lowest Cost)" }},
-          {{ id: "gemini-3.8-flash", label: "gemini-3.8-flash (Deep Thinking Flash)" }},
-          {{ id: "gemini-3.6-flash", label: "gemini-3.6-flash" }},
-          {{ id: "gemini-4-hydrogen", label: "gemini-4-hydrogen (Gemini 4 Fast)" }},
-          {{ id: "gemini-4-argon", label: "gemini-4-argon (Gemini 4 Reasoning)" }},
-          {{ id: "gemini-4-neon", label: "gemini-4-neon" }},
-          {{ id: "gemini-2.5-flash-lite", label: "gemini-2.5-flash-lite" }}
+          {{ id: "auto", label: "Auto-Fastest Healthy (Live Sync → 4-carbon / Flash)" }},
+          {{ id: "gemini-4-carbon", label: "gemini-4-carbon (Recommended Gemini 4)" }},
+          {{ id: "gemini-3.5-flash-lite", label: "gemini-3.5-flash-lite (Fast & Low Cost)" }},
+          {{ id: "gemini-2.5-flash", label: "gemini-2.5-flash (Stable Fast)" }},
+          {{ id: "gemini-3.8-flash", label: "gemini-3.8-flash (Thinking Flash)" }},
+          {{ id: "gemini-2.5-flash-lite", label: "gemini-2.5-flash-lite" }},
+          {{ id: "gemini-4-hydrogen", label: "gemini-4-hydrogen" }},
+          {{ id: "gemini-4-neon", label: "gemini-4-neon" }}
         ]
       }},
       openai: {{
@@ -561,7 +570,7 @@ def build_standalone() -> None:
       }}
     }};
 
-    const RETIRED_OR_NON_TEXT_PATTERNS = /gemini-(1\\.|2\\.0|2\\.5-flash$|2\\.5-pro|3\\.5-flash$)|tts|image|imagen|veo|embedding|aqa|lyria|audio|live|robotics|computer-use|whisper|dall-e|moderation|realtime|transcribe|sora/i;
+    const RETIRED_OR_NON_TEXT_PATTERNS = /gemini-(1\\.|2\\.0|3\\.5-flash$|4-argon)|tts|image|imagen|veo|embedding|aqa|lyria|audio|live|robotics|computer-use|whisper|dall-e|moderation|realtime|transcribe|sora/i;
     const PER_ATTEMPT_TIMEOUT_MS = 22000;
     const EMBED_TIMEOUT_MS = 8000;
 
@@ -608,9 +617,21 @@ def build_standalone() -> None:
 
     const discoveredModelsByProvider = {{}};
     const lastWorkingModelByProvider = {{}};
+    const failedModelsByProvider = {{}};
     const skillEmbeddingCache = {{}};
     let activeAbortController = null;
     let benchAbortController = null;
+
+    function markModelFailed(providerId, modelId) {{
+      if (!providerId || !modelId) return;
+      if (!failedModelsByProvider[providerId]) failedModelsByProvider[providerId] = new Set();
+      failedModelsByProvider[providerId].add(String(modelId).trim());
+    }}
+
+    function isModelFailed(providerId, modelId) {{
+      const s = failedModelsByProvider[providerId];
+      return !!(s && s.has(String(modelId || "").trim()));
+    }}
 
     let benchRows = PRICING_BENCHMARK_15.map(item => ({{
       ...item,
@@ -695,12 +716,18 @@ def build_standalone() -> None:
     const SKILLS_BY_ID = {{}};
     INDEX.skills.forEach(s => {{ SKILLS_BY_ID[s.skill_id] = s; }});
 
+    const HUMAN_DB_STORAGE_KEY = "actuarial_skill_rag_human_db_v1";
+    const REVIEWER_PREFS_KEY = "actuarial_skill_rag_reviewer_prefs_v1";
+    let humanDb = [];
+
     let appState = {{
       phase: "idle",
+      mode: "open",
       query: "",
       activePresetIdx: -1,
       routing: null,
       selectedSvgNode: "router",
+      blind: {{ ragIsLeft: false, voted: false, revealed: false, choice: "", savedRecordId: "", inspectedDbId: "" }},
       left: {{ status: "blank", text: "", promptSent: "", latencyMs: 0, inTok: 0, outTok: 0, model: "", failoverNote: "", timestamp: "", error: "" }},
       right: {{ status: "blank", text: "", promptSent: "", latencyMs: 0, inTok: 0, outTok: 0, model: "", failoverNote: "", timestamp: "", error: "", awaitingStage2: false, userStage1Reply: "" }},
       logs: []
@@ -1482,7 +1509,16 @@ Return ONLY valid JSON: {{"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEED
             .map(m => String(m.name || "").replace(/^models\\//, ""))
             .filter(id => id && id.startsWith("gemini-") && !RETIRED_OR_NON_TEXT_PATTERNS.test(id));
           candidates.sort((a, b) => {{
-            const rank = (id) => (id === "gemini-3.5-flash-lite" ? 1 : id === "gemini-3.8-flash" ? 2 : id === "gemini-3.6-flash" ? 3 : id.includes("flash-lite") ? 4 : id.includes("flash") ? 5 : 10);
+            const rank = (id) => (
+              id === "gemini-4-carbon" ? 1
+              : id === "gemini-3.5-flash-lite" ? 2
+              : id === "gemini-2.5-flash" ? 3
+              : id === "gemini-3.8-flash" ? 4
+              : id.includes("flash-lite") ? 5
+              : id.includes("flash") ? 6
+              : id.includes("carbon") ? 7
+              : 10
+            );
             return rank(a) - rank(b);
           }});
           discoveredModelsByProvider[providerId] = candidates;
@@ -1577,17 +1613,20 @@ Return ONLY valid JSON: {{"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEED
     function buildCandidateChain(providerId, requestedModel) {{
       const cfg = PROVIDER_CATALOG[providerId] || PROVIDER_CATALOG.gemini;
       const chain = [];
-      const pushUnique = (m) => {{
+      const isExplicit = !!(requestedModel && requestedModel !== "auto" && requestedModel !== "__custom__");
+      const pushUnique = (m, allowFailed = false) => {{
         const clean = String(m || "").replace(/^models\\//, "").trim();
-        if (clean && clean !== "auto" && clean !== "__custom__" && !chain.includes(clean)) chain.push(clean);
+        if (!clean || clean === "auto" || clean === "__custom__") return;
+        if (!allowFailed && isModelFailed(providerId, clean)) return;
+        if (!chain.includes(clean)) chain.push(clean);
       }};
-      if (requestedModel && requestedModel !== "auto" && requestedModel !== "__custom__") {{
-        pushUnique(requestedModel);
+      if (isExplicit) {{
+        pushUnique(requestedModel, true);
       }} else if (lastWorkingModelByProvider[providerId]) {{
         pushUnique(lastWorkingModelByProvider[providerId]);
       }}
+      (discoveredModelsByProvider[providerId] || []).slice(0, 8).forEach(m => pushUnique(m));
       cfg.models.forEach(m => pushUnique(m.id));
-      (discoveredModelsByProvider[providerId] || []).slice(0, 6).forEach(pushUnique);
       return chain;
     }}
 
@@ -1706,10 +1745,17 @@ Return ONLY valid JSON: {{"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEED
           if (status === 401 || status === 403 || /api key not valid|API_KEY_INVALID|invalid_api_key|authentication_error/i.test(msg)) {{
             const authErr = new Error(msg); authErr.fatalAuth = true; throw authErr;
           }}
+          const isModelUnavailable = status === 404 || /no longer available|not found|not supported|deprecated|retired|does not exist/i.test(msg);
+          const repMatch = msg.match(/(?:use|switch\\s+to|try|migrate\\s+to)\\s+(?:models\\/)?([a-zA-Z0-9._-]+)/i);
+          const otherModels = [...msg.matchAll(/models\\/([a-zA-Z0-9._-]+)/g)].map(x => x[1]).filter(x => x && x !== modelId);
+          const suggestedModel = (repMatch && repMatch[1] && repMatch[1] !== modelId ? repMatch[1] : "") || otherModels[0] || "";
+          if (isModelUnavailable) {{
+            markModelFailed(providerId, modelId);
+            return {{ ok: false, status, message: msg, suggestedModel }};
+          }}
           if (status === 400 && attempt === 0) {{ continue; }}
           if (status === 429 && attempt === 0) {{ await sleep(1300); continue; }}
-          const suggestedMatch = msg.match(/models\\/([a-zA-Z0-9._-]+)/);
-          return {{ ok: false, status, message: msg, suggestedModel: suggestedMatch ? suggestedMatch[1] : "" }};
+          return {{ ok: false, status, message: msg, suggestedModel }};
         }} catch (err) {{
           clearTimeout(timeoutId);
           if (parentSignal) parentSignal.removeEventListener("abort", onParentAbort);
@@ -1729,13 +1775,19 @@ Return ONLY valid JSON: {{"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEED
       const queue = buildCandidateChain(pid, requestedModel);
       if (!queue.length) throw new Error(`No model selected for ${{cfg.label}}.`);
 
+      const isExplicitRequested = !!(requestedModel && requestedModel !== "auto" && requestedModel !== "__custom__");
       const tried = new Set();
       let lastErrorMsg = `No compatible ${{cfg.label}} model succeeded.`;
 
-      while (queue.length > 0 && tried.size < 5) {{
+      while (queue.length > 0 && tried.size < 8) {{
         if (parentSignal?.aborted) {{ const ab = new Error("Stopped by user."); ab.userStopped = true; throw ab; }}
+        const lw = lastWorkingModelByProvider[pid];
+        if (!isExplicitRequested && lw && !tried.has(lw) && !isModelFailed(pid, lw) && queue[0] !== lw) {{
+          queue.unshift(lw);
+        }}
         const candidate = queue.shift();
         if (!candidate || tried.has(candidate)) continue;
+        if (isModelFailed(pid, candidate) && !(isExplicitRequested && tried.size === 0 && candidate === requestedModel)) continue;
         tried.add(candidate);
 
         const res = await attemptSingleModel({{
@@ -1749,7 +1801,9 @@ Return ONLY valid JSON: {{"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEED
           return {{ ...res, failoverNote }};
         }}
         lastErrorMsg = res.message;
-        if (res.suggestedModel && !tried.has(res.suggestedModel) && res.suggestedModel !== candidate) queue.unshift(res.suggestedModel);
+        if (res.suggestedModel && !tried.has(res.suggestedModel) && !isModelFailed(pid, res.suggestedModel) && res.suggestedModel !== candidate) {{
+          queue.unshift(res.suggestedModel);
+        }}
       }}
       throw new Error(lastErrorMsg);
     }}
@@ -1790,19 +1844,32 @@ Return ONLY valid JSON: {{"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEED
       activeAbortController = new AbortController();
       const signal = activeAbortController.signal;
 
+      const isBlind = appState.mode === "blind";
       const requestedModel = getSelectedModel();
-      const flowMode = document.getElementById("flow-mode-select").value;
+      const flowMode = isBlind ? "direct_compare" : document.getElementById("flow-mode-select").value;
       const targetModel = requestedModel === "auto"
-        ? (lastWorkingModelByProvider[providerId] || cfg.fastModel || (cfg.models[1] && cfg.models[1].id) || "")
+        ? ((lastWorkingModelByProvider[providerId] && !isModelFailed(providerId, lastWorkingModelByProvider[providerId]) && lastWorkingModelByProvider[providerId])
+          || (discoveredModelsByProvider[providerId] || []).find(m => !isModelFailed(providerId, m))
+          || cfg.fastModel
+          || (cfg.models[1] && cfg.models[1].id)
+          || "")
         : requestedModel;
 
       // Step 1: Instant local vector shortlist + initial rule verdict
-      let routing = routeQueryLocally(query);
+      let routing = routeQueryLocally(query, isBlind ? "auto" : undefined);
 
       appState.phase = "running";
       appState.query = query;
       appState.routing = routing;
       appState.selectedSvgNode = "gate";
+      appState.blind = {{
+        ...appState.blind,
+        ragIsLeft: isBlind ? (Math.random() < 0.5) : false,
+        voted: false,
+        revealed: false,
+        choice: "",
+        savedRecordId: ""
+      }};
       appState.left = {{ status: "loading", text: "", promptSent: query, latencyMs: 0, inTok: 0, outTok: 0, model: targetModel, failoverNote: "", timestamp: "", error: "" }};
       appState.right = {{
         status: "loading",
@@ -1834,7 +1901,7 @@ Return ONLY valid JSON: {{"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEED
       const pLeft = callLLMWithFailover({{
         providerId,
         apiKey,
-        requestedModel: targetModel,
+        requestedModel,
         systemInstruction: "",
         userPrompt: query,
         maxOutputTokens: maxTok,
@@ -1842,53 +1909,69 @@ Return ONLY valid JSON: {{"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEED
       }})
         .then(res => {{
           appState.left = {{ ...appState.left, status: "done", model: res.modelUsed, ...res }};
-          renderWorkbench();
+          if (!isBlind) renderWorkbench();
         }})
         .catch(err => {{
           appState.left = {{ ...appState.left, status: err.userStopped ? "stopped" : "error", error: err.userStopped ? "Stopped by user." : err.message }};
-          renderWorkbench();
+          if (!isBlind) renderWorkbench();
         }});
 
       // Step 2 on Right: Optional Semantic + Hybrid Fusion Retrieval -> Pre-Flight Router -> Governed Generation
       const pRight = (async () => {{
         routing = await resolveRetrievalAndRouting(providerId, apiKey, query, routing, signal);
         appState.routing = routing;
-        renderLeftRail();
+        if (!isBlind) renderLeftRail();
         routing = await runPreFlightRouterLLM(providerId, apiKey, query, routing, signal);
         appState.routing = routing;
         const built = buildSkillRagPrompts(query, routing, flowMode);
-        appState.right.awaitingStage2 = built.awaitingStage2;
+        appState.right.awaitingStage2 = isBlind ? false : built.awaitingStage2;
         appState.right.userStage1Reply = (routing.skill.ui_options && routing.skill.ui_options[0]) || "";
         appState.right.promptSent = `[PRE-FLIGHT ROUTER VERDICT: ${{routing.router_decision}} — ${{routing.router_reason}}]\\n\\n[SYSTEM INSTRUCTION]\\n${{built.sysPrompt}}\\n\\n[USER]\\n${{built.usrPrompt}}`;
-        renderLeftRail();
-        renderWorkbench();
-        renderReactiveSvg();
+        if (!isBlind) {{
+          renderLeftRail();
+          renderWorkbench();
+          renderReactiveSvg();
+        }}
 
+        const rightReqModel = requestedModel === "auto" ? (lastWorkingModelByProvider[providerId] || "auto") : requestedModel;
         const res = await callLLMWithFailover({{
           providerId,
           apiKey,
-          requestedModel: lastWorkingModelByProvider[providerId] || targetModel,
+          requestedModel: rightReqModel,
           systemInstruction: built.sysPrompt,
           userPrompt: built.usrPrompt,
           maxOutputTokens: maxTok,
           parentSignal: signal
         }});
         appState.right = {{ ...appState.right, status: "done", model: res.modelUsed, ...res }};
-        badge.className = "badge badge-pass";
-        badge.textContent = res.failoverNote ? `✓ ${{res.failoverNote}}` : `${{cfg.label}}: ${{res.modelUsed}} ✓`;
-        renderWorkbench();
+        if (!isBlind) {{
+          badge.className = "badge badge-pass";
+          badge.textContent = res.failoverNote ? `✓ ${{res.failoverNote}}` : `${{cfg.label}}: ${{res.modelUsed}} ✓`;
+          renderWorkbench();
+        }}
       }})().catch(err => {{
         appState.right = {{ ...appState.right, status: err.userStopped ? "stopped" : "error", error: err.userStopped ? "Stopped by user." : err.message }};
-        if (!err.userStopped) {{
-          badge.className = "badge badge-risk";
-          badge.textContent = `API Error: ${{trunc(err.message, 34)}}`;
+        if (!isBlind) {{
+          if (!err.userStopped) {{
+            badge.className = "badge badge-risk";
+            badge.textContent = `API Error: ${{trunc(err.message, 34)}}`;
+          }}
+          renderWorkbench();
         }}
-        renderWorkbench();
       }});
 
       await Promise.allSettled([pLeft, pRight]);
       if (timerHandle) clearInterval(timerHandle);
       setRunningButtons(false);
+      if (isBlind && appState.left.status !== "stopped" && appState.right.status !== "stopped") {{
+        if (appState.left.status === "done" && appState.right.status === "done") {{
+          badge.className = "badge badge-pass";
+          badge.textContent = `${{cfg.label}}: Blind A/B Ready ✓`;
+        }} else if (appState.left.status === "error" || appState.right.status === "error") {{
+          badge.className = "badge badge-risk";
+          badge.textContent = `API Error: ${{trunc(appState.right.error || appState.left.error || "Request failed", 34)}}`;
+        }}
+      }}
       if (appState.left.status !== "stopped" || appState.right.status !== "stopped") {{
         appState.phase = (appState.left.status === "error" && appState.right.status === "error") ? "error" : "complete";
         appState.logs.unshift({{
@@ -1978,11 +2061,579 @@ Return ONLY valid JSON: {{"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEED
       renderBenchmarkTable();
     }}
 
-    function toggleStatsDrawer() {{
-      const el = document.getElementById("stats-math-drawer");
+    /* =========================================================================
+       BLIND HUMAN SCORING MODE + DURABLE HUMAN PREFERENCE DATABASE
+       ========================================================================= */
+    function updateHumanDbCountBadge() {{
+      const el = document.getElementById("human-db-count");
+      if (el) el.textContent = String(humanDb.length);
+    }}
+
+    function loadReviewerPrefs() {{
+      try {{
+        const raw = localStorage.getItem(REVIEWER_PREFS_KEY);
+        return raw ? JSON.parse(raw) : {{ reviewer: "", reviewer_level: "Senior / FCAS" }};
+      }} catch (_) {{
+        return {{ reviewer: "", reviewer_level: "Senior / FCAS" }};
+      }}
+    }}
+
+    function saveReviewerPrefs(reviewer, level) {{
+      try {{
+        localStorage.setItem(REVIEWER_PREFS_KEY, JSON.stringify({{ reviewer: reviewer || "", reviewer_level: level || "Senior / FCAS" }}));
+      }} catch (_) {{}}
+    }}
+
+    function saveHumanDb() {{
+      try {{
+        localStorage.setItem(HUMAN_DB_STORAGE_KEY, JSON.stringify(humanDb));
+      }} catch (_) {{}}
+      updateHumanDbCountBadge();
+    }}
+
+    function mergeHumanDbRecords(records) {{
+      if (!Array.isArray(records) || !records.length) return 0;
+      const seen = new Set(humanDb.map(r => r.id));
+      let added = 0;
+      records.forEach(rec => {{
+        if (!rec || typeof rec !== "object" || !rec.question || !rec.winner) return;
+        const rid = String(rec.id || `${{rec.timestamp || Date.now()}}_${{Math.random().toString(36).slice(2, 7)}}`);
+        if (!seen.has(rid)) {{
+          seen.add(rid);
+          humanDb.push({{ ...rec, id: rid }});
+          added++;
+        }}
+      }});
+      humanDb.sort((a, b) => String(b.timestamp || "").localeCompare(String(a.timestamp || "")));
+      saveHumanDb();
+      return added;
+    }}
+
+    function loadHumanDb() {{
+      try {{
+        const raw = localStorage.getItem(HUMAN_DB_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        humanDb = Array.isArray(parsed) ? parsed : [];
+      }} catch (_) {{
+        humanDb = [];
+      }}
+      updateHumanDbCountBadge();
+
+      if (window.location.protocol.startsWith("http")) {{
+        fetch("/api/human-votes")
+          .then(r => (r.ok ? r.json() : null))
+          .then(data => {{
+            if (data && Array.isArray(data.votes) && data.votes.length) {{
+              if (mergeHumanDbRecords(data.votes) > 0) renderHumanDbDrawer();
+            }}
+          }})
+          .catch(() => {{}});
+      }}
+    }}
+
+    function syncVoteToLocalServer(record) {{
+      if (!window.location.protocol.startsWith("http")) return;
+      fetch("/api/human-votes", {{
+        method: "POST",
+        headers: {{ "Content-Type": "application/json" }},
+        body: JSON.stringify(record)
+      }}).catch(() => {{}});
+    }}
+
+    function resetCardsToNeutralBlank() {{
+      appState.phase = "idle";
+      appState.routing = null;
+      appState.blind = {{ ...appState.blind, ragIsLeft: false, voted: false, revealed: false, choice: "", savedRecordId: "" }};
+      appState.left = {{ status: "blank", text: "", promptSent: "", latencyMs: 0, inTok: 0, outTok: 0, model: "", failoverNote: "", timestamp: "", error: "" }};
+      appState.right = {{ status: "blank", text: "", promptSent: "", latencyMs: 0, inTok: 0, outTok: 0, model: "", failoverNote: "", timestamp: "", error: "", awaitingStage2: false, userStage1Reply: "" }};
+    }}
+
+    function applyModeUiState() {{
+      const isBlind = appState.mode === "blind";
+      const btnOpen = document.getElementById("btn-mode-open");
+      const btnBlind = document.getElementById("btn-mode-blind");
+      if (btnOpen) btnOpen.className = isBlind ? "mode-btn" : "mode-btn active";
+      if (btnBlind) btnBlind.className = isBlind ? "mode-btn blind-active" : "mode-btn";
+
+      const grid = document.getElementById("studio-grid-main");
+      if (grid) grid.className = isBlind ? "studio-grid blind-layout" : "studio-grid";
+
+      const rail = document.getElementById("left-rail-panel");
+      if (rail) rail.style.display = isBlind ? "none" : "block";
+
+      const wrapFlow = document.getElementById("wrap-flow-mode");
+      const wrapRouter = document.getElementById("wrap-router-mode");
+      const blindPill = document.getElementById("blind-mode-pill");
+      if (wrapFlow) wrapFlow.style.display = isBlind ? "none" : "inline-flex";
+      if (wrapRouter) wrapRouter.style.display = isBlind ? "none" : "inline-flex";
+      if (blindPill) blindPill.style.display = isBlind ? "inline-flex" : "none";
+
+      const svgSec = document.getElementById("pipeline-svg-section");
+      if (svgSec) svgSec.style.display = (!isBlind || appState.blind.revealed) ? "block" : "none";
+
+      const sTitle = document.getElementById("sandbox-heading");
+      const sHint = document.getElementById("sandbox-hint");
+      if (sTitle && sHint) {{
+        if (isBlind) {{
+          sTitle.textContent = "Blind Human Scoring Mode — Ask Any Question, Compare Response A vs. Response B & Vote";
+          sHint.innerHTML = " — Slots are randomly shuffled and skill hints are hidden until you vote";
+        }} else {{
+          sTitle.textContent = "Try It Yourself — Live Model Test";
+          sHint.innerHTML = " — Type any pricing/reserving request, hit <strong>Run Live LLM Comparison</strong>, or click <strong>Stop</strong> anytime";
+        }}
+      }}
+    }}
+
+    function setStudioMode(newMode) {{
+      const target = newMode === "blind" ? "blind" : "open";
+      const prev = appState.mode;
+      if (prev === "open" && target === "blind") {{
+        if ((appState.left.status !== "blank" || appState.right.status !== "blank") && !appState.blind.voted) {{
+          resetCardsToNeutralBlank();
+        }}
+      }}
+      appState.mode = target;
+      sessionStorage.setItem("studio_mode", target);
+      applyModeUiState();
+      renderAll();
+    }}
+
+    function renderBlindVotePanel() {{
+      const panel = document.getElementById("blind-vote-panel");
+      if (!panel) return;
+      if (appState.mode !== "blind" || appState.left.status !== "done" || appState.right.status !== "done") {{
+        panel.style.display = "none";
+        panel.innerHTML = "";
+        return;
+      }}
+      panel.style.display = "flex";
+      const r = appState.routing;
+      const ragSlotLabel = appState.blind.ragIsLeft ? "Response A" : "Response B";
+
+      if (appState.blind.voted) {{
+        const rec = humanDb.find(x => x.id === appState.blind.savedRecordId) || humanDb[0];
+        const choiceLabel = appState.blind.choice === "A" ? "Response A"
+          : (appState.blind.choice === "B" ? "Response B" : (appState.blind.choice === "TIE" ? "Tie" : "Both Weak"));
+        panel.innerHTML = `
+          <div class="vote-reveal-banner">
+            <div>
+              <div style="font-weight:800; font-size:14px;">✓ Saved to Human Database (#${{humanDb.length}} total)</div>
+              <div style="margin-top:3px;">
+                You chose <strong>${{esc(choiceLabel)}}</strong> → Recorded winner: <strong>${{esc(rec ? rec.winner : "")}}</strong>.
+                &nbsp;|&nbsp; <strong>${{esc(ragSlotLabel)}}</strong> used <strong>With Skill-RAG</strong>
+                ${{r ? ` (<code>${{esc(r.routed_skill_id)}}</code> · <code>${{esc(r.router_decision)}}</code>)` : ""}}.
+              </div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn-primary" style="padding:8px 14px; font-size:12.5px;" onclick="resetForNextBlindQuery()">Next Blind Query →</button>
+              <button class="btn-small" onclick="toggleHumanDbDrawer(true)">Open Human Database (${{humanDb.length}})</button>
+            </div>
+          </div>
+        `;
+        return;
+      }}
+
+      const prefs = loadReviewerPrefs();
+      const lvlOpts = ["Analyst (0-2 yrs)", "Mid-Level (3-6 yrs)", "Senior / FCAS", "Chief Actuary / Exec", "IT / Engineering"]
+        .map(l => `<option value="${{esc(l)}}" ${{prefs.reviewer_level === l ? "selected" : ""}}>${{esc(l)}}</option>`)
+        .join("");
+
+      panel.innerHTML = `
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
+          <div>
+            <div class="panel-kicker">Step 2 • Blind Human Preference Vote</div>
+            <div style="font-weight:700; font-size:14px; color:var(--ink-900);">Which answer is better suited for your actuarial work?</div>
+          </div>
+          <span class="badge badge-neutral">Slots A/B Randomized • Identities Hidden</span>
+        </div>
+        <div class="vote-meta-inputs">
+          <input id="blind-reviewer-name" type="text" class="api-key-input" style="width:190px;" value="${{esc(prefs.reviewer || "")}}" placeholder="Actuary / Reviewer name (opt)"/>
+          <select id="blind-reviewer-level" class="select-control">${{lvlOpts}}</select>
+          <input id="blind-vote-notes" type="text" class="query-input" style="padding:7px 10px; font-size:12.5px; flex:1; min-width:220px;" placeholder="Optional note: why was this answer better or lacking?"/>
+        </div>
+        <div class="vote-btn-row">
+          <button class="vote-btn vote-a" onclick="submitHumanBlindVote('A')">🏆 Response A is Better</button>
+          <button class="vote-btn vote-tie" onclick="submitHumanBlindVote('TIE')">🤝 Tie (Equally Good)</button>
+          <button class="vote-btn vote-bad" onclick="submitHumanBlindVote('BOTH_BAD')">🤷 Both Weak</button>
+          <button class="vote-btn vote-b" onclick="submitHumanBlindVote('B')">🏆 Response B is Better</button>
+        </div>
+      `;
+    }}
+
+    function submitHumanBlindVote(choice) {{
+      if (appState.blind.voted || appState.mode !== "blind") return;
+      if (appState.left.status !== "done" || appState.right.status !== "done") return;
+
+      const revNameEl = document.getElementById("blind-reviewer-name");
+      const revLvlEl = document.getElementById("blind-reviewer-level");
+      const notesEl = document.getElementById("blind-vote-notes");
+      const reviewer = revNameEl ? revNameEl.value.trim() : "";
+      const reviewer_level = revLvlEl ? revLvlEl.value : "Senior / FCAS";
+      const notes = notesEl ? notesEl.value.trim() : "";
+      saveReviewerPrefs(reviewer, reviewer_level);
+
+      const ragIsLeft = !!appState.blind.ragIsLeft;
+      const slotA = ragIsLeft ? appState.right : appState.left;
+      const slotB = ragIsLeft ? appState.left : appState.right;
+      const response_a_source = ragIsLeft ? "With Skill-RAG" : "Without RAG";
+      const response_b_source = ragIsLeft ? "Without RAG" : "With Skill-RAG";
+
+      let winner = "Tie";
+      if (choice === "A") winner = response_a_source;
+      else if (choice === "B") winner = response_b_source;
+      else if (choice === "BOTH_BAD") winner = "Both Weak";
+
+      const r = appState.routing;
+      const nowIso = new Date().toISOString();
+      const record = {{
+        id: `hv_${{Date.now()}}_${{Math.random().toString(36).slice(2, 7)}}`,
+        timestamp: nowIso,
+        reviewer: reviewer || "Anonymous Actuary",
+        reviewer_level,
+        question: appState.query,
+        response_a_text: slotA.text,
+        response_b_text: slotB.text,
+        response_a_source,
+        response_b_source,
+        output_without_rag: appState.left.text,
+        output_with_rag: appState.right.text,
+        blind_choice: choice,
+        winner,
+        notes,
+        provider: getSelectedProvider(),
+        model: appState.right.model || appState.left.model || "",
+        retrieval_mode: r ? (r.retrieval_mode || "lexical_only") : "lexical_only",
+        router_decision: r ? (r.router_decision || "") : "",
+        matched_skill: r ? (r.routed_skill_id || "") : ""
+      }};
+
+      humanDb.unshift(record);
+      saveHumanDb();
+      syncVoteToLocalServer(record);
+
+      appState.blind = {{
+        ...appState.blind,
+        voted: true,
+        revealed: true,
+        choice,
+        savedRecordId: record.id
+      }};
+      applyModeUiState();
+      renderAll();
+    }}
+
+    function resetForNextBlindQuery() {{
+      const inp = document.getElementById("live-query-input");
+      if (inp) inp.value = "";
+      appState.activePresetIdx = -1;
+      resetCardsToNeutralBlank();
+      applyModeUiState();
+      renderAll();
+      if (inp) inp.focus();
+    }}
+
+    function toggleHumanDbDrawer(forceOpen = null) {{
+      const el = document.getElementById("human-db-drawer");
       if (!el) return;
-      const isHidden = el.style.display === "none" || getComputedStyle(el).display === "none";
-      el.style.display = isHidden ? (el.classList.contains("bench-drawer") ? "flex" : "block") : "none";
+      const shouldOpen = forceOpen === true ? true : (forceOpen === false ? false : (el.style.display === "none" || getComputedStyle(el).display === "none"));
+      el.style.display = shouldOpen ? "flex" : "none";
+      if (shouldOpen) renderHumanDbDrawer();
+    }}
+
+    function inspectHumanDbRecord(id) {{
+      appState.blind.inspectedDbId = appState.blind.inspectedDbId === id ? "" : id;
+      renderHumanDbDrawer();
+    }}
+
+    function deleteHumanDbRecord(id) {{
+      humanDb = humanDb.filter(r => r.id !== id);
+      if (appState.blind.inspectedDbId === id) appState.blind.inspectedDbId = "";
+      saveHumanDb();
+      renderHumanDbDrawer();
+    }}
+
+    function clearHumanDb() {{
+      if (!humanDb.length) return;
+      if (!confirm(`Delete all ${{humanDb.length}} saved human preference records from browser storage?`)) return;
+      humanDb = [];
+      appState.blind.inspectedDbId = "";
+      saveHumanDb();
+      renderHumanDbDrawer();
+    }}
+
+    function renderHumanDbDrawer() {{
+      updateHumanDbCountBadge();
+      const summaryEl = document.getElementById("human-db-summary");
+      const tbody = document.getElementById("human-db-tbody");
+      const detailEl = document.getElementById("human-db-detail");
+      if (!summaryEl || !tbody) return;
+
+      const total = humanDb.length;
+      const ragWins = humanDb.filter(r => r.winner === "With Skill-RAG").length;
+      const rawWins = humanDb.filter(r => r.winner === "Without RAG").length;
+      const ties = humanDb.filter(r => r.winner === "Tie").length;
+      const bothWeak = humanDb.filter(r => r.winner === "Both Weak").length;
+
+      summaryEl.innerHTML = `
+        <div class="human-db-stat-pill"><strong>Total Votes:</strong> ${{total}}</div>
+        <div class="human-db-stat-pill" style="background:var(--teal-soft);border-color:hsl(160,42%,78%);color:var(--rag-ink);"><strong>With Skill-RAG:</strong> ${{ragWins}}</div>
+        <div class="human-db-stat-pill" style="background:var(--raw-surface);border-color:var(--raw-border-soft);color:var(--raw-ink);"><strong>Without RAG:</strong> ${{rawWins}}</div>
+        <div class="human-db-stat-pill"><strong>Tie:</strong> ${{ties}}</div>
+        <div class="human-db-stat-pill"><strong>Both Weak:</strong> ${{bothWeak}}</div>
+      `;
+
+      if (!total) {{
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:18px; color:var(--ink-400);">No blind human votes recorded yet. Switch to <strong>🙈 Blind Scoring Mode</strong> above, run a query, and cast a vote.</td></tr>`;
+        if (detailEl) detailEl.style.display = "none";
+        return;
+      }}
+
+      tbody.innerHTML = humanDb.map((rec, i) => {{
+        const winCls = rec.winner === "With Skill-RAG" ? "badge-rag" : (rec.winner === "Without RAG" ? "badge-raw" : "badge-neutral");
+        const choiceTxt = rec.blind_choice === "A" ? "Response A" : (rec.blind_choice === "B" ? "Response B" : (rec.blind_choice === "TIE" ? "Tie" : "Both Weak"));
+        const tsShort = String(rec.timestamp || "").replace("T", " ").slice(0, 16);
+        return `
+          <tr>
+            <td class="mono">${{total - i}}</td>
+            <td class="mono" style="font-size:11px;">${{esc(tsShort)}}</td>
+            <td><strong>${{esc(rec.reviewer || "Anonymous")}}</strong><div style="font-size:10.5px;color:var(--ink-500);">${{esc(rec.reviewer_level || "")}}</div></td>
+            <td>${{esc(trunc(rec.question, 110))}}</td>
+            <td><span class="badge badge-neutral">${{esc(choiceTxt)}}</span></td>
+            <td><span class="badge ${{winCls}}">${{esc(rec.winner)}}</span><div class="mono" style="font-size:10.5px;color:var(--ink-500);margin-top:2px;">${{esc(rec.matched_skill || "")}}</div></td>
+            <td style="font-size:11.5px;color:var(--ink-700);">${{esc(trunc(rec.notes || "—", 90))}}</td>
+            <td>
+              <button class="btn-small" style="padding:3px 7px;font-size:11px;" onclick="inspectHumanDbRecord('${{esc(rec.id)}}')">Inspect</button>
+              <button class="btn-small" style="padding:3px 7px;font-size:11px;margin-left:3px;" onclick="deleteHumanDbRecord('${{esc(rec.id)}}')">Del</button>
+            </td>
+          </tr>
+        `;
+      }}).join("");
+
+      const activeRec = appState.blind.inspectedDbId ? humanDb.find(r => r.id === appState.blind.inspectedDbId) : null;
+      if (detailEl && activeRec) {{
+        detailEl.style.display = "block";
+        detailEl.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <strong>Inspecting Saved Question: ${{esc(activeRec.question)}}</strong>
+            <button class="btn-small" onclick="inspectHumanDbRecord('${{esc(activeRec.id)}}')">Hide Preview</button>
+          </div>
+          <div style="font-size:11.5px;color:var(--ink-500);margin-top:4px;">
+            Reviewer: <strong>${{esc(activeRec.reviewer)}}</strong> • Choice: <strong>${{esc(activeRec.blind_choice)}}</strong> (Response A was ${{esc(activeRec.response_a_source)}}) • Winner: <strong>${{esc(activeRec.winner)}}</strong> • Skill: <code>${{esc(activeRec.matched_skill || "n/a")}}</code>
+          </div>
+          <div class="human-db-detail-grid">
+            <div class="human-db-detail-col"><strong>Without Skill-RAG (Raw Output)</strong><hr style="border:none;border-top:1px solid var(--border-light);margin:5px 0;"/>${{esc(activeRec.output_without_rag)}}</div>
+            <div class="human-db-detail-col"><strong>With Skill-RAG Output (${{esc(activeRec.router_decision || "")}})</strong><hr style="border:none;border-top:1px solid var(--border-light);margin:5px 0;"/>${{esc(activeRec.output_with_rag)}}</div>
+          </div>
+        `;
+      }} else if (detailEl) {{
+        detailEl.style.display = "none";
+      }}
+    }}
+
+    function exportHumanDbXlsx() {{
+      const s1Rows = [{{
+        height: 28,
+        cells: [
+          {{ value: "ID", style: 1 }},
+          {{ value: "Timestamp", style: 1 }},
+          {{ value: "Reviewer", style: 1 }},
+          {{ value: "Reviewer Level", style: 1 }},
+          {{ value: "Question", style: 1 }},
+          {{ value: "Blind Choice", style: 1 }},
+          {{ value: "Winner", style: 1 }},
+          {{ value: "Response A Source", style: 1 }},
+          {{ value: "Response B Source", style: 1 }},
+          {{ value: "Output Without RAG", style: 1 }},
+          {{ value: "Output With Skill-RAG", style: 1 }},
+          {{ value: "Notes", style: 1 }},
+          {{ value: "Provider / Model", style: 1 }},
+          {{ value: "Matched Skill / Router", style: 1 }}
+        ]
+      }}];
+
+      humanDb.forEach(r => {{
+        s1Rows.push({{
+          height: 80,
+          cells: [
+            {{ value: r.id, style: 4 }},
+            {{ value: r.timestamp, style: 4 }},
+            {{ value: r.reviewer, style: 4 }},
+            {{ value: r.reviewer_level, style: 4 }},
+            {{ value: r.question, style: 4 }},
+            {{ value: r.blind_choice, style: 4 }},
+            {{ value: r.winner, style: 4 }},
+            {{ value: r.response_a_source, style: 4 }},
+            {{ value: r.response_b_source, style: 4 }},
+            {{ value: r.output_without_rag, style: 2 }},
+            {{ value: r.output_with_rag, style: 3 }},
+            {{ value: r.notes || "", style: 4 }},
+            {{ value: `${{r.provider || ""}} / ${{r.model || ""}}`, style: 4 }},
+            {{ value: `${{r.matched_skill || ""}} (${{r.router_decision || ""}})`, style: 4 }}
+          ]
+        }});
+      }});
+
+      const lastRow = Math.max(2, humanDb.length + 1);
+      const outcomes = ["With Skill-RAG", "Without RAG", "Tie", "Both Weak"];
+      const s2Rows = [
+        {{
+          height: 26,
+          cells: [
+            {{ value: "Outcome", style: 1 }},
+            {{ value: "Human Vote Count", style: 1 }},
+            {{ value: "Share (%)", style: 1 }}
+          ]
+        }},
+        ...outcomes.map((out, idx) => {{
+          const rNum = idx + 2;
+          return {{
+            height: 22,
+            cells: [
+              {{ value: out, style: out === "With Skill-RAG" ? 3 : (out === "Without RAG" ? 2 : 4) }},
+              {{ formula: `COUNTIF('01_Human_Evaluations'!G2:G${{lastRow}}, A${{rNum}})`, style: 4 }},
+              {{ formula: `IFERROR(B${{rNum}} / SUM($B$2:$B$5), 0)`, style: 4 }}
+            ]
+          }};
+        }}),
+        {{
+          height: 24,
+          cells: [
+            {{ value: "Total Human Votes", style: 1 }},
+            {{ formula: "SUM(B2:B5)", style: 4 }},
+            {{ formula: "SUM(C2:C5)", style: 4 }}
+          ]
+        }}
+      ];
+
+      const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <fonts count="2">
+    <font><sz val="10"/><color rgb="FF0F233C"/><name val="Calibri"/></font>
+    <font><b/><sz val="10.5"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+  </fonts>
+  <fills count="5">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF104E8B"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFFFF7ED"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFECFDF5"/></patternFill></fill>
+  </fills>
+  <borders count="2">
+    <border><left/><right/><top/><bottom/><diagonal/></border>
+    <border>
+      <left style="thin"><color rgb="FFCBD5E1"/></left>
+      <right style="thin"><color rgb="FFCBD5E1"/></right>
+      <top style="thin"><color rgb="FFCBD5E1"/></top>
+      <bottom style="thin"><color rgb="FFCBD5E1"/></bottom>
+      <diagonal/>
+    </border>
+  </borders>
+  <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+  <cellXfs count="5">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="4" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
+  </cellXfs>
+</styleSheet>`;
+
+      const files = [
+        {{
+          name: "[Content_Types].xml",
+          content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+  <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+  <Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+  <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+</Types>`
+        }},
+        {{
+          name: "_rels/.rels",
+          content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`
+        }},
+        {{
+          name: "xl/workbook.xml",
+          content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheets>
+    <sheet name="01_Human_Evaluations" sheetId="1" r:id="rId1"/>
+    <sheet name="02_Human_Summary" sheetId="2" r:id="rId2"/>
+  </sheets>
+</workbook>`
+        }},
+        {{
+          name: "xl/_rels/workbook.xml.rels",
+          content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>
+  <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`
+        }},
+        {{ name: "xl/styles.xml", content: stylesXml }},
+        {{ name: "xl/worksheets/sheet1.xml", content: buildSheetXml(s1Rows, [18, 22, 18, 18, 38, 14, 18, 18, 18, 56, 56, 32, 24, 28]) }},
+        {{ name: "xl/worksheets/sheet2.xml", content: buildSheetXml(s2Rows, [24, 20, 16]) }}
+      ];
+
+      const blob = buildZipBlob(files);
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "Human_Actuary_Evaluation_DB.xlsx";
+      a.click();
+    }}
+
+    function exportHumanDbCsv() {{
+      const cols = ["id", "timestamp", "reviewer", "reviewer_level", "question", "blind_choice", "winner", "response_a_source", "response_b_source", "output_without_rag", "output_with_rag", "notes", "provider", "model", "retrieval_mode", "router_decision", "matched_skill"];
+      const csvCell = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+      const lines = [cols.join(",")];
+      humanDb.forEach(r => {{
+        lines.push(cols.map(c => csvCell(r[c])).join(","));
+      }});
+      const blob = new Blob([lines.join("\\n")], {{ type: "text/csv;charset=utf-8;" }});
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "Human_Actuary_Evaluation_DB.csv";
+      a.click();
+    }}
+
+    function exportHumanDbJsonl() {{
+      const content = humanDb.map(r => JSON.stringify(r)).join("\\n") + (humanDb.length ? "\\n" : "");
+      const blob = new Blob([content], {{ type: "application/jsonl;charset=utf-8;" }});
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "Human_Actuary_Evaluation_DB.jsonl";
+      a.click();
+    }}
+
+    function importHumanDbFile(ev) {{
+      const file = ev.target && ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {{
+        try {{
+          const raw = String(reader.result || "").trim();
+          let records = [];
+          if (raw.startsWith("[")) {{
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) records = parsed;
+          }} else {{
+            records = raw.split(/\\r?\\n/).filter(Boolean).map(line => JSON.parse(line));
+          }}
+          mergeHumanDbRecords(records);
+          renderHumanDbDrawer();
+        }} catch (err) {{
+          alert("Could not parse JSON/JSONL file: " + err.message);
+        }}
+      }};
+      reader.readAsText(file);
+      ev.target.value = "";
     }}
 
     function loadBenchmarkQueryToStudio(idx) {{
@@ -2452,9 +3103,11 @@ Return ONLY valid JSON:
        ========================================================================= */
     function renderStarterStrip() {{
       const strip = document.getElementById("starter-strip");
+      const isBlind = appState.mode === "blind";
       const chips = STARTER_PRESETS.map((p, idx) => {{
         const cls = idx === appState.activePresetIdx ? "active" : "";
-        return `<button class="starter-chip ${{cls}}" onclick="fillPreset(${{idx}})">${{esc(p.label)}}</button>`;
+        const txt = (isBlind && p.blindLabel) ? p.blindLabel : p.label;
+        return `<button class="starter-chip ${{cls}}" onclick="fillPreset(${{idx}})">${{esc(txt)}}</button>`;
       }}).join("");
       strip.innerHTML = `<span class="starter-label">Fill Sample Query:</span>${{chips}}`;
     }}
@@ -2564,8 +3217,18 @@ Return ONLY valid JSON:
       `;
     }}
 
-    function renderCardBody(side, isRight) {{
+    function renderCardBody(side, isRight, blindHidden = false, slotLabel = "") {{
       if (side.status === "blank") {{
+        if (blindHidden) {{
+          return `
+            <div class="blank-placeholder">
+              <div class="blank-title">${{esc(slotLabel || "Candidate Response")}} — Blank Until Blind Run</div>
+              <div style="max-width: 340px; font-size: 12.5px;">
+                Fixed 620px scrollable card. When you click <strong>Run Live LLM Comparison</strong>, Unassisted Raw and Skill-RAG run in parallel and are randomly assigned to Response A / B.
+              </div>
+            </div>
+          `;
+        }}
         return `
           <div class="blank-placeholder">
             <div class="blank-title">${{isRight ? "With Actuarial Skill-RAG (Teal) — Blank Until Live Run" : "Without Skill-RAG (Amber) — Blank Until Live Run"}}</div>
@@ -2579,6 +3242,17 @@ Return ONLY valid JSON:
       }}
 
       if (side.status === "loading") {{
+        if (blindHidden) {{
+          return `
+            <div class="loading-box">
+              <div class="spinner"></div>
+              <div style="font-weight:700;">Generating both blind responses simultaneously… <span class="live-elapsed mono">0.0s</span></div>
+              <div style="font-size:12px; color:var(--ink-500);">
+                Synchronized reveal when both finish • Identities hidden until you vote
+              </div>
+            </div>
+          `;
+        }}
         return `
           <div class="loading-box">
             <div class="spinner"></div>
@@ -2606,6 +3280,16 @@ Return ONLY valid JSON:
             <div class="mono" style="font-size:12px;">${{esc(side.error)}}</div>
             <button class="btn-small" style="margin-top:8px;" onclick="runLiveComparison()">Retry Live Run ↻</button>
           </div>
+        `;
+      }}
+
+      if (blindHidden) {{
+        return `
+          <div class="api-meta-strip">
+            <span>● ${{esc(slotLabel || "Blind Candidate")}} Ready</span>
+            <span>Anonymous A/B • Double-Blind</span>
+          </div>
+          <div class="llm-output-body">${{renderMarkdown(side.text)}}</div>
         `;
       }}
 
@@ -2647,8 +3331,87 @@ Return ONLY valid JSON:
 
     function renderWorkbench() {{
       const r = appState.routing;
+      const leftCardEl = document.getElementById("card-without-rag");
+      const rightCardEl = document.getElementById("card-with-rag");
 
-      document.getElementById("card-without-rag").innerHTML = `
+      const ragBadgeCls = !r ? "badge-rag" : (r.router_decision === "REFERENCE_ONLY" ? "badge-ref" : "badge-rag");
+      const ragBadgeTxt = !r
+        ? "WITH SKILL-RAG"
+        : (r.router_decision === "ENFORCE_SKILL"
+            ? (appState.right.awaitingStage2 ? "STAGE 1 INTAKE" : "SKILL ENFORCED")
+            : (r.router_decision === "REFERENCE_ONLY" ? "REFERENCE ONLY" : "NO SKILL NEEDED"));
+
+      if (appState.mode === "blind") {{
+        const ragIsLeft = !!appState.blind.ragIsLeft;
+        const slotA = ragIsLeft ? appState.right : appState.left;
+        const slotB = ragIsLeft ? appState.left : appState.right;
+        const revealed = !!appState.blind.revealed;
+
+        if (!revealed) {{
+          leftCardEl.className = "method-card blind-card";
+          rightCardEl.className = "method-card blind-card";
+          leftCardEl.innerHTML = `
+            <div class="method-header">
+              <div style="min-width:0;">
+                <div class="panel-kicker">Blind Evaluation • Response A</div>
+                <h3 class="panel-heading" style="margin-bottom:0;">Candidate Response A</h3>
+              </div>
+              <span class="badge badge-neutral">MODEL A</span>
+            </div>
+            ${{renderCardBody(slotA, false, true, "Response A")}}
+          `;
+          rightCardEl.innerHTML = `
+            <div class="method-header">
+              <div style="min-width:0;">
+                <div class="panel-kicker">Blind Evaluation • Response B</div>
+                <h3 class="panel-heading" style="margin-bottom:0;">Candidate Response B</h3>
+              </div>
+              <span class="badge badge-neutral">MODEL B</span>
+            </div>
+            ${{renderCardBody(slotB, false, true, "Response B")}}
+          `;
+          return;
+        }}
+
+        const renderRevealedSlot = (cardEl, letter, slot, isRagSlot) => {{
+          cardEl.className = isRagSlot ? "method-card governed" : "method-card raw-card";
+          if (isRagSlot) {{
+            cardEl.innerHTML = `
+              <div class="method-header">
+                <div style="min-width:0;">
+                  <div class="panel-kicker">Response ${{letter}} — Revealed: With Actuarial Skill-RAG</div>
+                  <h3 class="panel-heading" style="margin-bottom:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                    ${{r ? esc(r.skill.title) : "Router-Governed Actuarial Output"}}
+                  </h3>
+                </div>
+                <span class="badge ${{ragBadgeCls}}">${{ragBadgeTxt}}</span>
+              </div>
+              ${{renderRouterVerdictBanner(r)}}
+              ${{renderCardBody(slot, true, false)}}
+            `;
+          }} else {{
+            cardEl.innerHTML = `
+              <div class="method-header">
+                <div style="min-width:0;">
+                  <div class="panel-kicker">Response ${{letter}} — Revealed: Without Skill-RAG (Raw)</div>
+                  <h3 class="panel-heading" style="margin-bottom:0;">Unassisted Raw LLM Output</h3>
+                </div>
+                <span class="badge badge-raw">RAW PROMPT ONLY</span>
+              </div>
+              ${{renderCardBody(slot, false, false)}}
+            `;
+          }}
+        }};
+
+        renderRevealedSlot(leftCardEl, "A", slotA, ragIsLeft);
+        renderRevealedSlot(rightCardEl, "B", slotB, !ragIsLeft);
+        return;
+      }}
+
+      leftCardEl.className = "method-card raw-card";
+      rightCardEl.className = "method-card governed";
+
+      leftCardEl.innerHTML = `
         <div class="method-header">
           <div style="min-width:0;">
             <div class="panel-kicker">Method 1 — Without Skill-RAG (Raw Prompt)</div>
@@ -2656,17 +3419,10 @@ Return ONLY valid JSON:
           </div>
           <span class="badge badge-raw">RAW PROMPT ONLY</span>
         </div>
-        ${{renderCardBody(appState.left, false)}}
+        ${{renderCardBody(appState.left, false, false)}}
       `;
 
-      const rightBadgeCls = !r ? "badge-rag" : (r.router_decision === "REFERENCE_ONLY" ? "badge-ref" : "badge-rag");
-      const rightBadgeTxt = !r
-        ? "WITH SKILL-RAG"
-        : (r.router_decision === "ENFORCE_SKILL"
-            ? (appState.right.awaitingStage2 ? "STAGE 1 INTAKE" : "SKILL ENFORCED")
-            : (r.router_decision === "REFERENCE_ONLY" ? "REFERENCE ONLY" : "NO SKILL NEEDED"));
-
-      document.getElementById("card-with-rag").innerHTML = `
+      rightCardEl.innerHTML = `
         <div class="method-header">
           <div style="min-width:0;">
             <div class="panel-kicker">Method 2 — With Actuarial Skill-RAG + Router</div>
@@ -2674,10 +3430,10 @@ Return ONLY valid JSON:
               ${{r ? esc(r.skill.title) : "Router-Governed Actuarial Output"}}
             </h3>
           </div>
-          <span class="badge ${{rightBadgeCls}}">${{rightBadgeTxt}}</span>
+          <span class="badge ${{ragBadgeCls}}">${{ragBadgeTxt}}</span>
         </div>
         ${{renderRouterVerdictBanner(r)}}
-        ${{renderCardBody(appState.right, true)}}
+        ${{renderCardBody(appState.right, true, false)}}
       `;
     }}
 
@@ -2816,14 +3572,21 @@ Return ONLY valid JSON:
     }}
 
     function renderAll() {{
+      applyModeUiState();
       renderStarterStrip();
-      renderLeftRail();
+      if (appState.mode !== "blind" || appState.blind.revealed) renderLeftRail();
       renderWorkbench();
-      renderReactiveSvg();
+      renderBlindVotePanel();
+      if (appState.mode !== "blind" || appState.blind.revealed) renderReactiveSvg();
       renderBenchmarkTable();
+      renderHumanDbDrawer();
     }}
 
     window.addEventListener("DOMContentLoaded", () => {{
+      loadHumanDb();
+      const savedStudioMode = sessionStorage.getItem("studio_mode");
+      if (savedStudioMode === "blind") appState.mode = "blind";
+
       const savedProv = sessionStorage.getItem("llm_selected_provider");
       if (savedProv && PROVIDER_CATALOG[savedProv]) {{
         document.getElementById("provider-select").value = savedProv;
@@ -2871,6 +3634,7 @@ Return ONLY valid JSON:
       document.getElementById("live-query-input").addEventListener("keydown", ev => {{
         if (ev.key === "Enter") {{ ev.preventDefault(); runLiveComparison(); }}
       }});
+      applyModeUiState();
       renderAll();
     }});
   </script>

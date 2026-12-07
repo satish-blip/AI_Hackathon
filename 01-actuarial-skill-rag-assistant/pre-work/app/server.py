@@ -29,6 +29,7 @@ PREWORK_DIR = APP_DIR.parent
 STATIC_DIR = APP_DIR / "static"
 SAMPLES_DIR = APP_DIR / "sample_outputs"
 DOCS_DIR = PREWORK_DIR / "docs"
+HUMAN_VOTES_PATH = APP_DIR / "logs" / "human_evaluations.jsonl"
 
 ENGINE: SkillRAGEngine
 
@@ -75,6 +76,21 @@ class StudioRequestHandler(BaseHTTPRequestHandler):
         if req_path == "/api/logs":
             self._send_json({"logs": ENGINE.recent_logs(10)})
             return
+        if req_path == "/api/human-votes":
+            votes = []
+            if HUMAN_VOTES_PATH.exists():
+                for line in HUMAN_VOTES_PATH.read_text(encoding="utf-8").splitlines():
+                    line = line.strip()
+                    if not line:
+                        continue
+                    try:
+                        obj = json.loads(line)
+                        if isinstance(obj, dict):
+                            votes.append(obj)
+                    except json.JSONDecodeError:
+                        continue
+            self._send_json({"votes": votes})
+            return
         if req_path == "/api/index":
             self._send_json(ENGINE.index)
             return
@@ -101,7 +117,7 @@ class StudioRequestHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         parsed = urlparse(self.path)
-        if parsed.path != "/api/evaluate":
+        if parsed.path not in ("/api/evaluate", "/api/human-votes"):
             self.send_error(HTTPStatus.NOT_FOUND, "Unknown endpoint")
             return
 
@@ -111,6 +127,16 @@ class StudioRequestHandler(BaseHTTPRequestHandler):
             payload = json.loads(raw)
         except json.JSONDecodeError:
             self._send_json({"error": "Invalid JSON body"}, status=400)
+            return
+
+        if parsed.path == "/api/human-votes":
+            if not isinstance(payload, dict) or not str(payload.get("question", "")).strip() or not str(payload.get("winner", "")).strip():
+                self._send_json({"error": "Missing required question or winner field"}, status=400)
+                return
+            HUMAN_VOTES_PATH.parent.mkdir(parents=True, exist_ok=True)
+            with HUMAN_VOTES_PATH.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(payload, ensure_ascii=False) + "\n")
+            self._send_json({"ok": True, "saved_id": str(payload.get("id", ""))})
             return
 
         result = ENGINE.evaluate_query(

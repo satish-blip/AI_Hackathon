@@ -129,7 +129,7 @@ PROVIDER_CLI_CONFIG: Dict[str, Dict[str, object]] = {
     "gemini": {
         "protocol": "gemini",
         "env_keys": ["GEMINI_API_KEY", "GOOGLE_API_KEY"],
-        "models": ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-2.5-flash-lite"],
+        "models": ["gemini-4-carbon", "gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-3.8-flash", "gemini-2.5-flash-lite"],
         "embed_protocol": "gemini",
         "embed_models": ["gemini-embedding-001", "text-embedding-004"],
     },
@@ -292,7 +292,7 @@ def call_llm_with_failover(
                 last_err = f"HTTP {he.code} on {model_id}: {err_body[:160]}"
                 if he.code in (401, 403) or "API_KEY_INVALID" in err_body:
                     raise RuntimeError(f"Invalid or unauthorized {provider} API key.") from he
-                if he.code == 400 and attempt == 0:
+                if he.code == 400 and attempt == 0 and "no longer available" not in err_body.lower() and "not found" not in err_body.lower():
                     continue
                 if he.code == 429 and attempt == 0:
                     time.sleep(1.5)
