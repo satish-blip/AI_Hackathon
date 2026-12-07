@@ -65,6 +65,46 @@ SKILL_UI_OPTIONS: Dict[str, List[str]] = {
         "Commercial Lines / Reinsurance Pricing Emphasis",
         "Reserving / Credibility / ASOP & IFRS 17 Emphasis",
     ],
+    "loss_reserving_triangle_ibnr": [
+        "Paid + Incurred Triangles + 3/5-Yr Vol-Weighted LDFs + CL/BF/Cape Cod IBNR",
+        "Trended Ultimate Loss Ratio Projection for Commercial Pricing",
+        "Include Actual-vs-Expected (AvE) Emergence & Tail Sensitivity Check",
+    ],
+    "rate_indication_onlevel_trending": [
+        "Loss Ratio Method + Parallelogram CRLF + Classical Credibility (N=1,082)",
+        "Extension-of-Exposures On-Leveling + Cat/Non-Cat Split + PLR Indication",
+        "Pure Premium Indication Method + Trend & Credibility Complement Walk",
+    ],
+    "reinsurance_treaty_xol_pricing": [
+        "Per-Risk XoL: Leveraged Ground-Up Burn + ILF Exposure + 1@100% Reinstatement",
+        "Casualty XoL: Pro-Rata vs Included ALAE + Excess LDFs + Kreps Risk Load",
+        "Quota-Share Treaty: Sliding-Scale Commission & Loss Corridor Calculator",
+    ],
+    "glm_relativity_and_retention_opt": [
+        "Freq x Sev Log-Link GLM Relativities + Revenue-Neutral Off-Balance + Double-Lift",
+        "Renewal Collar Dislocation Histogram + Logistic Retention Margin Optimization",
+        "Credibility-Smoothed Relativity Selection + 95% Wald CI & Monotonicity Checks",
+    ],
+    "portfolio_monitoring_ave_pack": [
+        "Monthly RARC Walk + Centered Mix-Shift Attribution + Cohort AvE Tracker",
+        "Lloyd's Renewal Price Index (RPI) Decomposing Exposure, Limit/Ded & Pure Rate",
+        "New vs Renewal Adequacy (AP/TP), Hit Ratio & Red/Amber Escalation Alerts",
+    ],
+    "catastrophe_pml_accumulation": [
+        "10,000-Yr YLT Roll-Up: Gross/Ceded/Net OEP, AEP, AAL & 1-in-100/250 PML/TVaR",
+        "Standalone Peril vs Diversified All-Perils PML & Reinstatement Erosion",
+        "Poisson ELT Analytical OEP Approximation + Non-Modeled Cat Budget Load",
+    ],
+    "ifrs17_paa_gmm_valuation": [
+        "IFRS 17 PAA LRC + Onerous Loss Component + Discounted LIC + Quantile/CoC RA",
+        "Solvency II / IFRS 17 Yield-Curve BEL Cashflows + Para 119 Confidence Check",
+        "Quarterly Insurance Revenue, Service Expense & IFIE Roll-Forward Schedule",
+    ],
+    "actuarial_data_reconciliation_qa": [
+        "ASOP 23 Policy-to-Claims Relational Join + Day-Count Earned Exposure + GL Tie-Out",
+        "Orphan Claim, Coverage-Date Window & Duplicate Transaction Hygiene Audit",
+        "Pre-GLM / Pre-Reserving Exception Disposition & Materiality Sign-Off Log",
+    ],
 }
 
 SAMPLE_ARTIFACT_MAP: Dict[str, Dict[str, str]] = {
@@ -74,11 +114,11 @@ SAMPLE_ARTIFACT_MAP: Dict[str, Dict[str, str]] = {
     },
     "consulting_ppt_builder": {
         "filename": "",
-        "label": "Executive Action-Title & Visual Storyboard Plan (Zero Python Scripts)",
+        "label": "Executive Action-Title & Reconciled Waterfall Storyboard (Zero Python)",
     },
     "governed_web_app_builder": {
         "filename": "governed_excel_pricing_demo.xlsx",
-        "label": "AUDIT_TRAIL.md + Shared-Seed Formula Excel Audit Mirror (.xlsx)",
+        "label": "AUDIT_TRAIL.md + Dual Estimators + Shared-Seed Excel Mirror (.xlsx)",
     },
     "policy_document_analyzer": {
         "filename": "policy_tower_analysis_demo.xlsx",
@@ -86,7 +126,7 @@ SAMPLE_ARTIFACT_MAP: Dict[str, Dict[str, str]] = {
     },
     "loss_run_extractor": {
         "filename": "loss_run_reconciled_demo.xlsx",
-        "label": "loss_run_reconciled_demo.xlsx (Carrier Tie-Out + SUMIFS/COUNTIFS Tabs)",
+        "label": "loss_run_reconciled_demo.xlsx (Carrier Tie-Out + Ex-CWOP SUMIFS Tabs)",
     },
     "excel_rater_dependency_graph": {
         "filename": "rater_dependency_explorer_demo.html",
@@ -94,7 +134,39 @@ SAMPLE_ARTIFACT_MAP: Dict[str, Dict[str, str]] = {
     },
     "actuarial_domain_qa": {
         "filename": "",
-        "label": "Single-Turn P&C Actuarial Advisory Answer (Zero Intake Friction)",
+        "label": "Single-Turn P&C Actuarial Advisory Answer (Front-Loaded Formulas)",
+    },
+    "loss_reserving_triangle_ibnr": {
+        "filename": "governed_excel_pricing_demo.xlsx",
+        "label": "6-Tab AY x Dev Triangle, Vol-Weighted LDF & CL/BF/Cape Cod IBNR Spec",
+    },
+    "rate_indication_onlevel_trending": {
+        "filename": "governed_excel_pricing_demo.xlsx",
+        "label": "5-Tab Parallelogram CRLF, Trend, Credibility & PLR Rate Filing Spec",
+    },
+    "reinsurance_treaty_xol_pricing": {
+        "filename": "policy_tower_analysis_demo.xlsx",
+        "label": "5-Tab Leveraged XoL Burn + ILF Exposure + Reinstatement ROL Spec",
+    },
+    "glm_relativity_and_retention_opt": {
+        "filename": "",
+        "label": "5-Tab GLM Relativity, Exact Off-Balance, Dislocation & Retention Spec",
+    },
+    "portfolio_monitoring_ave_pack": {
+        "filename": "",
+        "label": "5-Tab RARC Walk, Centered Mix-Shift Attribution & Cohort AvE Spec",
+    },
+    "catastrophe_pml_accumulation": {
+        "filename": "policy_tower_analysis_demo.xlsx",
+        "label": "5-Tab YLT/ELT OEP & AEP Exceedance, 1-in-250 TVaR & Net Cat Spec",
+    },
+    "ifrs17_paa_gmm_valuation": {
+        "filename": "",
+        "label": "5-Tab IFRS 17 PAA LRC, Discounted LIC BEL & Quantile/CoC RA Spec",
+    },
+    "actuarial_data_reconciliation_qa": {
+        "filename": "loss_run_reconciled_demo.xlsx",
+        "label": "5-Tab ASOP 23 Policy-Claims Join, Pro-Rata Exposure & GL Tie-Out Spec",
     },
 }
 
@@ -276,7 +348,7 @@ def build_index() -> Dict[str, object]:
         skills_indexed.append(item)
 
     payload = {
-        "schema_version": "2.1",
+        "schema_version": "2.2",
         "builder_threshold": 0.32,
         "qa_fallback_skill_id": "actuarial_domain_qa",
         "common_orchestrator_prompt": common_prompt,
@@ -289,7 +361,7 @@ def build_index() -> Dict[str, object]:
 
     INDEX_OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     INDEX_OUT_PATH.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-    print(f"Indexed {len(skills_indexed)} v2.1 skills -> {INDEX_OUT_PATH} (Full library = {total_library_llm_tokens} tok)")
+    print(f"Indexed {len(skills_indexed)} v2.2 skills -> {INDEX_OUT_PATH} (Full library = {total_library_llm_tokens} tok)")
     return payload
 
 

@@ -64,38 +64,119 @@ UNGOVERNED_RISKS_BY_SKILL: Dict[str, List[str]] = {
     ],
     "actuarial_domain_qa": [
         "Gives generic textbook definitions without P&C pricing/reserving portfolio context.",
-        "Omits standard actuarial notation or skips a quick numerical check to verify intuition.",
+        "Omits structural parameter estimators (e.g., EPV v and VHM a) or truncates mid-formula.",
         "Misses practical P&C pitfalls (on-leveling, reserve strengthening, thin excess data n < 10).",
+    ],
+    "loss_reserving_triangle_ibnr": [
+        "Mixes generic spreadsheet advice with no explicit Volume-Weighted LDF, BF, or Cape Cod formulas.",
+        "Uses volatile OFFSET or static pasted LDFs instead of live INDEX-bounded triangle formulas.",
+        "Applies Chain-Ladder blindly to green immature cohorts without Bornhuetter-Ferguson / Cape Cod blending.",
+        "Omits Paid-to-Incurred convergence and Actual-vs-Expected (AvE) emergence checks.",
+    ],
+    "rate_indication_onlevel_trending": [
+        "Uses raw historical earned premium without Parallelogram or Extension-of-Exposures CRLF on-leveling.",
+        "Misaligns average accident-date loss trend against prospective policy earning midpoints.",
+        "Confuses Fixed vs. Variable expense treatment inside the Permissible Loss Ratio denominator.",
+        "Omits classical square-root credibility Z = min(1, sqrt(n/1082)) and trended complement.",
+    ],
+    "reinsurance_treaty_xol_pricing": [
+        "Trends historical layer losses directly instead of indexing ground-up claims first (missing leveraged trend).",
+        "Ignores ALAE treatment differences (Pro-Rata in Addition vs. Included in Limit).",
+        "Uses experience burn alone on thin excess layers without ILF / Riebesell exposure rating.",
+        "Misses paid vs. free reinstatement adjustments to technical Rate-on-Line (ROL).",
+    ],
+    "glm_relativity_and_retention_opt": [
+        "Adopts new relativities without computing the exact portfolio Off-Balance factor, creating revenue leakage.",
+        "Skips Double-Lift validation and 95% Wald confidence intervals on thin factor levels.",
+        "Applies renewal rate collars without quantifying collar subsidy or adverse retention selection.",
+        "Ignores logistic price-elasticity retention impact on expected renewed margin.",
+    ],
+    "portfolio_monitoring_ave_pack": [
+        "Reports raw renewal premium change as 'rate change', confounding exposure and deductible shifts with pure RARC.",
+        "Fails to separate portfolio Mix-Shift from within-segment Loss Ratio deterioration.",
+        "Compares raw emerged losses against ultimate ELR without adjusting for % expected reported (1/CDF).",
+    ],
+    "catastrophe_pml_accumulation": [
+        "Confuses Occurrence Exceedance (OEP) with Aggregate Exceedance (AEP) or VaR with TVaR.",
+        "Adds standalone peril PMLs linearly without accounting for diversification or layer reinstatement erosion.",
+        "Omits fundamental Gross - Ceded = Net (ex-reinstatement) and AEP >= OEP checks.",
+    ],
+    "ifrs17_paa_gmm_valuation": [
+        "Computes undiscounted reserves without separating locked-in IFIE accretion from current-curve revaluation.",
+        "Omits onerous contract Loss Component (LC) testing on remaining coverage.",
+        "States Risk Adjustment as an arbitrary percentage without Quantile / Cost-of-Capital math or Para 119 percentile.",
+    ],
+    "actuarial_data_reconciliation_qa": [
+        "Runs pricing/reserving models on unverified extracts without tying to General Ledger controls.",
+        "Uses full annual exposure on mid-term cancellations instead of exact pro-rata day-count earned exposure.",
+        "Drops orphan claims or out-of-coverage-window losses silently instead of logging ASOP 23 dispositions.",
     ],
 }
 
+SPECIALIZED_BUILDER_SKILLS = (
+    "loss_run_extractor",
+    "policy_document_analyzer",
+    "excel_rater_dependency_graph",
+    "loss_reserving_triangle_ibnr",
+    "rate_indication_onlevel_trending",
+    "reinsurance_treaty_xol_pricing",
+    "glm_relativity_and_retention_opt",
+    "portfolio_monitoring_ave_pack",
+    "catastrophe_pml_accumulation",
+    "ifrs17_paa_gmm_valuation",
+    "actuarial_data_reconciliation_qa",
+    "governed_web_app_builder",
+    "consulting_ppt_builder",
+)
+
 SKILL_ANCHOR_PATTERNS: Dict[str, str] = {
     "consulting_ppt_builder": r"\b(ppt|pptx|powerpoint|slide|slides|deck|storyboard|infographic|presentation)\b",
+    "governed_web_app_builder": r"\b(web\s+app|web\s+application|web\s+pricing\s+tool|interactive\s+web|interactive\s+tool|interactive\s+browser|interactive\s+web\s+ui|streamlit|browser\s+tool|single-page\s+web)\b",
     "loss_run_extractor": r"\b(loss\s+run|loss\s+runs|bordereau|bordereaux|claim\s+totals)\b",
-    "policy_document_analyzer": r"\b(policy\s+wording|policy\s+document|slip|slips|binder|insurance\s+tower|exclusions|endorsements|wording)\b",
-    "excel_rater_dependency_graph": r"\b(rater|rating\s+model|dependency\s+graph|dependency\s+flow|ceteris\s+paribus|factor\s+relations|territory\s+relativity)\b",
-    "governed_web_app_builder": r"\b(web\s+app|web\s+application|web\s+pricing\s+tool|interactive\s+web|interactive\s+tool|streamlit|browser\s+tool|single-page\s+web)\b",
-    "excel_governance_modeling": r"\b(excel\s+model|excel\s+pricing|excel\s+sheet|excel\s+template|excel\s+calculator|excel\s+workbook|excel\s+commercial|spreadsheet|no\s+pivottables|no\s+vba)\b",
+    "policy_document_analyzer": r"\b(policy\s+wording|policy\s+document|slip|slips|binder|insurance\s+tower|endorsements|wording)\b",
+    "excel_rater_dependency_graph": r"\b(rater|rating\s+model|dependency\s+graph|dependency\s+flow|ceteris\s+paribus|factor\s+relations|one\s+rating\s+factor\s+at\s+a\s+time)\b",
+    "loss_reserving_triangle_ibnr": r"\b(triangle|triangles|triangulation|age[- ]to[- ]age|link\s+ratio|link\s+ratios|ldfs?|cape\s+cod|develop\s+\d+\s+years\s+of\s+historical\s+losses\s+to\s+ultimate|actuarial\s+reserving\s+workbook|ibnr\s+projection\w*|tail\s+factor)\b",
+    "rate_indication_onlevel_trending": r"\b(rate\s+indication|indication\s+exhibit|rate\s+filing|parallelogram|extension[- ]of[- ]exposures|crlf|on[- ]level\s+earned\s+premium|permissible\s+loss\s+ratio|overall\s+indicated\s+rate\s+change|rate\s+adequacy\s+sheet)\b",
+    "reinsurance_treaty_xol_pricing": r"\b(treaty\s+pricing|xol\s+layer\s+pricing|per[- ]risk\s+xol|casualty\s+xol\s+pricing|xol\s+burn|limit\s+profile\s+exposure|sliding[- ]scale\s+commission|loss\s+corridor|1@100%|xs\s+\d+\s*m\s+layer)\b",
+    "glm_relativity_and_retention_opt": r"\b(glm|double[- ]lift|off[- ]balance|retention\s+elasticity|logistic\s+customer\s+retention|relativity\s+selection|dislocation\s+caps|dislocation\s+histogram|frequency[- ]severity\s+glm)\b",
+    "portfolio_monitoring_ave_pack": r"\b(rarc|renewal\s+price\s+index|mix[- ]shift|portfolio\s+monitoring|actual\s+vs\.?\s+expected|ave\s+emergence|ave\s+tracker|hit\s+ratios)\b",
+    "catastrophe_pml_accumulation": r"\b(oep|aep|ylt|elt\b|probable\s+maximum\s+loss|1[- ]in[- ]100|1[- ]in[- ]200|1[- ]in[- ]250|cat\s+accumulation|all[- ]perils\s+oep)\b",
+    "ifrs17_paa_gmm_valuation": r"\b(ifrs\s*17\s+paa|loss\s+component|liability\s+for\s+incurred\s+claims|liability\s+for\s+remaining\s+coverage|\blrc\b|\blic\b|best\s+estimate\s+liabilities|\bbel\b|cost[- ]of[- ]capital\s+risk\s+adjustment|ifie\s+roll[- ]forward)\b",
+    "actuarial_data_reconciliation_qa": r"\b(asop\s*23|orphan\s+claims|policy[- ]to[- ]claims|general\s+ledger|day[- ]count\s+earned|pre[- ]modeling\s+data|pre[- ]glm\s+data)\b",
+    "excel_governance_modeling": r"\b(excel\s+model|excel\s+pricing|excel\s+sheet|excel\s+template|excel\s+calculator|excel\s+workbook|excel\s+commercial|exposure\s+rating\s+calculator|no\s+pivottables|no\s+vba)\b",
 }
 
-# Advisory / learning / onboarding / governance sign-off patterns -> REFERENCE_ONLY or NO_SKILL_NEEDED
-ADVISORY_OR_UNDERSTAND_REGEX = re.compile(
+# Operational onboarding / understanding / governance sign-off patterns -> REFERENCE_ONLY when touching a builder domain
+ONBOARD_OR_GOVERNANCE_REGEX = re.compile(
     r"("
     r"\b(understand|understanding|undertsnad\w*|unserstand\w*|learn|learning|onboard\w*|get\s+up\s+to\s+speed|familiariz\w*)\b"
     r"|\bhow\s+(can|should|do|would)\s+(i|we)\s+go\s+about\b"
     r"|\b(what\s+(actuarial\s+)?(governance\s+)?checks\s+should\s+(i|we)\s+require|before\s+signing\s+off|sign[- ]off\s+checklist|release\s+to\s+production)\b"
-    r"|\b(how\s+do\s+(i|we)\s+calculate|what\s+is\s+the\s+difference\s+between|when\s+should\s+(i|we)\s+(use|prefer)|how\s+should\s+(i|we)\s+(choose|select|blend|structure\s+b[uü]hlmann)|how\s+do\s+hours\s+clauses|what\s+is\s+the\s+formula|explain\s+(the\s+difference|how|why)|why\s+does\s+chain[- ]ladder)\b"
     r")",
     re.IGNORECASE,
 )
 
-# Explicit deliverable build / extraction / storyboard request patterns -> ENFORCE_SKILL
+# Pure conceptual / mathematical / formula / theory Q&A patterns -> NO_SKILL_NEEDED (unless explicit deliverable requested)
+PURE_THEORY_QA_REGEX = re.compile(
+    r"("
+    r"\b(how\s+do\s+(i|we)\s+calculate|what\s+is\s+the\s+difference\s+between|when\s+should\s+(i|we)\s+(use|prefer)|how\s+should\s+(i|we)\s+(choose|select|blend|structure\s+b[uü]hlmann)|how\s+do\s+(reinstatement\s+premiums|hours\s+clauses)|what\s+is\s+the\s+(formula|intuition)|explain\s+(the\s+difference|how|why|moral\s+hazard)|can\s+you\s+explain|why\s+does\s+chain[- ]ladder)\b"
+    r")",
+    re.IGNORECASE,
+)
+
+# Combined safety regex exported for Pre-Flight LLM veto guard
+ADVISORY_OR_UNDERSTAND_REGEX = re.compile(
+    f"({ONBOARD_OR_GOVERNANCE_REGEX.pattern}|{PURE_THEORY_QA_REGEX.pattern})",
+    re.IGNORECASE,
+)
+
+# Explicit deliverable build / extraction / storyboard / pricing / valuation request patterns -> ENFORCE_SKILL
 EXPLICIT_DELIVERABLE_REGEX = re.compile(
     r"("
     r"\b(make|create|build|prepare|design|draft|turn\s+.*into)\b.*\b(ppt|pptx|powerpoint|slides|slide\s+deck|deck|presentation|storyboard)\b"
-    r"|\b(build|create|set\s+up|make\s+a\s+plan\s+to\s+build|turn\s+.*into|convert\s+.*into)\b.*\b(excel|workbook|spreadsheet|calculator|pricing\s+model|pricing\s+sheet|template)\b"
-    r"|\b(build|create|develop|make|plan)\b.*\b(interactive\s+(web|browser|pricing)?\s*(app|application|tool|ui|simulator|dashboard)|web\s+(app|application|pricing\s+tool|tool|calculator)|streamlit)\b"
-    r"|\b(extract|pull|tabulate|analyze\s+(this|a|our)|read\s+this|review\s+(this|our)|summarize\s+(coverages|deductibles))\b.*\b(slip|slips|policy|wording|binder|contract|tower)\b"
+    r"|\b(build|create|set\s+up|structure|design|construct|make\s+a\s+plan\s+to\s+build|turn\s+.*into|convert\s+.*into|project|calculate|model|price|decompose|roll\s+up|audit|reconcile|verify)\b.*\b(excel|workbook|spreadsheet|calculator|pricing\s+model|pricing\s+sheet|template|triangle|triangles|ibnr|rate\s+indication|indication\s+exhibit|rate\s+filing|rate\s+adequacy|crlf|xol|treaty|sliding[- ]scale|glm|off[- ]balance|dislocation|retention|rarc|monitoring|ave\s+tracker|ave\s+emergence|oep|aep|pml|ylt|ifrs\s*17|lrc|lic|bel|asop\s*23|orphan\s+claims|general\s+ledger|earned\s+vehicle[- ]years)\b"
+    r"|\b(build|create|develop|make|plan)\b.*\b(interactive\s+(web|browser|pricing)?\s*(app|application|tool|ui|simulator|dashboard)|web\s+(app|application|pricing\s+tool|tool|calculator|ui)|streamlit)\b"
+    r"|\b(extract|pull|tabulate|analyze\s+(this|a|our)|read\s+(this|a)|review\s+(this|our)|summarize\s+(coverages|deductibles))\b.*\b(slip|slips|policy|wording|binder|contract|tower)\b"
     r"|\b(extract|pull|convert|reconcile|standardize|summarize\s+historical\s+loss|check\s+if\s+our\s+bordereau)\b.*\b(loss\s+run|loss\s+runs|bordereau|bordereaux|claims)\b"
     r"|\b(map|parse|reverse[- ]engineer|trace|visualize|catalog|show\s+(rating\s+factors|how\s+changing)|audit\s+our\s+excel)\b.*\b(rater|relativity|factor)\b"
     r")",
@@ -104,15 +185,19 @@ EXPLICIT_DELIVERABLE_REGEX = re.compile(
 
 
 def anchor_boost_for_query(query: str, sid: str) -> float:
+    q_low = (query or "").lower()
+    if PURE_THEORY_QA_REGEX.search(query or "") and not EXPLICIT_DELIVERABLE_REGEX.search(query or ""):
+        return 0.36 if sid == "actuarial_domain_qa" else 0.0
     pat = SKILL_ANCHOR_PATTERNS.get(sid)
     if not pat:
         return 0.0
-    matches = re.findall(pat, query.lower())
+    matches = re.findall(pat, q_low)
     if not matches:
         return 0.0
     if sid == "excel_governance_modeling":
-        for spec in ("loss_run_extractor", "policy_document_analyzer", "excel_rater_dependency_graph"):
-            if re.search(SKILL_ANCHOR_PATTERNS[spec], query.lower()):
+        for spec in SPECIALIZED_BUILDER_SKILLS:
+            spec_pat = SKILL_ANCHOR_PATTERNS.get(spec)
+            if spec_pat and re.search(spec_pat, q_low):
                 return 0.0
     return 0.38 + 0.08 * min(2, len(matches) - 1)
 
@@ -228,20 +313,21 @@ def classify_skill_need_locally(
     top_b_sid = str(top_builder["skill_id"])
     top_b_conf = float(top_builder["confidence"])  # type: ignore[arg-type]
 
-    has_advisory = bool(ADVISORY_OR_UNDERSTAND_REGEX.search(q))
+    has_onboard_gov = bool(ONBOARD_OR_GOVERNANCE_REGEX.search(q))
+    has_pure_theory = bool(PURE_THEORY_QA_REGEX.search(q))
     has_deliverable = bool(EXPLICIT_DELIVERABLE_REGEX.search(q))
     has_builder_anchor = anchor_boost_for_query(q, top_b_sid) > 0.0
 
-    # 1. Advisory / onboarding / sign-off question touching a specific builder domain (e.g. 'rater', 'rating model', 'slip') -> REFERENCE_ONLY
-    if has_advisory and not has_deliverable and (has_builder_anchor or top_b_conf >= 0.26):
+    # 1. Operational onboarding / understanding / sign-off question touching a builder domain -> REFERENCE_ONLY
+    if has_onboard_gov and not has_deliverable and (has_builder_anchor or top_b_conf >= 0.26):
         return (
             "REFERENCE_ONLY",
             top_b_sid,
             f"Question asks how to understand, review, or govern ({top_b_sid}) rather than build an output file — using P&C domain concepts only and suppressing HTML/Excel/PPT templates.",
         )
 
-    # 2. Pure Q&A or low builder relevance without deliverable ask -> NO_SKILL_NEEDED
-    if routed_sid == qa_sid and not has_deliverable:
+    # 2. Pure conceptual / formula / methodology question without deliverable build ask -> NO_SKILL_NEEDED
+    if (has_pure_theory or routed_sid == qa_sid) and not has_deliverable:
         return (
             "NO_SKILL_NEEDED",
             qa_sid,

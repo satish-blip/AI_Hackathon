@@ -77,13 +77,16 @@ def build_standalone() -> None:
     <!-- Top Masthead -->
     <header class="masthead">
       <div>
-        <div class="masthead-kicker">Project 01 • Multi-Provider LLM Studio • Pre-Flight Skill-Need Router + Actuary-First v2.0 Skills</div>
+        <div class="masthead-kicker">Project 01 • Multi-Provider LLM Studio • Hybrid RRF + Pre-Flight Router + 15 Actuary-First v2.2 Skills</div>
         <h1>Actuarial Skill-Augmented RAG Assistant — Live Proof Studio</h1>
         <p class="masthead-sub">
-          Works with <strong>Google Gemini, OpenAI, Anthropic Claude, OpenRouter, Groq, Mistral, DeepSeek &amp; Azure/Custom</strong> APIs. Both boxes start blank at a locked 50/50 size, and the <strong>Pre-Flight Router</strong> decides beforehand whether a skill is needed.
+          Works with <strong>Google Gemini, OpenAI, Anthropic Claude, OpenRouter, Groq, Mistral, DeepSeek &amp; Azure/Custom</strong> APIs across <strong>15 P&amp;C Actuarial Skills</strong>. Both boxes stay locked at 50/50 620px, and the <strong>Pre-Flight Router</strong> decides beforehand whether a skill is needed.
         </p>
       </div>
       <div class="masthead-actions">
+        <button class="btn-secondary-link" onclick="toggleStatsDrawer()">
+          📐 How Stats &amp; Scores Are Calculated
+        </button>
         <button class="btn-secondary-link" onclick="toggleBenchmarkDrawer()">
           📊 15-Query Actuary Benchmark (.xlsx)
         </button>
@@ -173,7 +176,7 @@ def build_standalone() -> None:
             <option value="hybrid_rrf" selected>Hybrid: Lexical + Semantic (RRF Fusion)</option>
             <option value="lexical_only">Lexical Only ($0 Local TF-IDF + Anchor)</option>
             <option value="semantic_only">Semantic Embeddings Only (Dense Cosine)</option>
-            <option value="llm_full_catalog">Full-Catalog LLM Router (All 7 Skills)</option>
+            <option value="llm_full_catalog">Full-Catalog LLM Router (All 15 Skills)</option>
           </select>
         </span>
 
@@ -189,17 +192,70 @@ def build_standalone() -> None:
           <label class="api-label" for="skill-override-select">Router Mode:</label>
           <select id="skill-override-select" class="select-control">
             <option value="auto" selected>Auto Pre-Flight Router (Recommended)</option>
-            <option value="excel_governance_modeling">Force 01 • Excel Governance</option>
+            <option value="excel_governance_modeling">Force 01 • Excel Account Pricing</option>
             <option value="consulting_ppt_builder">Force 02 • Executive PPT</option>
-            <option value="governed_web_app_builder">Force 03 • Interactive Tool</option>
+            <option value="governed_web_app_builder">Force 03 • Interactive Web Tool</option>
             <option value="policy_document_analyzer">Force 04 • Policy Slip Analyzer</option>
             <option value="loss_run_extractor">Force 05 • Loss Run Tie-Out</option>
             <option value="excel_rater_dependency_graph">Force 06 • Excel Rater Audit</option>
             <option value="actuarial_domain_qa">Force 07 • Domain Q&amp;A</option>
+            <option value="loss_reserving_triangle_ibnr">Force 08 • Loss Triangle &amp; IBNR</option>
+            <option value="rate_indication_onlevel_trending">Force 09 • Portfolio Rate Indication</option>
+            <option value="reinsurance_treaty_xol_pricing">Force 10 • Reinsurance Treaty XoL</option>
+            <option value="glm_relativity_and_retention_opt">Force 11 • GLM Relativity &amp; Retention</option>
+            <option value="portfolio_monitoring_ave_pack">Force 12 • Portfolio RARC &amp; AvE</option>
+            <option value="catastrophe_pml_accumulation">Force 13 • Nat Cat OEP/AEP &amp; PML</option>
+            <option value="ifrs17_paa_gmm_valuation">Force 14 • IFRS 17 LRC/LIC &amp; RA</option>
+            <option value="actuarial_data_reconciliation_qa">Force 15 • ASOP 23 Data Audit</option>
           </select>
         </span>
       </div>
       <span id="key-status-badge" class="badge badge-neutral">Keys stay in browser memory only</span>
+    </section>
+
+    <!-- Collapsible Stat & KPI Calculation Transparency Drawer -->
+    <section class="benchmark-card" id="stats-math-drawer" style="display:none;" aria-label="How Stats and Scores Are Calculated">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+        <div>
+          <div class="panel-kicker">Audit Transparency • Exact Mathematical &amp; Statistical Derivations</div>
+          <h2 class="panel-heading" style="margin-bottom:2px;">How All Headline KPIs, Retrieval Scores &amp; Benchmark Stats Are Calculated</h2>
+          <div style="font-size:12.5px; color:var(--ink-500);">
+            Every score, token-reduction percentage, and blind-judge benchmark figure in this Studio and in <code>Technical-Architecture-Deep-Dive.pdf</code> is derived deterministically from the formulas below.
+          </div>
+        </div>
+        <button class="btn-small" onclick="toggleStatsDrawer()">Close ✕</button>
+      </div>
+      <div class="stats-math-grid">
+        <div class="stats-math-card">
+          <strong>1. Token Estimation &amp; ~91.5% (15-Skill) / ~82.4% (7-Skill) Reduction</strong><br/>
+          Offline BPE tokens use the deterministic max of word and character heuristics; live runs read exact API <code>promptTokenCount</code> / <code>prompt_tokens</code>:
+          <code class="stats-formula-pill">BPE_est = max(round(1.33 × Words), round(Chars / 4.2))</code>
+          • Common Orchestrator = <code>496 tok</code>; all 15 v2.2 skills = <code>13,579 tok</code> → <strong>Full 15-Skill Stuffing = <code>14,075 tok</code></strong> (v2.1 7-skill baseline = <code>6,331 tok</code>).<br/>
+          • Mean Stage-2 injection = <code>496 + 701.5 = 1,197.5 tok</code> → <strong><code>91.5%</code> saved vs. 15 skills</strong> (<code>90.0%</code> in 1-Click Stg1+Stg2 mode at <code>1,401 tok</code>; <code>82.4%</code> vs. 7 skills).<br/>
+          <code class="stats-formula-pill">Live Saved % = 100 × (1 − RAG_Input_Tok / (14,075 + Query_Tok))</code>
+        </div>
+        <div class="stats-math-card">
+          <strong>2. Sparse Lexical Score (<code>Lex</code> / S_lex ∈ [0, 0.98])</strong><br/>
+          Tokenizes unigrams + adjacent bi-grams with smoothed IDF across <em>N = 15</em> skills, asymmetric query-normalized cosine, negative-trigger penalty, and regex anchor boosts:
+          <code class="stats-formula-pill">IDF(t) = ln((1 + N) / (1 + df(t))) + 1.0;  w(t) = (1 + ln tf) · IDF(t)</code>
+          <code class="stats-formula-pill">asym(q, d) = (q · d) / (||q||₂ · ||d||₂^0.55)</code>
+          <code class="stats-formula-pill">S_lex = clip((asym_pos − 0.30·asym_neg)·0.72 + AnchorBoost, 0, 0.98)</code>
+        </div>
+        <div class="stats-math-card">
+          <strong>3. Dense Semantic (<code>Sem</code>) &amp; Hybrid RRF Fusion (<code>RRF</code>, S_hybrid)</strong><br/>
+          Raw embedding cosine is stretched onto <code>[0, 0.98]</code> via fixed <code>0.35</code> floor (preventing OOD inflation), then combined via Weighted Reciprocal Rank Fusion (<code>k=60</code>):
+          <code class="stats-formula-pill">S_sem = clip((cos(q, d) − 0.35) / 0.55, 0, 0.98)</code>
+          <code class="stats-formula-pill">RRF_norm = min(1.0, 61 × [0.45/(60 + r_lex) + 0.55/(60 + r_sem)])</code>
+          <code class="stats-formula-pill">S_hybrid = min(0.98, 0.40·S_lex + 0.40·S_sem + 0.20·RRF_norm)</code>
+        </div>
+        <div class="stats-math-card">
+          <strong>4. 15-Query Blind Benchmark (<code>12/15 Wins</code> &amp; <code>+0.57 Lift</code>)</strong><br/>
+          Each query flips <code>Random(100 + qid)</code> to assign Raw vs. RAG anonymously to Response A/B, scored <code>1.0–5.0</code> by Chief Actuary rubric with a <code>±0.15</code> tie deadband:
+          <code class="stats-formula-pill">Raw Mean = 59.8 / 15 = 3.9867 (3.99) | RAG Mean = 68.4 / 15 = 4.5600</code>
+          <code class="stats-formula-pill">Lift = 4.5600 − 3.9867 = +0.5733 (+0.57, or +14.4% relative lift)</code>
+          • Tally in <code>RAG_vs_Raw_Benchmark (1).xlsx</code>: <strong>12 Skill-RAG wins (80%)</strong>, 2 Raw wins (Q5, Q12 — addressed in v2.2), 1 Tie (Q8). Ex-2 JSON fallback rows: <code>4.06 → 4.65 (+0.58 lift)</code>.
+        </div>
+      </div>
     </section>
 
     <!-- Collapsible 15-Query Pricing Actuary Benchmark Suite -->
@@ -282,7 +338,7 @@ def build_standalone() -> None:
       <!-- Left Rail: Live Retrieval Scores & Token Economy -->
       <aside class="panel-card">
         <div class="panel-kicker">Step 1 (Retrieval / Fusion) + Step 2 (Router)</div>
-        <h2 class="panel-heading">7-Skill Scores &amp; Router Gate</h2>
+        <h2 class="panel-heading">15-Skill Scores &amp; Router Gate</h2>
 
         <div id="score-bars" class="score-list"></div>
         <div id="retrieval-note-box" class="retrieval-note"></div>
@@ -335,11 +391,13 @@ def build_standalone() -> None:
 
     const STARTER_PRESETS = [
       {{ label: "Rater Onboarding (REFERENCE_ONLY)", query: "Give me a plan on how I can go about understanding the new rater model before quoting my first risk." }},
-      {{ label: "02 • Underwriter PPT Plan", query: "Create a plan to make the PPT explaining the impact of the latest pricing model change to underwriters." }},
-      {{ label: "01 • Excel Pricing Model", query: "Make a plan to build a governed Excel commercial fleet pricing model with Inputs, Calculations, Outputs, and Checks." }},
+      {{ label: "08 • Loss Triangle & IBNR", query: "Build an incurred claims triangle with volume-weighted LDFs, tail factor, and Bornhuetter-Ferguson IBNR." }},
+      {{ label: "09 • Portfolio Rate Indication", query: "Build a portfolio rate indication workbook with parallelogram CRLF on-leveling, trend, credibility, and permissible loss ratio." }},
+      {{ label: "10 • Reinsurance XoL Pricing", query: "Build an Excess-of-Loss treaty pricing model blending experience burn and ILF exposure rating for a 10M xs 5M layer." }},
+      {{ label: "11 • GLM & Retention Opt", query: "Build a GLM relativity selection workbook with double-lift validation, revenue-neutral off-balance, and logistic retention trade-offs." }},
+      {{ label: "12 • RARC & AvE Monitoring", query: "Build a monthly P&C portfolio monitoring workbook tracking Risk-Adjusted Rate Change (RARC), mix-shift, and Actual vs Expected losses." }},
       {{ label: "04 • Property Slip → Tower", query: "Analyze a multi-layer commercial property slip and extract the insurance tower and peril/region deductibles to Excel." }},
       {{ label: "05 • Loss Run Tie-Out", query: "Extract all claims from a carrier PDF loss run and reconcile the paid and incurred totals in Excel." }},
-      {{ label: "06 • Rater One-Way Sensitivity", query: "Map how changing the deductible or territory relativity one at a time impacts final charged premium in our Excel rater." }},
       {{ label: "Pure Q&A (NO_SKILL_NEEDED)", query: "When should I use Bornhuetter-Ferguson instead of Chain-Ladder when pricing a volatile casualty portfolio?" }}
     ];
 
@@ -512,18 +570,46 @@ def build_standalone() -> None:
     const PER_ATTEMPT_TIMEOUT_MS = 22000;
     const EMBED_TIMEOUT_MS = 8000;
 
+    const SPECIALIZED_BUILDER_SKILLS = [
+      "loss_run_extractor",
+      "policy_document_analyzer",
+      "excel_rater_dependency_graph",
+      "loss_reserving_triangle_ibnr",
+      "rate_indication_onlevel_trending",
+      "reinsurance_treaty_xol_pricing",
+      "glm_relativity_and_retention_opt",
+      "portfolio_monitoring_ave_pack",
+      "catastrophe_pml_accumulation",
+      "ifrs17_paa_gmm_valuation",
+      "actuarial_data_reconciliation_qa",
+      "governed_web_app_builder",
+      "consulting_ppt_builder"
+    ];
+
     const SKILL_ANCHOR_REGEX = {{
       consulting_ppt_builder: /\\b(ppt|pptx|powerpoint|slide|slides|deck|storyboard|infographic|presentation)\\b/gi,
+      governed_web_app_builder: /\\b(web\\s+app|web\\s+application|web\\s+pricing\\s+tool|interactive\\s+web|interactive\\s+tool|interactive\\s+browser|interactive\\s+web\\s+ui|streamlit|browser\\s+tool|single-page\\s+web)\\b/gi,
       loss_run_extractor: /\\b(loss\\s+run|loss\\s+runs|bordereau|bordereaux|claim\\s+totals)\\b/gi,
-      policy_document_analyzer: /\\b(policy\\s+wording|policy\\s+document|slip|slips|binder|insurance\\s+tower|exclusions|endorsements|wording)\\b/gi,
-      excel_rater_dependency_graph: /\\b(rater|rating\\s+model|dependency\\s+graph|dependency\\s+flow|ceteris\\s+paribus|factor\\s+relations|territory\\s+relativity)\\b/gi,
-      governed_web_app_builder: /\\b(web\\s+app|web\\s+application|web\\s+pricing\\s+tool|interactive\\s+web|interactive\\s+tool|streamlit|browser\\s+tool|single-page\\s+web)\\b/gi,
-      excel_governance_modeling: /\\b(excel\\s+model|excel\\s+pricing|excel\\s+sheet|excel\\s+template|excel\\s+calculator|excel\\s+workbook|excel\\s+commercial|spreadsheet|no\\s+pivottables|no\\s+vba)\\b/gi
+      policy_document_analyzer: /\\b(policy\\s+wording|policy\\s+document|slip|slips|binder|insurance\\s+tower|endorsements|wording)\\b/gi,
+      excel_rater_dependency_graph: /\\b(rater|rating\\s+model|dependency\\s+graph|dependency\\s+flow|ceteris\\s+paribus|factor\\s+relations|territory\\s+relativity|one\\s+rating\\s+factor\\s+at\\s+a\\s+time)\\b/gi,
+      loss_reserving_triangle_ibnr: /\\b(triangle|triangles|triangulation|age[- ]to[- ]age|link\\s+ratio|link\\s+ratios|ldfs?|cape\\s+cod|develop\\s+\\d+\\s+years\\s+of\\s+historical\\s+losses\\s+to\\s+ultimate|actuarial\\s+reserving\\s+workbook|ibnr\\s+projection\\w*|tail\\s+factor)\\b/gi,
+      rate_indication_onlevel_trending: /\\b(rate\\s+indication|indication\\s+exhibit|rate\\s+filing|parallelogram|extension[- ]of[- ]exposures|crlf|on[- ]level\\s+earned\\s+premium|permissible\\s+loss\\s+ratio|overall\\s+indicated\\s+rate\\s+change|rate\\s+adequacy\\s+sheet)\\b/gi,
+      reinsurance_treaty_xol_pricing: /\\b(treaty\\s+pricing|xol\\s+layer\\s+pricing|per[- ]risk\\s+xol|casualty\\s+xol\\s+pricing|xol\\s+burn|limit\\s+profile\\s+exposure|sliding[- ]scale\\s+commission|loss\\s+corridor|1@100%|xs\\s+\\d+\\s*m\\s+layer)\\b/gi,
+      glm_relativity_and_retention_opt: /\\b(glm|double[- ]lift|off[- ]balance|retention\\s+elasticity|logistic\\s+customer\\s+retention|relativity\\s+selection|dislocation\\s+caps|dislocation\\s+histogram|frequency[- ]severity\\s+glm)\\b/gi,
+      portfolio_monitoring_ave_pack: /\\b(rarc|renewal\\s+price\\s+index|mix[- ]shift|portfolio\\s+monitoring|actual\\s+vs\\.?\\s+expected|ave\\s+emergence|ave\\s+tracker|hit\\s+ratios)\\b/gi,
+      catastrophe_pml_accumulation: /\\b(oep|aep|ylt|elt\\b|probable\\s+maximum\\s+loss|1[- ]in[- ]100|1[- ]in[- ]200|1[- ]in[- ]250|cat\\s+accumulation|all[- ]perils\\s+oep)\\b/gi,
+      ifrs17_paa_gmm_valuation: /\\b(ifrs\\s*17\\s+paa|loss\\s+component|liability\\s+for\\s+incurred\\s+claims|liability\\s+for\\s+remaining\\s+coverage|\\blrc\\b|\\blic\\b|best\\s+estimate\\s+liabilities|\\bbel\\b|cost[- ]of[- ]capital\\s+risk\\s+adjustment|ifie\\s+roll[- ]forward)\\b/gi,
+      actuarial_data_reconciliation_qa: /\\b(asop\\s*23|orphan\\s+claims|policy[- ]to[- ]claims|general\\s+ledger|day[- ]count\\s+earned|pre[- ]modeling\\s+data|pre[- ]glm\\s+data)\\b/gi,
+      excel_governance_modeling: /\\b(excel\\s+model|excel\\s+pricing|excel\\s+sheet|excel\\s+template|excel\\s+calculator|excel\\s+workbook|excel\\s+commercial|exposure\\s+rating\\s+calculator|no\\s+pivottables|no\\s+vba)\\b/gi
     }};
 
-    const ADVISORY_OR_UNDERSTAND_RX = /(\\b(understand|understanding|undertsnad\\w*|unserstand\\w*|learn|learning|onboard\\w*|get\\s+up\\s+to\\s+speed|familiariz\\w*)\\b|\\bhow\\s+(can|should|do|would)\\s+(i|we)\\s+go\\s+about\\b|\\b(what\\s+(actuarial\\s+)?(governance\\s+)?checks\\s+should\\s+(i|we)\\s+require|before\\s+signing\\s+off|sign[- ]off\\s+checklist|release\\s+to\\s+production)\\b|\\b(how\\s+do\\s+(i|we)\\s+calculate|what\\s+is\\s+the\\s+difference\\s+between|when\\s+should\\s+(i|we)\\s+(use|prefer)|how\\s+should\\s+(i|we)\\s+(choose|select|blend|structure\\s+b[uü]hlmann)|how\\s+do\\s+hours\\s+clauses|what\\s+is\\s+the\\s+formula|explain\\s+(the\\s+difference|how|why)|why\\s+does\\s+chain[- ]ladder)\\b)/i;
+    const ONBOARD_OR_GOVERNANCE_RX = /(\\b(understand|understanding|undertsnad\\w*|unserstand\\w*|learn|learning|onboard\\w*|get\\s+up\\s+to\\s+speed|familiariz\\w*)\\b|\\bhow\\s+(can|should|do|would)\\s+(i|we)\\s+go\\s+about\\b|\\b(what\\s+(actuarial\\s+)?(governance\\s+)?checks\\s+should\\s+(i|we)\\s+require|before\\s+signing\\s+off|sign[- ]off\\s+checklist|release\\s+to\\s+production)\\b)/i;
 
-    const EXPLICIT_DELIVERABLE_RX = /(\\b(make|create|build|prepare|design|draft|turn\\s+.*into)\\b.*\\b(ppt|pptx|powerpoint|slides|slide\\s+deck|deck|presentation|storyboard)\\b|\\b(build|create|set\\s+up|make\\s+a\\s+plan\\s+to\\s+build|turn\\s+.*into|convert\\s+.*into)\\b.*\\b(excel|workbook|spreadsheet|calculator|pricing\\s+model|pricing\\s+sheet|template)\\b|\\b(build|create|develop|make|plan)\\b.*\\b(interactive\\s+(web|browser|pricing)?\\s*(app|application|tool|ui|simulator|dashboard)|web\\s+(app|application|pricing\\s+tool|tool|calculator)|streamlit)\\b|\\b(extract|pull|tabulate|analyze\\s+(this|a|our)|read\\s+this|review\\s+(this|our)|summarize\\s+(coverages|deductibles))\\b.*\\b(slip|slips|policy|wording|binder|contract|tower)\\b|\\b(extract|pull|convert|reconcile|standardize|summarize\\s+historical\\s+loss|check\\s+if\\s+our\\s+bordereau)\\b.*\\b(loss\\s+run|loss\\s+runs|bordereau|bordereaux|claims)\\b|\\b(map|parse|reverse[- ]engineer|trace|visualize|catalog|show\\s+(rating\\s+factors|how\\s+changing)|audit\\s+our\\s+excel)\\b.*\\b(rater|relativity|factor)\\b)/i;
+    const PURE_THEORY_QA_RX = /(\\b(how\\s+do\\s+(i|we)\\s+calculate|what\\s+is\\s+the\\s+difference\\s+between|when\\s+should\\s+(i|we)\\s+(use|prefer)|how\\s+should\\s+(i|we)\\s+(choose|select|blend|structure\\s+b[uü]hlmann)|how\\s+do\\s+(reinstatement\\s+premiums|hours\\s+clauses)|what\\s+is\\s+the\\s+(formula|intuition)|explain\\s+(the\\s+difference|how|why|moral\\s+hazard)|can\\s+you\\s+explain|why\\s+does\\s+chain[- ]ladder)\\b)/i;
+
+    const ADVISORY_OR_UNDERSTAND_RX = new RegExp(`(${{ONBOARD_OR_GOVERNANCE_RX.source}}|${{PURE_THEORY_QA_RX.source}})`, "i");
+
+    const EXPLICIT_DELIVERABLE_RX = /(\\b(make|create|build|prepare|design|draft|turn\\s+.*into)\\b.*\\b(ppt|pptx|powerpoint|slides|slide\\s+deck|deck|presentation|storyboard)\\b|\\b(build|create|set\\s+up|structure|design|construct|make\\s+a\\s+plan\\s+to\\s+build|turn\\s+.*into|convert\\s+.*into|project|calculate|model|price|decompose|roll\\s+up|audit|reconcile|verify)\\b.*\\b(excel|workbook|spreadsheet|calculator|pricing\\s+model|pricing\\s+sheet|template|triangle|triangles|ibnr|rate\\s+indication|indication\\s+exhibit|rate\\s+filing|rate\\s+adequacy|crlf|xol|treaty|sliding[- ]scale|glm|off[- ]balance|dislocation|retention|rarc|monitoring|ave\\s+tracker|ave\\s+emergence|oep|aep|pml|ylt|ifrs\\s*17|lrc|lic|bel|asop\\s*23|orphan\\s+claims|general\\s+ledger|earned\\s+vehicle[- ]years)\\b|\\b(build|create|develop|make|plan)\\b.*\\b(interactive\\s+(web|browser|pricing)?\\s*(app|application|tool|ui|simulator|dashboard)|web\\s+(app|application|pricing\\s+tool|tool|calculator|ui)|streamlit)\\b|\\b(extract|pull|tabulate|analyze\\s+(this|a|our)|read\\s+(this|a)|review\\s+(this|our)|summarize\\s+(coverages|deductibles))\\b.*\\b(slip|slips|policy|wording|binder|contract|tower)\\b|\\b(extract|pull|convert|reconcile|standardize|summarize\\s+historical\\s+loss|check\\s+if\\s+our\\s+bordereau)\\b.*\\b(loss\\s+run|loss\\s+runs|bordereau|bordereaux|claims)\\b|\\b(map|parse|reverse[- ]engineer|trace|visualize|catalog|show\\s+(rating\\s+factors|how\\s+changing)|audit\\s+our\\s+excel)\\b.*\\b(rater|relativity|factor)\\b)/i;
 
     const discoveredModelsByProvider = {{}};
     const lastWorkingModelByProvider = {{}};
@@ -590,15 +676,22 @@ def build_standalone() -> None:
     }}
 
     function anchorBoostForQuery(query, sid) {{
+      const qStr = String(query || "");
+      if (PURE_THEORY_QA_RX.test(qStr) && !EXPLICIT_DELIVERABLE_RX.test(qStr)) {{
+        return sid === "actuarial_domain_qa" ? 0.36 : 0;
+      }}
       const rx = SKILL_ANCHOR_REGEX[sid];
       if (!rx) return 0;
       rx.lastIndex = 0;
-      const matches = String(query || "").match(rx);
+      const matches = qStr.match(rx);
       if (!matches || !matches.length) return 0;
       if (sid === "excel_governance_modeling") {{
-        for (const spec of ["loss_run_extractor", "policy_document_analyzer", "excel_rater_dependency_graph"]) {{
-          SKILL_ANCHOR_REGEX[spec].lastIndex = 0;
-          if (SKILL_ANCHOR_REGEX[spec].test(String(query || ""))) return 0;
+        for (const spec of SPECIALIZED_BUILDER_SKILLS) {{
+          const srx = SKILL_ANCHOR_REGEX[spec];
+          if (srx) {{
+            srx.lastIndex = 0;
+            if (srx.test(qStr)) return 0;
+          }}
         }}
       }}
       return 0.38 + 0.08 * Math.min(2, matches.length - 1);
@@ -763,15 +856,24 @@ def build_standalone() -> None:
       const qaSid = INDEX.qa_fallback_skill_id;
       const builders = scores.filter(s => s.skill_id !== qaSid);
       const topB = builders[0];
-      const hasAdvisory = ADVISORY_OR_UNDERSTAND_RX.test(query);
+      const hasOnboardOrGov = ONBOARD_OR_GOVERNANCE_RX.test(query);
+      const hasPureTheory = PURE_THEORY_QA_RX.test(query);
       const hasDeliverable = EXPLICIT_DELIVERABLE_RX.test(query);
       const hasBuilderAnchor = anchorBoostForQuery(query, topB.skill_id) > 0;
 
-      if (hasAdvisory && !hasDeliverable && (hasBuilderAnchor || topB.confidence >= 0.26)) {{
+      if (hasOnboardOrGov && !hasDeliverable && (hasBuilderAnchor || topB.confidence >= 0.26)) {{
         return {{
           decision: "REFERENCE_ONLY",
           skill_id: topB.skill_id,
-          reason: `Asks to understand, review, or govern (${{topB.skill_id}}) rather than build a file/app — borrowing P&C concepts only & suppressing templates.`,
+          reason: `Asks to onboard, review, or govern (${{topB.skill_id}}) rather than build a file/app — borrowing P&C concepts only & suppressing templates.`,
+          source: "Local Rule"
+        }};
+      }}
+      if (hasPureTheory && !hasDeliverable) {{
+        return {{
+          decision: "NO_SKILL_NEEDED",
+          skill_id: qaSid,
+          reason: "Pure conceptual or mathematical P&C question — answered directly with exact equations & suppressing deliverable templates.",
           source: "Local Rule"
         }};
       }}
@@ -1107,7 +1209,7 @@ def build_standalone() -> None:
           ...baseRouting,
           semantic_fallback: true,
           fallback_note: skillEmbRes.reason,
-          fusion_formula: "Fallback: Lexical Shortlist + Full-Catalog (All 7) Pre-Flight LLM Router"
+          fusion_formula: `Fallback: Lexical Shortlist + Full-Catalog (All ${{INDEX.skills.length}}) Pre-Flight LLM Router`
         }};
       }}
 
@@ -1124,7 +1226,7 @@ def build_standalone() -> None:
           ...baseRouting,
           semantic_fallback: true,
           fallback_note: "Query embedding failed — safely fell back to Lexical + Full-Catalog LLM Router.",
-          fusion_formula: "Fallback: Lexical Shortlist + Full-Catalog (All 7) Pre-Flight LLM Router"
+          fusion_formula: `Fallback: Lexical Shortlist + Full-Catalog (All ${{INDEX.skills.length}}) Pre-Flight LLM Router`
         }};
       }}
 
@@ -1141,7 +1243,7 @@ def build_standalone() -> None:
       const useFullCatalog = baseRouting.retrieval_mode === "llm_full_catalog" || baseRouting.semantic_fallback;
       const candidateSlice = useFullCatalog ? baseRouting.scores : baseRouting.scores.slice(0, 3);
       const candidateScopeLabel = useFullCatalog
-        ? `FULL 7-SKILL CATALOG`
+        ? `FULL ${{INDEX.skills.length}}-SKILL CATALOG`
         : `TOP-${{candidateSlice.length}} (${{baseRouting.retrieval_mode.toUpperCase()}})`;
 
       const topCandidates = candidateSlice.map(c => {{
@@ -1159,9 +1261,9 @@ CANDIDATE SKILLS [${{candidateScopeLabel}}]:
 ${{topCandidates}}
 
 DECISION RULES:
-1. "ENFORCE_SKILL": User explicitly wants to build, create, design, extract, map, or plan the construction of that skill's deliverable (an Excel workbook/sheet, a PPT presentation/deck, an interactive web tool, a policy slip extraction, a loss run tie-out, or a factor sensitivity map of a rater).
-2. "REFERENCE_ONLY": Question mentions a topic covered by a skill (e.g., "how can I go about understanding our new rater model", "what governance checks before signing off a rating model"), NOT asking to generate an HTML app, PPT deck, or Excel build.
-3. "NO_SKILL_NEEDED": General P&C pricing/reserving formula, methodology comparison (e.g., BF vs Chain-Ladder, burning cost, credibility, hours clauses), or market question.
+1. "ENFORCE_SKILL": User explicitly wants to build, create, design, compute, reconcile, extract, map, or plan the construction of that skill's deliverable (Excel workbook/sheet, PPT deck, web app, reserving triangle/IBNR pack, rate indication, XoL treaty pricing, GLM relativity/retention table, portfolio AvE pack, cat OEP/AEP PML summary, IFRS 17 PAA/LIC roll-forward, GL data reconciliation, policy slip extraction, or loss-run tie-out).
+2. "REFERENCE_ONLY": Question asks to understand, onboard onto, review, audit, or govern a model/template covered by a skill (e.g., "how can I go about understanding our new rater model", "what governance checks before signing off"), NOT asking to generate a file, table, or build.
+3. "NO_SKILL_NEEDED": Pure conceptual P&C formula, mathematical derivation, methodology comparison (e.g., BF vs Chain-Ladder, Bühlmann-Straub, OEP vs AEP, burning cost, hours clauses), or market question.
 
 USER QUESTION: "${{query}}"
 
@@ -1207,7 +1309,7 @@ Return ONLY valid JSON: {{"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEED
           ...baseRouting,
           router_decision: dec,
           router_reason: String(parsed.reason || baseRouting.router_reason),
-          router_source: `Live Router (${{res.modelUsed}}, ${{useFullCatalog ? "All-7" : "Top-3"}})`,
+          router_source: `Live Router (${{res.modelUsed}}, ${{useFullCatalog ? ("All-" + INDEX.skills.length) : "Top-3"}})`,
           routed_skill_id: sid,
           skill: SKILLS_BY_ID[sid],
           is_qa: dec === "NO_SKILL_NEEDED"
@@ -1881,6 +1983,13 @@ Return ONLY valid JSON: {{"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEED
       renderBenchmarkTable();
     }}
 
+    function toggleStatsDrawer() {{
+      const el = document.getElementById("stats-math-drawer");
+      if (!el) return;
+      const isHidden = el.style.display === "none" || getComputedStyle(el).display === "none";
+      el.style.display = isHidden ? (el.classList.contains("bench-drawer") ? "flex" : "block") : "none";
+    }}
+
     function loadBenchmarkQueryToStudio(idx) {{
       const item = benchRows[idx];
       if (!item) return;
@@ -1928,7 +2037,7 @@ Return ONLY valid JSON:
           requestedModel: cfg.fastModel || targetModel,
           systemInstruction: "",
           userPrompt: judgePrompt,
-          maxOutputTokens: 160,
+          maxOutputTokens: 260,
           parentSignal: signal
         }});
         const m = res.text.match(/\\{{[\\s\\S]*\\}}/);
@@ -1988,8 +2097,8 @@ Return ONLY valid JSON:
           row.matchedSkill = r.routed_skill_id;
 
           const [rawRes, ragRes] = await Promise.all([
-            callLLMWithFailover({{ providerId, apiKey, requestedModel: targetModel, systemInstruction: "", userPrompt: row.query, maxOutputTokens: 2000, parentSignal: signal }}),
-            callLLMWithFailover({{ providerId, apiKey, requestedModel: targetModel, systemInstruction: built.sysPrompt, userPrompt: built.usrPrompt, maxOutputTokens: 2000, parentSignal: signal }})
+            callLLMWithFailover({{ providerId, apiKey, requestedModel: targetModel, systemInstruction: "", userPrompt: row.query, maxOutputTokens: 2800, parentSignal: signal }}),
+            callLLMWithFailover({{ providerId, apiKey, requestedModel: targetModel, systemInstruction: built.sysPrompt, userPrompt: built.usrPrompt, maxOutputTokens: 2800, parentSignal: signal }})
           ]);
 
           row.withoutRag = rawRes.text;
@@ -2368,11 +2477,11 @@ Return ONLY valid JSON:
         const selMode = typeof getSelectedRetrievalMode === "function" ? getSelectedRetrievalMode() : "hybrid_rrf";
         if (noteBox) {{
           noteBox.textContent = selMode === "hybrid_rrf"
-            ? "Hybrid RRF ready: Lexical + Dense Semantic (auto-fallback to All-7 LLM Router if provider lacks embeddings)."
+            ? `Hybrid RRF ready: Lexical + Dense Semantic (auto-fallback to All-${{INDEX.skills.length}} LLM Router if provider lacks embeddings).`
             : (selMode === "semantic_only"
-              ? "Dense Semantic Cosine ready: queries + v2.1 skill descriptions embedded on demand."
+              ? `Dense Semantic Cosine ready: queries + ${{INDEX.skills.length}} v2.2 skill descriptions embedded on demand.`
               : (selMode === "llm_full_catalog"
-                ? "Full-Catalog LLM Router: passes all 7 skills directly to Pre-Flight LLM."
+                ? `Full-Catalog LLM Router: passes all ${{INDEX.skills.length}} skills directly to Pre-Flight LLM.`
                 : "Lexical Only: $0 deterministic TF-IDF + Contrastive Anchor scoring."));
         }}
         scoresEl.innerHTML = INDEX.skills.map(s => `
@@ -2445,7 +2554,7 @@ Return ONLY valid JSON:
         <div class="telemetry-row"><span>Raw In/Out:</span><span class="mono">${{appState.left.inTok || "…"}} / ${{appState.left.outTok || "…"}}</span></div>
         <div class="telemetry-row"><span>RAG In/Out:</span><strong class="mono">${{appState.right.inTok || "…"}} / ${{appState.right.outTok || "…"}}</strong></div>
         <div class="telemetry-row" style="padding-top:4px; border-top:1px solid hsl(160,42%,78%);">
-          <span>Saved vs. All 7 Skills:</span>
+          <span>Saved vs. All ${{INDEX.skills.length}} Skills:</span>
           <strong class="mono" style="color:var(--pass-ink);">${{savePct}}% saved</strong>
         </div>
       `;
@@ -2661,9 +2770,9 @@ Return ONLY valid JSON:
           <g class="svg-node" onclick="selectSvgNode('router')" ${{ring("router")}}>
             <rect class="node-box" x="210" y="104" width="172" height="92" rx="10" fill="#ffffff" stroke="${{hasRun ? C_PRIMARY : C_MUTED_STROKE}}" stroke-width="2"/>
             <text x="222" y="124" font-size="10" font-weight="700" fill="${{hasRun ? C_PRIMARY : C_MUTED_TEXT}}">${{((m) => (m === "llm_full_catalog" || (hasRun && r.semantic_fallback)) ? "2. FULL-CATALOG ROUTER" : (m === "hybrid_rrf" ? "2. HYBRID LEX+SEM (RRF)" : (m === "semantic_only" ? "2. DENSE SEMANTIC" : "2. $0 LEXICAL VECTOR")))(hasRun ? r.retrieval_mode : getSelectedRetrievalMode())}}</text>
-            <text x="222" y="144" font-size="11" font-weight="700" fill="${{C_INK}}">${{hasRun ? esc(trunc(r.scores[0].skill_id, 21)) : "7 v2.1 Skills"}}</text>
+            <text x="222" y="144" font-size="11" font-weight="700" fill="${{C_INK}}">${{hasRun ? esc(trunc(r.scores[0].skill_id, 21)) : `${{INDEX.skills.length}} v2.2 Skills`}}</text>
             <text x="222" y="162" font-size="10" font-family="monospace" fill="#334155">${{hasRun ? `Top1: ${{r.scores[0].confidence.toFixed(2)}} (+${{r.margin.toFixed(2)}})` : "TF-IDF / Cosine / RRF"}}</text>
-            <text x="222" y="180" font-size="10" font-weight="600" fill="#475569">${{((m) => (m === "llm_full_catalog" || (hasRun && r.semantic_fallback)) ? "Evaluates All 7 Skills" : "Shortlists Top-3 Skills")(hasRun ? r.retrieval_mode : getSelectedRetrievalMode())}}</text>
+            <text x="222" y="180" font-size="10" font-weight="600" fill="#475569">${{((m) => (m === "llm_full_catalog" || (hasRun && r.semantic_fallback)) ? `Evaluates All ${{INDEX.skills.length}} Skills` : "Shortlists Top-3 Skills")(hasRun ? r.retrieval_mode : getSelectedRetrievalMode())}}</text>
           </g>
 
           <!-- Node 3: Pre-Flight Skill-Need Router Gate -->

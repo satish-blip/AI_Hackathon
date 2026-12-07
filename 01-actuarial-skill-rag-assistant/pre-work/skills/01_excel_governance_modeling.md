@@ -1,68 +1,64 @@
 ---
 skill_id: excel_governance_modeling
-title: Governance-Driven Actuarial Excel Modeling
-version: "2.0"
-domain: P&C Actuarial Spreadsheet Pricing, Trending & Reserving
+title: Governance-Driven Actuarial Account Pricing & Excel Modeling
+version: "2.2"
+domain: P&C Account Experience Pricing, Commercial Spreadsheets & Formula Governance
 output_artifacts: [".xlsx", "excel_model_blueprint.md"]
 intent_summary: >
-  Design or build clean, audit-ready actuarial Excel models, account pricing sheets,
-  loss trending/development templates, and reserving calculators with strict left-to-right
-  Inputs-Calculations-Outputs separation, 100% live Excel formulas, standard color coding,
-  and automated PASS/FAIL reconciliation checks.
+  Design or build audit-ready P&C account pricing models, fleet/property experience rating
+  calculators, and governed actuarial Excel workbooks with strict left-to-right Inputs-Calculations-Outputs
+  separation, 100% live Excel formulas, standard color coding, and automated PASS/FAIL checks.
 when_not_to_use: >
-  Do NOT enforce when the actuary only asks a conceptual formula question (e.g., how burning
-  cost is defined) or asks for high-level model sign-off governance without requesting an
-  Excel sheet or workbook structure.
+  Do NOT enforce for conceptual formula questions, high-level governance reviews without
+  an Excel build, or loss development triangles / IBNR reserving (use loss_reserving_triangle_ibnr).
 trigger_queries:
-  - "Make a plan to build an Excel pricing model for a large account or commercial portfolio"
-  - "Build a formula-driven Excel actuarial pricing or reserving calculation workbook"
-  - "Create a governed Excel model with separate Inputs, Calculations, and Outputs tabs"
-  - "Build a clean Excel sheet to trend and develop 5 years of historical losses to ultimate"
+  - "Make a plan to build an Excel pricing model for a large account or commercial fleet"
+  - "Build a clean Excel pricing sheet with Inputs, Calculations, and Outputs tabs and no PivotTables"
+  - "Set up an exposure rating calculator in Excel following left-to-right governance without VBA"
+  - "Turn my pricing assumptions into an auditable Excel model with a formula implementation guide"
+  - "Help me build an Excel sheet to project quarterly attritional losses for management"
   - "Convert these actuarial assumptions into a clean, auditable Excel calculator without macros"
-  - "Set up a rating or sensitivity spreadsheet with audit checks and standard color coding"
 negative_triggers:
-  - "Extract schedule, coverages, insurance tower, and exclusions from a policy wording PDF"
-  - "Extract claim-level loss runs from a PDF/Excel bordereau and reconcile loss totals"
-  - "Map rating factor dependencies or one-way sensitivity inside an existing Excel rater"
+  - "Build an incurred loss triangle with age-to-age LDFs and Bornhuetter-Ferguson IBNR"
+  - "Trend and develop 5 years of historical losses to ultimate using link ratios and CDFs"
+  - "Extract coverages, insurance tower, and exclusions from a policy wording PDF"
+  - "Extract claim rows from a PDF loss run and reconcile totals"
+  - "Map rating factor dependencies or one-way sensitivity inside an Excel rater"
 ---
 
 ## STAGE 1: MANDATORY INTAKE & CLARIFICATION GATE
 
-Pause before laying out the full workbook and confirm 3–4 concise actuarial choices (offering practical options + a recommended default for each):
-1. **Pricing / Reserving Objective & Grain:** Confirm target outputs (e.g., technical premium, ultimate loss, burning cost, layer loss cost) and row grain (by accident/underwriting year, coverage section, or vehicle/location schedule).
-2. **Exposure & Loss Basis:** Confirm exposure measure (e.g., TIV, turnover, payroll, vehicle-years), paid vs. incurred basis, and treatment of missing or zero-exposure years.
-3. **Actuarial Methodology Rules:** Confirm trending/indexation convention, large-loss capping or deductible application order, LDF selection method, and expense/commission loading structure.
-4. **Workbook Layout:** Multi-tab left-to-right workbook (`Notes -> Inputs -> Calculations -> Summary -> Checks` [Recommended]) vs. compact single-sheet blocks.
+Pause before laying out the full workbook and confirm 4 concise actuarial choices (offering practical options + a recommended default):
+1. **Pricing Objective & Grain:** Target output (technical account premium, exposure-adjusted burning cost, attritional projection, or fleet rate) and row grain (policy year, coverage section, or vehicle/location schedule).
+2. **Exposure & Loss Basis:** Exposure measure (TIV, turnover, payroll, vehicle-years), historical exposure indexation, and paid vs. incurred claims basis.
+3. **Trending, Capping & Loading Rules:** Loss trend rate $\tau$ & mid-point convention, per-occurrence basic-limit cap + ILF excess load, and variable expense / target profit loading.
+4. **Workbook Layout:** 5-tab left-to-right (`00_Notes -> 01_Inputs -> 02_Calculations -> 03_Pricing_Summary -> 04_Control_Checks` [Recommended]) vs. compact single-sheet blocks.
 
 <!-- STAGE_SPLIT -->
 
 ## STAGE 2: EXECUTION, GOVERNANCE & SELF-REVIEW BLUEPRINT
 
-Present a clear, actuary-ready **Excel Workbook Blueprint** (tab structure, exact Excel formulas, color conventions, worked check, and reconciliation controls—no Python scripts unless explicitly requested):
+Present an actuary-ready **Excel Workbook Blueprint** with sheet architecture, exact actuarial & Excel formulas, worked numerical check, and reconciliation controls (no Python/VBA scripts unless explicitly requested):
 
-### 1. Left-to-Right Workbook Architecture
-1. **`00_Notes_&_SignOff`:** Model purpose, data valuation date, pricing actuary assumptions log, color legend, and **Key Formula Guide**.
-2. **`01_Inputs`:** Single source of truth for raw historical data, exposure schedules, trend rates, LDFs, ILFs, and expense assumptions (every parameter entered **once**; zero duplicate hardcodes).
-3. **`02_Calculations`:** Stepwise left-to-right columns (e.g., *Raw Loss -> Trended Loss -> Capped Loss -> Ultimate Loss -> Projected Loss Cost*). Break nested logic (>3 levels) into transparent helper columns so peer reviewers can trace every step.
-4. **`03_Pricing_Summary`:** Clean executive pricing exhibit, rate-change walk, and sensitivity table linked strictly from `02_Calculations`.
-5. **`04_Control_Checks`:** Centralized automated reconciliation sheet (`OVERALL_STATUS = IF(COUNTIF(..., "FAIL")=0, "PASS", "FAIL")`).
+### 1. Left-to-Right 5-Tab Architecture & Color Standard
+1. **`00_Notes_&_SignOff`:** Purpose, valuation date, assumptions sign-off log, color legend, and Formula Guide.
+2. **`01_Inputs`:** Single source of truth for historical losses, exposures, trend $\tau$, basic-limit cap, ILFs, Cat load, and expenses (**Blue font `#0000FF`**, soft fill `#EDF4FF`; entered once, zero duplicate hardcodes).
+3. **`02_Calculations`:** Left-to-right stepwise columns (**Black font `#000000`**; split formulas `> 3` nesting levels into helper columns).
+4. **`03_Pricing_Summary`:** Executive rate walk & sensitivity table linked via **Green cross-sheet links (`#008000`)**; bold grey totals (`#F2F4F7`).
+5. **`04_Control_Checks`:** Centralized status banner `=IF(COUNTIF(Check_Range,"FAIL")=0,"PASS","FAIL")` (**Zero PivotTables, zero VBA/macros, zero pasted static totals**).
 
-### 2. 100% Live Excel Formula Standard (Zero Black Boxes)
-- **Dynamic Native Formulas Only:** Use transparent Excel formulas (`SUM`, `SUMIFS`, `COUNTIFS`, `INDEX`/`MATCH`, `MIN`/`MAX`, `IF`, `IFERROR`) for every calculation and summary table.
-- **Strict Governance Prohibitions:**
-  - **No hardcoded calculated values** pasted into formula or summary cells.
-  - **No VBA / Macros (`.xlsm`)** and **no PivotTables** (prevents silent unrefreshed-cache errors when inputs change).
-  - **No external workbook links**; wrap ratios explicitly (`=IF(Exposure=0, 0, Ultimate_Loss / Exposure)`).
+### 2. Required Actuarial & Statistical Calculation Formulas
+Every pricing sheet MUST implement and document these exact formulas:
+- **On-Level Exposure (`OL_Exp`):** `= Raw_Exposure * (1 + Exposure_Inflation)^(Proj_MidDate - Hist_MidDate)/365.25`
+- **Mid-Point Loss Trend Factor:** $T_y = (1 + \tau)^{(t_{\text{proj}} - t_y)}$, Excel `=(1 + Loss_Trend)^((Proj_Midpoint - AY_Midpoint)/365.25)`
+- **Trended Basic-Limit Capped Loss:** Apply trend *before* capping to capture leveraged trend: `=MIN(Basic_Limit_Cap, Raw_GroundUp_Loss * Trend_Factor)`
+- **Capped Burning Cost & Excess / Cat Loading:**
+  $$\text{Tech Loss Cost} = \frac{\sum_y \text{Capped Ult Loss}_y}{\sum_y \text{OL\_Exp}_y} \times \text{ILF}(L_{\text{pol}}, B_{\text{cap}}) + \text{Cat\_Load}$$
+  Guarded Excel division: `=IF(SUM(OL_Exp)=0, 0, (SUM(Capped_Ult_Loss)/SUM(OL_Exp)) * ILF_Factor + Cat_Load)`
+- **Gross Technical Premium (Variable Expense $V$ & Target Profit/Contingency $Q$):**
+  $$\text{Technical Premium} = \frac{\text{Expected Tech Loss} + \text{Fixed Expenses}}{1 - V - Q}$$
+  Excel: `=(Expected_Tech_Loss + Fixed_Expenses) / (1 - Var_Expense_Pct - Target_Profit_Pct)`
 
-### 3. Actuarial Color-Coding Standard
-| Cell Role | Font & Fill Convention | Number Formatting |
-| :--- | :--- | :--- |
-| **Hardcoded Assumption / Input** | Blue font (`#0000FF`), soft blue input fill (`#EDF4FF`) | Explicit (`#,##0`, `0.0%`, `yyyy-mm-dd`) |
-| **Same-Sheet Formula** | Black font (`#000000`), white fill | Matched to currency / rate / factor |
-| **Cross-Sheet Link** | Green font (`#008000`), white fill | Matched to metric unit |
-| **Key Output / Total** | Bold Black font, light grey fill (`#F2F4F7`), top thin + bottom double border | Currency or `%` loss ratio / rate change |
-| **Control Check (`PASS`/`FAIL`)** | Dark Green (`PASS`) vs. Dark Red (`FAIL`) conditional badge | Status + numeric variance |
-
-### 4. Key Formula Guide & Mandatory `04_Control_Checks`
-- Document every non-trivial Excel formula (e.g., layer capping `=MIN(Layer_Limit, MAX(0, Trended_Loss - Attachment))`, mid-period trend period, credibility blend) alongside a **1-row numerical spot-check**.
-- Include mandatory live checks: (a) Input loss/exposure totals match calculation sheet sums, (b) Capped losses `<=` uncapped losses and layer losses `<=` layer limit, (c) Loadings/shares lie in `[0%, 100%]`, and (d) Zero `#DIV/0!`, `#REF!`, or `#VALUE!` errors.
+### 3. Mandatory Worked Spot-Check & `04_Control_Checks`
+- Show a **1-row hand-verifiable numerical check** (e.g., \$400k loss trended 3 yrs at $5\% \to \$463,050$, capped at \$250k basic limit, grossed up by `ILF = 1.28` and `1 - V - Q = 0.72`).
+- Reconcile: (a) `SUM(01_Inputs)` matches `02_Calculations` raw totals, (b) `Capped_Loss <= Trended_Loss`, (c) `V + Q < 100%`, and (d) zero `#DIV/0!`, `#REF!`, or `#VALUE!` errors (`COUNTIF` error audit).

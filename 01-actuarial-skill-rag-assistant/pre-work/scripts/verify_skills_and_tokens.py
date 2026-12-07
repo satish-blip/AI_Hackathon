@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Zero-API-cost schema, actuary-first hygiene, token-budget, Top-1 retrieval,
-and Pre-Flight Skill-Need Router verifier (verify_skills_and_tokens.py — v2.0).
+Pre-Flight Skill-Need Router & Hybrid RRF verifier (verify_skills_and_tokens.py — v2.2).
 """
 
 from __future__ import annotations
@@ -39,10 +39,10 @@ FORBIDDEN_TECH_PATTERNS = re.compile(
     re.IGNORECASE,
 )
 
-# 41-query Top-1 skill disambiguation suite
+# 73-query Top-1 skill disambiguation suite across all 15 v2.2 actuarial skills
 BENCHMARK_QUERIES: List[Tuple[str, str]] = [
     ("Build a clean Excel pricing sheet with Inputs, Calculations, and Outputs tabs and no PivotTables", "excel_governance_modeling"),
-    ("Create a formula-driven actuarial reserving workbook with color-coded inputs and reconciliation checks", "excel_governance_modeling"),
+    ("Create a formula-driven actuarial reserving workbook with color-coded inputs and reconciliation checks", "loss_reserving_triangle_ibnr"),
     ("Set up an Exposure rating calculator in Excel following left-to-right governance without VBA", "excel_governance_modeling"),
     ("Turn my pricing assumptions into an auditable Excel model with a formula implementation guide", "excel_governance_modeling"),
     ("Make an executive slide deck for the underwriting committee matching our uploaded company PPT", "consulting_ppt_builder"),
@@ -82,16 +82,56 @@ BENCHMARK_QUERIES: List[Tuple[str, str]] = [
     ("help me build an excel sheet to project quarterly attritional losses for management", "excel_governance_modeling"),
     ("check if our bordereau pdf matches the claim totals in excel", "loss_run_extractor"),
     ("summarize deductibles and exclusions from the casualty wording for underwriters", "policy_document_analyzer"),
+    # 08: loss_reserving_triangle_ibnr
+    ("Build an incurred claims triangle with volume-weighted LDFs, tail factor, and Bornhuetter-Ferguson IBNR", "loss_reserving_triangle_ibnr"),
+    ("Set up an Accident Year x Development Month triangle with Chain-Ladder and Cape Cod ultimate projections", "loss_reserving_triangle_ibnr"),
+    ("Project ultimate losses and IBNR by accident year using age-to-age link ratios and a tail factor in Excel", "loss_reserving_triangle_ibnr"),
+    ("Construct paid and incurred loss triangles with LDF diagnostics and Actual vs Expected checks", "loss_reserving_triangle_ibnr"),
+    # 09: rate_indication_onlevel_trending
+    ("Build a portfolio rate indication workbook with on-level earned premium, loss trend, credibility, and indicated rate change", "rate_indication_onlevel_trending"),
+    ("Structure a Loss Ratio Method rate filing exhibit using parallelogram on-leveling and permissible loss ratio", "rate_indication_onlevel_trending"),
+    ("Create an actuarial rate adequacy sheet separating non-cat losses, cat load, LAE, and variable/fixed expenses", "rate_indication_onlevel_trending"),
+    ("Set up an Extension-of-Exposures or Parallelogram CRLF calculation and projected loss ratio indication", "rate_indication_onlevel_trending"),
+    # 10: reinsurance_treaty_xol_pricing
+    ("Build an Excess-of-Loss treaty pricing model blending experience burn and ILF exposure rating for a 10M xs 5M layer", "reinsurance_treaty_xol_pricing"),
+    ("Price a property per-risk XoL layer with ground-up trended claims, limit profile exposure rating, and 1@100% reinstatement", "reinsurance_treaty_xol_pricing"),
+    ("Structure a casualty XoL pricing sheet accounting for leveraged severity trend, ALAE treatment, and LDFs to ultimate", "reinsurance_treaty_xol_pricing"),
+    ("Build a Quota-Share treaty margin calculator with sliding-scale commission and loss corridor formulas", "reinsurance_treaty_xol_pricing"),
+    # 11: glm_relativity_and_retention_opt
+    ("Price a motor or property renewal book with GLM relativity updates, dislocation caps, and retention elasticity", "glm_relativity_and_retention_opt"),
+    ("Build a GLM relativity selection workbook with modeled vs current relativities, SEs, credibility, and off-balance factor", "glm_relativity_and_retention_opt"),
+    ("Design a double-lift validation and revenue-neutral off-balance worksheet for new territory and age relativities", "glm_relativity_and_retention_opt"),
+    ("Model the trade-off between renewal rate increases, logistic customer retention, and expected portfolio margin", "glm_relativity_and_retention_opt"),
+    # 12: portfolio_monitoring_ave_pack
+    ("Build a monthly P&C portfolio monitoring workbook tracking Risk-Adjusted Rate Change (RARC), retention, and Actual vs Expected losses", "portfolio_monitoring_ave_pack"),
+    ("Decompose our portfolio loss ratio deterioration between segment mix-shift and pure rate/loss performance in Excel", "portfolio_monitoring_ave_pack"),
+    ("Create a quarterly Actuarial Actual vs Expected (AvE) emergence tracker comparing reported claims against pricing assumptions", "portfolio_monitoring_ave_pack"),
+    ("Set up a Lloyd's / commercial lines Renewal Price Index (RPI / RARC) calculation separating exposure, deductible, and pure rate change", "portfolio_monitoring_ave_pack"),
+    # 13: catastrophe_pml_accumulation
+    ("Build a catastrophe OEP and AEP exceedance curve workbook from our YLT with 1-in-100 and 1-in-250 PMLs", "catastrophe_pml_accumulation"),
+    ("Calculate Gross vs Net Probable Maximum Loss (PML), TVaR, and AAL across our multi-layer cat XoL tower in Excel", "catastrophe_pml_accumulation"),
+    ("Roll up event losses from a 10,000-year YLT to compute Occurrence and Aggregate PMLs net of reinsurance", "catastrophe_pml_accumulation"),
+    ("Design a catastrophe risk summary comparing standalone peril PMLs vs diversified all-perils OEP/AEP", "catastrophe_pml_accumulation"),
+    # 14: ifrs17_paa_gmm_valuation
+    ("Build an IFRS 17 PAA valuation workbook in Excel for LRC, onerous Loss Component, discounted LIC, and Risk Adjustment", "ifrs17_paa_gmm_valuation"),
+    ("Create a Liability for Incurred Claims (LIC) cashflow discounting and Cost-of-Capital Risk Adjustment calculator", "ifrs17_paa_gmm_valuation"),
+    ("Structure an IFRS 17 Insurance Service Result and Finance Income/Expense roll-forward schedule in Excel", "ifrs17_paa_gmm_valuation"),
+    ("Model Solvency II / IFRS 17 Best Estimate Liabilities (BEL) using payment patterns, yield curves, and VaR confidence-level RA", "ifrs17_paa_gmm_valuation"),
+    # 15: actuarial_data_reconciliation_qa
+    ("Build an ASOP 23 pre-modeling data quality and reconciliation workbook joining our policy exposure table and claims extract", "actuarial_data_reconciliation_qa"),
+    ("Audit our policy and claims extracts in Excel for orphan claims, accidents outside effective dates, and earned exposure errors", "actuarial_data_reconciliation_qa"),
+    ("Reconcile actuarial pricing dataset extracts against accounting General Ledger written/earned premium and paid/case reserves", "actuarial_data_reconciliation_qa"),
+    ("Verify day-count earned vehicle-years and policy effective-expiry bounds before running our rate indication", "actuarial_data_reconciliation_qa"),
 ]
 
-# 16 Pre-Flight Router Gate tests (15 Pricing Actuary Benchmark Queries + exact user rater onboarding query)
+# 24 Pre-Flight Router Gate tests (15 Pricing Actuary Benchmark Queries + rater onboarding + 8 v2.2 domain checks)
 ROUTER_GATE_TESTS: List[Tuple[str, str, str]] = [
     ("give me a plan on how can I go about undertsnading the new rater model", "REFERENCE_ONLY", "excel_rater_dependency_graph"),
     ("How do I calculate loss ratio and exposure-adjusted burning cost for a commercial property account?", "NO_SKILL_NEEDED", "actuarial_domain_qa"),
     ("Give me a plan on how I can go about understanding the new rater model before quoting my first risk.", "REFERENCE_ONLY", "excel_rater_dependency_graph"),
     ("Extract all claims from a carrier PDF loss run and reconcile the paid and incurred totals in Excel.", "ENFORCE_SKILL", "loss_run_extractor"),
     ("What is the difference between paid loss, case reserve, IBNR, and total incurred in P&C pricing?", "NO_SKILL_NEEDED", "actuarial_domain_qa"),
-    ("Build a clean Excel sheet to trend and develop 5 years of historical losses to ultimate.", "ENFORCE_SKILL", "excel_governance_modeling"),
+    ("Build a clean Excel sheet to trend and develop 5 years of historical losses to ultimate.", "ENFORCE_SKILL", "loss_reserving_triangle_ibnr"),
     ("When should I use Bornhuetter-Ferguson instead of Chain-Ladder when pricing a volatile casualty portfolio?", "NO_SKILL_NEEDED", "actuarial_domain_qa"),
     ("Analyze a multi-layer commercial property slip and extract the insurance tower and peril/region deductibles to Excel.", "ENFORCE_SKILL", "policy_document_analyzer"),
     ("How should I choose a large-loss capping threshold and build an excess load in experience rating?", "NO_SKILL_NEEDED", "actuarial_domain_qa"),
@@ -102,6 +142,15 @@ ROUTER_GATE_TESTS: List[Tuple[str, str, str]] = [
     ("Plan an interactive web pricing tool to fit a spliced Lognormal-Pareto severity model with an Excel audit mirror.", "ENFORCE_SKILL", "governed_web_app_builder"),
     ("What actuarial governance checks should I require before signing off a new rating model release to production?", "REFERENCE_ONLY", "excel_rater_dependency_graph"),
     ("How do hours clauses and paid vs. free reinstatements affect catastrophe XoL layer pricing?", "NO_SKILL_NEEDED", "actuarial_domain_qa"),
+    # 8 v2.2 expanded router boundary checks
+    ("Build a portfolio rate indication workbook with parallelogram CRLF on-leveling and permissible loss ratio.", "ENFORCE_SKILL", "rate_indication_onlevel_trending"),
+    ("Build an Excess-of-Loss treaty pricing model blending experience burn and ILF exposure rating for a 10M xs 5M layer.", "ENFORCE_SKILL", "reinsurance_treaty_xol_pricing"),
+    ("Build a GLM relativity selection workbook with double-lift validation and revenue-neutral off-balance factor.", "ENFORCE_SKILL", "glm_relativity_and_retention_opt"),
+    ("Build a monthly P&C portfolio monitoring workbook tracking RARC, mix-shift, and Actual vs Expected losses.", "ENFORCE_SKILL", "portfolio_monitoring_ave_pack"),
+    ("Build a catastrophe OEP and AEP exceedance curve workbook from our YLT with 1-in-250 PMLs.", "ENFORCE_SKILL", "catastrophe_pml_accumulation"),
+    ("Build an IFRS 17 PAA valuation workbook in Excel for LRC, Loss Component, discounted LIC, and Risk Adjustment.", "ENFORCE_SKILL", "ifrs17_paa_gmm_valuation"),
+    ("Build an ASOP 23 pre-modeling data quality and reconciliation workbook joining policy exposure and claims.", "ENFORCE_SKILL", "actuarial_data_reconciliation_qa"),
+    ("How can I go about understanding our IFRS 17 PAA LRC and LIC roll-forward model before quarter-end sign-off?", "REFERENCE_ONLY", "ifrs17_paa_gmm_valuation"),
 ]
 
 
@@ -110,9 +159,9 @@ def main() -> int:
     errors: List[str] = []
 
     print("=" * 102)
-    print("ACTUARIAL SKILL LIBRARY v2.0 — SCHEMA, NO-CODE HYGIENE & TOKEN BUDGET AUDIT ($0 LOCAL CHECK)")
+    print("ACTUARIAL SKILL LIBRARY v2.2 — 15-SKILL SCHEMA, NO-CODE HYGIENE & TOKEN BUDGET AUDIT ($0 LOCAL CHECK)")
     print("=" * 102)
-    print(f"{'Skill File':<38} {'IdxHdr':>7} {'Stg1':>6} {'Stg2':>6} {'LLM_Tot':>8} {'Turn-1 Save':>12}")
+    print(f"{'Skill File':<42} {'IdxHdr':>7} {'Stg1':>6} {'Stg2':>6} {'LLM_Tot':>8} {'Turn-1 Save':>12}")
     print("-" * 102)
 
     for path in skill_files:
@@ -121,6 +170,7 @@ def main() -> int:
         if not fm_match:
             errors.append(f"{path.name}: Missing YAML frontmatter block")
             continue
+
         yaml_raw, body = fm_match.group(1), fm_match.group(2)
         meta = parse_simple_yaml(yaml_raw)
         missing = REQUIRED_YAML_KEYS - set(meta.keys())
@@ -149,13 +199,13 @@ def main() -> int:
         if llm_tok > 1100:
             errors.append(f"{path.name}: LLM runtime payload Stg1+Stg2 ({llm_tok} tok) exceeds 1,100-token budget")
 
-        print(f"{path.name:<38} {hdr_tok:>7} {s1_tok:>6} {s2_tok:>6} {llm_tok:>8} {turn1_savings:>10.1f}%")
+        print(f"{path.name:<42} {hdr_tok:>7} {s1_tok:>6} {s2_tok:>6} {llm_tok:>8} {turn1_savings:>10.1f}%")
 
     print("-" * 102)
     build_index()
     engine = SkillRAGEngine()
 
-    print("\n1) 41-QUERY SKILL DISAMBIGUATION BENCHMARK")
+    print(f"\n1) {len(BENCHMARK_QUERIES)}-QUERY 15-SKILL DISAMBIGUATION BENCHMARK")
     print("-" * 102)
     passed = 0
     for query, expected_sid in BENCHMARK_QUERIES:
@@ -166,11 +216,11 @@ def main() -> int:
             passed += 1
         else:
             errors.append(f"Skill mismatch for '{query}': got {got_sid}, expected {expected_sid}")
-        print(f"[{'PASS' if got_sid == expected_sid else 'FAIL'}] -> {got_sid:<30} (conf {conf:.2f}) | {query[:52]}...")
+        print(f"[{'PASS' if got_sid == expected_sid else 'FAIL'}] -> {got_sid:<33} (conf {conf:.2f}) | {query[:49]}...")
 
     print(f"Disambiguation Accuracy: {passed}/{len(BENCHMARK_QUERIES)} ({100.0 * passed / len(BENCHMARK_QUERIES):.1f}%)")
 
-    print("\n2) 16-QUERY PRE-FLIGHT SKILL-NEED ROUTER BENCHMARK (ENFORCE vs REFERENCE_ONLY vs NO_SKILL_NEEDED)")
+    print(f"\n2) {len(ROUTER_GATE_TESTS)}-QUERY PRE-FLIGHT SKILL-NEED ROUTER BENCHMARK (ENFORCE vs REFERENCE_ONLY vs NO_SKILL_NEEDED)")
     print("-" * 102)
     r_passed = 0
     for query, exp_decision, exp_skill in ROUTER_GATE_TESTS:
@@ -184,33 +234,24 @@ def main() -> int:
             errors.append(
                 f"Router mismatch for '{query}': got ({got_dec}, {got_sid}), expected ({exp_decision}, {exp_skill})"
             )
-        print(f"[{'PASS' if ok else 'FAIL'}] -> {got_dec:<16} | {got_sid:<29} | {query[:46]}...")
+        print(f"[{'PASS' if ok else 'FAIL'}] -> {got_dec:<16} | {got_sid:<33} | {query[:42]}...")
 
     print("-" * 102)
     print(f"Pre-Flight Router Accuracy: {r_passed}/{len(ROUTER_GATE_TESTS)} ({100.0 * r_passed / len(ROUTER_GATE_TESTS):.1f}%)")
 
     print("\n3) HYBRID RRF & SEMANTIC COSINE FUSION UNIT TESTS (SYNONYM RESCUE / ACRONYM PRECISION / OOD REJECT)")
     print("-" * 102)
-    # 3A: Calibration exact boundary checks
     c_floor = calibrate_semantic_cosine(0.35)
     c_mid = calibrate_semantic_cosine(0.625)
     c_top = calibrate_semantic_cosine(0.95)
     if not (abs(c_floor - 0.0) < 1e-6 and abs(c_mid - 0.5) < 1e-6 and abs(c_top - 0.98) < 1e-6):
         errors.append(f"calibrate_semantic_cosine out of spec: floor={c_floor}, mid={c_mid}, top={c_top}")
     else:
-        print(f"[PASS] calibrate_semantic_cosine(0.35->0.0, 0.625->0.5, 0.95->0.98) verified")
+        print("[PASS] calibrate_semantic_cosine(0.35->0.0, 0.625->0.5, 0.95->0.98) verified")
 
-    # 3B: Synonym Rescue — zero-lexical phrasing rescued by strong dense embedding cosine via RRF
     synonym_query = "Review underwriting terms, retention structure, and exclusion clauses in our commercial contract"
-    syn_sem_cos = {
-        "policy_document_analyzer": 0.86,
-        "excel_governance_modeling": 0.41,
-        "consulting_ppt_builder": 0.38,
-        "governed_web_app_builder": 0.35,
-        "loss_run_extractor": 0.44,
-        "excel_rater_dependency_graph": 0.39,
-        "actuarial_domain_qa": 0.50,
-    }
+    syn_sem_cos = {sid: 0.39 for sid in engine.skills_by_id}
+    syn_sem_cos.update({"policy_document_analyzer": 0.86, "actuarial_domain_qa": 0.50, "loss_run_extractor": 0.44})
     syn_res = engine.evaluate_query(
         synonym_query, log_event=False, retrieval_mode="hybrid_rrf", semantic_cosines=syn_sem_cos
     )
@@ -227,17 +268,9 @@ def main() -> int:
     else:
         errors.append(f"Hybrid Synonym Rescue failed: got {syn_top}")
 
-    # 3C: Exact Acronym / Keyword Precision preserved over slight semantic smoothness
     exact_query = "Extract all claims from carrier PDF loss run and tie out paid, case reserve, incurred, SUMIFS, COUNTIFS in Excel"
-    exact_sem_cos = {
-        "loss_run_extractor": 0.72,
-        "policy_document_analyzer": 0.74,  # slightly higher smooth cosine
-        "excel_governance_modeling": 0.58,
-        "consulting_ppt_builder": 0.36,
-        "governed_web_app_builder": 0.37,
-        "excel_rater_dependency_graph": 0.41,
-        "actuarial_domain_qa": 0.45,
-    }
+    exact_sem_cos = {sid: 0.38 for sid in engine.skills_by_id}
+    exact_sem_cos.update({"loss_run_extractor": 0.72, "policy_document_analyzer": 0.74, "excel_governance_modeling": 0.58})
     exact_res = engine.evaluate_query(
         exact_query, log_event=False, retrieval_mode="hybrid_rrf", semantic_cosines=exact_sem_cos
     )
@@ -250,7 +283,6 @@ def main() -> int:
     else:
         errors.append(f"Hybrid Acronym Precision failed: expected loss_run_extractor, got {exact_top['skill_id']}")
 
-    # 3D: Out-of-Distribution Rejection (unmatched generic prompt stays below threshold and does not force builder skill)
     ood_query = "How should I explain credibility vs chain ladder volatility in simple terms?"
     ood_sem_cos = {sid: 0.39 for sid in engine.skills_by_id}
     ood_res = engine.evaluate_query(
@@ -263,7 +295,6 @@ def main() -> int:
     else:
         errors.append(f"Hybrid OOD Rejection failed: got ({ood_dec}, {ood_sid})")
 
-    # Direct compute_hybrid_fusion weight sanity check
     fused = compute_hybrid_fusion(
         [{"skill_id": "a", "confidence": 0.90}, {"skill_id": "b", "confidence": 0.20}],
         semantic_cosines={"a": 0.60, "b": 0.85},
@@ -281,7 +312,7 @@ def main() -> int:
             print(f"  - {err}", file=sys.stderr)
         return 1
 
-    print("\nOVERALL STATUS: PASS (All v2.1 actuary-first schemas, budgets, disambiguation, Router gates & Hybrid RRF verified)")
+    print("\nOVERALL STATUS: PASS (All 15 v2.2 actuary-first schemas, budgets, 73 disambiguations, 24 Router gates & Hybrid RRF verified)")
     return 0
 
 

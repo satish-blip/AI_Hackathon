@@ -1,38 +1,35 @@
-# Project 01 (`pre-work` `v2.1`) — Hybrid Lexical + Semantic RRF, Pre-Flight Skill-Need Router & Live Studio
+# Project 01 (`pre-work` `v2.2`) — 15-Skill Hybrid Lexical + Semantic RRF, Pre-Flight Router & KPI Math Studio
 
-This `pre-work/` directory contains our **7 Actuary-First `v2.1` RAG Skills**, **Optional Hybrid Retrieval (`Lexical + Dense Semantic RRF Fusion`)**, **Anti-Hijacking Pre-Flight Skill-Need Router**, **Common Actuarial Orchestrator (`496 tok`)**, **Technical Architecture Deep-Dive Docs (`.md` + `.pdf`)**, **15-Query Pricing Actuary Benchmark (`RAG_vs_Raw_Benchmark.xlsx`)**, and the **Live Multi-Provider Comparison Studio**.
+This `pre-work/` directory contains our **15 Actuary-First `v2.2` RAG Skills**, **Optional Hybrid Retrieval (`Lexical + Dense Semantic RRF Fusion`)**, **Anti-Hijacking Pre-Flight Skill-Need Router**, **Common Actuarial Orchestrator (`496 tok`)**, **Stat-Calculation & KPI Audit Drawer (`📐`)**, **Technical Architecture Deep-Dive Docs (`.md` + 5-Page `.pdf`)**, **15-Query Pricing Actuary Benchmark (`RAG_vs_Raw_Benchmark.xlsx`)**, and the **Live Multi-Provider Comparison Studio**.
 
 ---
 
 ## 1. Quick Start — Open the Live Multi-Provider Hybrid-RAG Studio
 
-- **Open Live Web App (GitHub Pages):** **[Launch Actuarial Skill-RAG Live Proof Studio ↗](https://satish-blip.github.io/AI_Hackathon/01-actuarial-skill-rag-assistant/pre-work/app/standalone_studio.html?v=hybrid-semantic)** *(source at [`app/standalone_studio.html`](./app/standalone_studio.html))*.
+- **Open Live Web App (GitHub Pages):** **[Launch Actuarial Skill-RAG Live Proof Studio ↗](https://satish-blip.github.io/AI_Hackathon/01-actuarial-skill-rag-assistant/pre-work/app/standalone_studio.html?v=v2.2-15skills)** *(source at [`app/standalone_studio.html`](./app/standalone_studio.html))*.
 
-### Key Capabilities in `v2.1`
-1. **Selectable 4-Mode Retrieval Pipeline (`Retrieval` Dropdown):**
-   - **`hybrid_rrf` (Default):** Combines `$0` Sparse Lexical (`TF-IDF + Bi-grams + Contrastive Block-0 + Anchor Boosts`) with optional calibrated **Dense Embeddings** via **Weighted Reciprocal Rank Fusion (`k=60`, `S_hybrid = 0.40·S_lex + 0.40·S_sem + 0.20·RRF_norm`)** and displays `Lex / Sem / RRF` sub-tags live.
-   - **`lexical_only`:** Strict `$0` deterministic offline TF-IDF + Anchor routing (`< 2 ms`).
-   - **`semantic_only`:** Dense embedding cosine similarity calibrated via `clamp((cos - 0.35) / 0.55, 0, 0.98)`.
-   - **`llm_full_catalog`:** Bypasses top-K narrowing and passes **all 7 skills** directly to the Pre-Flight Router LLM.
-   - **Graceful Auto-Fallback:** Providers without browser embeddings (`Anthropic`, `Groq`, `DeepSeek`, or unconfigured/blocked custom gateways) automatically fall back to **Lexical + Full-Catalog (All-7) Pre-Flight LLM Router**—never failing a live run.
-2. **Multi-Provider LLM Support (8 Providers + Custom Gateway):** Switch seamlessly between **Google Gemini, OpenAI (GPT / o-series), Anthropic (Claude), OpenRouter, Groq, Mistral AI, DeepSeek, and Azure OpenAI / Custom OpenAI-Compatible Gateways**, with per-provider `sessionStorage` key memory, optional custom embedding URL/model inputs, and live model sync.
-3. **Pre-Flight Skill-Need Router (Prevents "When Skills Harm"):** Before generating a response, evaluates the top candidates (Top-3 in vector/hybrid modes or All-7 in full-catalog/fallback mode) plus `when_not_to_use` rules and deterministic advisory regex guards:
-   - **`ENFORCE_SKILL`:** User explicitly wants that skill's deliverable planned, built, or extracted.
-   - **`REFERENCE_ONLY`:** Question touches a skill topic (e.g., *"how can I go about understanding our new rater model"*), borrowing P&C domain concepts **without** forcing unrequested HTML/PPT/Excel templates.
-   - **`NO_SKILL_NEEDED`:** Direct P&C pricing/reserving Q&A with standard actuarial formulas and worked numerical intuition.
-4. **Actuary-First `v2.1` Skills (Zero Unrequested Python/Code Bloat):** All 7 skills produce consulting slide storyboards, sheet-by-sheet workbook layouts, Excel formulas, slip towers, and tie-out checks while achieving **~82.4% average input token savings** (`~1,117` avg Stage 2 tokens vs. `6,331` full-library stuffing).
-5. **Static `50% / 50%` Colored Scrollable UI:** Both boxes start blank at a locked `620px` height with internal scrolling—**Warm Amber** for *Without RAG (Raw Prompt)* vs. **Crisp Emerald/Teal** for *With Actuarial Skill-RAG*.
-6. **Built-In 15-Query Pricing Actuary Benchmark (`.xlsx`):** Click **📊 15-Query Actuary Benchmark (.xlsx)** in the Studio header (or run [`scripts/run_benchmark.py`](./scripts/run_benchmark.py)) to test 5 Analyst, 5 Mid-Level, and 5 Senior pricing queries live (**`12/15` Skill-RAG blind wins**, **`3.99 → 4.56`** score lift).
+### Key Capabilities in `v2.2`
+1. **15 Specialized P&C Actuarial Skills (`01`–`15`) with Explicit Statistical Equations:** Refined original `01`–`07` (fixing benchmark edge cases on loss triangles & Bühlmann-Straub estimators, raising generation limit to `2,800` tokens) and added **8 core P&C workflows (`08`–`15`)**: *Loss Triangles & IBNR, Portfolio Rate Indication, Reinsurance XoL Treaty Pricing, GLM Relativity & Retention Optimization, Portfolio `RARC` & `AvE` Monitoring, Nat Cat `OEP`/`AEP` `PML`, IFRS 17 `LRC`/`LIC`/`RA`, and `ASOP 23` Policy-Claims Data Audit*.
+2. **Selectable 4-Mode Retrieval Pipeline (`Retrieval` Dropdown):**
+   - **`hybrid_rrf` (Default):** Combines `$0` Sparse Lexical (`IDF + asym + -0.30·neg + AnchorBoost`) with calibrated **Dense Embeddings** via **Weighted Reciprocal Rank Fusion (`k=60`, `S_hybrid = 0.40·S_lex + 0.40·S_sem + 0.20·RRF_norm`)** and renders `Lex / Sem / RRF` sub-tags in a scrollable 15-skill rail.
+   - **`lexical_only`:** Strict `$0` deterministic TF-IDF + Anchor routing (`< 2 ms`).
+   - **`semantic_only`:** Dense cosine calibrated via `clamp((cos - 0.35) / 0.55, 0, 0.98)`.
+   - **`llm_full_catalog`:** Passes **all 15 skills** directly to the Pre-Flight Router LLM.
+   - **Graceful Auto-Fallback:** Providers without browser embeddings (`Anthropic`, `Groq`, `DeepSeek`, or blocked custom gateways) automatically fall back to **Lexical + Full-Catalog (All 15) Pre-Flight LLM Router**.
+3. **Interactive Stat & KPI Formula Transparency (`📐 How Stats & Scores Are Calculated`):** Click the top-right Studio button to inspect exact formulas for `BPE_est` / **`91.5%`** 15-skill (**`82.4%`** 7-skill) token savings, `S_lex`, `S_sem`, `RRF_norm`, and **`12/15` / `+0.57` Lift (`3.99 → 4.56`)** blind-judge math.
+4. **Dual-Guard Pre-Flight Router:** Separates **`ENFORCE_SKILL`**, **`REFERENCE_ONLY`** (onboarding/governance sign-off via `ONBOARD_OR_GOVERNANCE`), and **`NO_SKILL_NEEDED`** (theory/formulas via `PURE_THEORY_QA`).
+5. **Multi-Provider LLM Support (8 Providers + Locked `50% / 50%` `620px` UI):** Google Gemini, OpenAI, Anthropic Claude, OpenRouter, Groq, Mistral AI, DeepSeek, and Azure/Custom Gateways (`sessionStorage` key isolation).
+6. **Built-In 15-Query Pricing Actuary Benchmark (`.xlsx`):** Click **📊 15-Query Actuary Benchmark (.xlsx)** or run [`scripts/run_benchmark.py`](./scripts/run_benchmark.py) (**`12/15` Skill-RAG blind wins**, **`3.99 → 4.56`** lift).
 
 ---
 
 ## 2. Technical Architecture Docs, Pipeline Deck & Sample Outputs
 
-- **Deep Technical Architecture Specification (`v2.1`):**
-  - **Markdown Spec:** **[`docs/TECHNICAL_ARCHITECTURE.md`](./docs/TECHNICAL_ARCHITECTURE.md)** *(exact code vs. model split, lexical & dense math, RRF fusion equations, Pre-Flight Router safeguards, multi-provider gateway & benchmark tables)*
-  - **Executive PDF Deep-Dive:** **[`docs/Technical-Architecture-Deep-Dive.pdf`](./docs/Technical-Architecture-Deep-Dive.pdf)** ([Open Direct PDF in Browser ↗](https://satish-blip.github.io/AI_Hackathon/01-actuarial-skill-rag-assistant/pre-work/docs/Technical-Architecture-Deep-Dive.pdf))
+- **Deep Technical Architecture Specification (`v2.2`):**
+  - **Markdown Spec:** **[`docs/TECHNICAL_ARCHITECTURE.md`](./docs/TECHNICAL_ARCHITECTURE.md)** *(15-skill token budgets, lexical/dense/RRF math, Pre-Flight Router dual guards, gateway & complete Section 10 KPI math audit)*
+  - **Executive 5-Page PDF Deep-Dive:** **[`docs/Technical-Architecture-Deep-Dive.pdf`](./docs/Technical-Architecture-Deep-Dive.pdf)** ([Open Direct PDF in Browser ↗](https://satish-blip.github.io/AI_Hackathon/01-actuarial-skill-rag-assistant/pre-work/docs/Technical-Architecture-Deep-Dive.pdf?v=v2.2))
 - **Overview Pipeline Deck:** **[`docs/Actuarial-Skill-RAG-Pipeline-Architecture.pdf`](./docs/Actuarial-Skill-RAG-Pipeline-Architecture.pdf)** ([Open Direct PDF in Browser ↗](https://satish-blip.github.io/AI_Hackathon/01-actuarial-skill-rag-assistant/pre-work/docs/Actuarial-Skill-RAG-Pipeline-Architecture.pdf))
-- **15-Query Pricing Actuary Benchmark Workbook:** [`benchmark/RAG_vs_Raw_Benchmark.xlsx`](./benchmark/RAG_vs_Raw_Benchmark.xlsx) (`Query Level | Query | Without RAG | With RAG` + live `COUNTIFS` scorecard tab)
+- **15-Query Pricing Actuary Benchmark Workbook:** [`benchmark/RAG_vs_Raw_Benchmark.xlsx`](./benchmark/RAG_vs_Raw_Benchmark.xlsx) (`02_Executive_Scorecard` uses live Excel `COUNTIF` / `COUNTIFS` / `AVERAGEIF` formulas)
 - **Saved Reference Deliverables (`app/sample_outputs/`):**
   - [`governed_excel_pricing_demo.xlsx`](./app/sample_outputs/governed_excel_pricing_demo.xlsx) — 5-tab left-to-right formula-driven pricing workbook
   - [`policy_tower_analysis_demo.xlsx`](./app/sample_outputs/policy_tower_analysis_demo.xlsx) — Actuarial policy schedule, peril/region deductibles, formula-checked Insurance Tower & exclusions
@@ -42,27 +39,35 @@ This `pre-work/` directory contains our **7 Actuary-First `v2.1` RAG Skills**, *
 
 ---
 
-## 3. Complete `v2.1` Actuary-First 7-Skill Registry (`skills/`)
+## 3. Complete `v2.2` Actuary-First 15-Skill Registry (`skills/`)
 
-| # | Skill File | `skill_id` | Target Output(s) | Actuary-First Governance & `when_not_to_use` Boundary |
-| :--- | :--- | :--- | :--- | :--- |
-| **01** | [`01_excel_governance_modeling.md`](./skills/01_excel_governance_modeling.md) | `excel_governance_modeling` | `.xlsx` Blueprint | Left-to-right `Notes -> Inputs -> Calculations -> Summary -> Checks`, standard color rules, 100% live Excel formulas (no PivotTables/VBA), worked check. |
-| **02** | [`02_consulting_ppt_builder.md`](./skills/02_consulting_ppt_builder.md) | `consulting_ppt_builder` | Slide Storyboard | **Zero Python scripts.** Executive Pyramid storyline, Action-Title Storyboard Table, rate-change waterfalls, sample quote walks & underwriter takeaways. |
-| **03** | [`03_governed_web_app_builder.md`](./skills/03_governed_web_app_builder.md) | `governed_web_app_builder` | Tool Spec + `.xlsx` Mirror | Upfront assumption sign-off, plain-English `AUDIT_TRAIL.md`, MLE vs. Method-of-Moments check, `ⓘ` chart reading guides & shared-seed Excel mirror. |
-| **04** | [`04_policy_document_analyzer.md`](./skills/04_policy_document_analyzer.md) | `policy_document_analyzer` | Slip & Tower Tables | 4 review scopes; tabulates Schedule, Perils, Peril×Region Deductibles, formula-checked Insurance Tower (Exhaustion, ROL, Continuity) & Exclusions. |
-| **05** | [`05_loss_run_extractor.md`](./skills/05_loss_run_extractor.md) | `loss_run_extractor` | Tie-Out + `SUMIFS` Tabs | Standardized English claims, carrier control-total tie-out (`PASS`/`FAIL`), and 100% formula-driven Year, Peril, Location, and Top-10 sheets. |
-| **06** | [`06_excel_rater_dependency_graph.md`](./skills/06_excel_rater_dependency_graph.md) | `excel_rater_dependency_graph` | Rater Lineage Audit | Factor Inventory, Lookup Walk, magic-constant flags & One-Way (*Ceteris Paribus*) sensitivity (`REFERENCE_ONLY` on rater onboarding queries). |
-| **07** | [`07_actuarial_domain_qa.md`](./skills/07_actuarial_domain_qa.md) | `actuarial_domain_qa` | Direct P&C Advisory | Single-turn conceptual, pricing, reserving, credibility & reinsurance Q&A with formulas, 3-line numerical checks, and portfolio caveats. |
+| # | Skill File | `skill_id` | Target Output(s) | Core Actuarial Scope & Encoded Statistical Math |
+| :- | :--- | :--- | :--- | :--- |
+| **01** | [`01_excel_governance_modeling.md`](./skills/01_excel_governance_modeling.md) | `excel_governance_modeling` | `.xlsx` Blueprint | Left-to-right 5-tab pricing model, on-level exposure, mid-point trend, basic-limit cap + ILF, `(1-V-Q)` gross-up. |
+| **02** | [`02_consulting_ppt_builder.md`](./skills/02_consulting_ppt_builder.md) | `consulting_ppt_builder` | Slide Storyboard | Pyramid storyline, Action Titles & sequential multiplicative-to-additive rate-change waterfalls (zero plug). |
+| **03** | [`03_governed_web_app_builder.md`](./skills/03_governed_web_app_builder.md) | `governed_web_app_builder` | Tool Spec + `.xlsx` Mirror | Upfront sign-off, Lognormal MLE/MoM, Gamma, Pareto Hill $\hat{\alpha}$ & `SE`, `VaR`/`TVaR`, shared-seed Excel mirror. |
+| **04** | [`04_policy_document_analyzer.md`](./skills/04_policy_document_analyzer.md) | `policy_document_analyzer` | Slip & Tower Tables | Schedule, Peril×Region Deductibles, Continuity Check, Implied `ROL`, Coinsurance & Pro-Rata Reinstatement math. |
+| **05** | [`05_loss_run_extractor.md`](./skills/05_loss_run_extractor.md) | `loss_run_extractor` | Tie-Out + `SUMIFS` Tabs | Standardized English claims, carrier tie-out (`PASS/FAIL`), Ex-CWOP non-zero severity, CWOP ratio & Excess Share. |
+| **06** | [`06_excel_rater_dependency_graph.md`](./skills/06_excel_rater_dependency_graph.md) | `excel_rater_dependency_graph` | Rater Lineage Audit | Factor inventory, rating chain, magic-constant flags, arc elasticity $\varepsilon_i$, capping leakage & collar breach rate. |
+| **07** | [`07_actuarial_domain_qa.md`](./skills/07_actuarial_domain_qa.md) | `actuarial_domain_qa` | Direct P&C Q&A | Concise (`350–550w`) front-loaded BF/CL, Bühlmann-Straub ($\hat{v},\hat{a},k,Z$), and excess/reinst formulas + check. |
+| **08** | [`08_loss_reserving_triangle_ibnr.md`](./skills/08_loss_reserving_triangle_ibnr.md) | `loss_reserving_triangle_ibnr` | Reserving `.xlsx` | Paid/Incurred triangles, Volume-Weighted/Medial LDFs, Tail, `CL`, `BF` & `Cape Cod` IBNR, `AvE` emergence check. |
+| **09** | [`09_rate_indication_onlevel_trending.md`](./skills/09_rate_indication_onlevel_trending.md) | `rate_indication_onlevel_trending` | Rate Filing `.xlsx` | Parallelogram/Extension `CRLF`, trend alignment, Cat/LAE, $Z=\min(1,\sqrt{n/1082})$, `PLR` & indicated rate change. |
+| **10** | [`10_reinsurance_treaty_xol_pricing.md`](./skills/10_reinsurance_treaty_xol_pricing.md) | `reinsurance_treaty_xol_pricing` | Treaty XoL `.xlsx` | Leveraged ground-up burn, ALAE treatment, ILF/Riebesell exposure rating, paid reinstatement `ROL` & sliding scale. |
+| **11** | [`11_glm_relativity_and_retention_opt.md`](./skills/11_glm_relativity_and_retention_opt.md) | `glm_relativity_and_retention_opt` | GLM & Retention `.xlsx` | Log-link $\exp(\hat{\beta})$, 95% Wald CI, 10-decile Double-Lift, exact Off-Balance Factor & logistic retention margin. |
+| **12** | [`12_portfolio_monitoring_ave_pack.md`](./skills/12_portfolio_monitoring_ave_pack.md) | `portfolio_monitoring_ave_pack` | Portfolio KPI `.xlsx` | Lloyd's `RARC` / `RPI` bridge, centered 2-way mix-shift vs. pure LR attribution, cohort `AvE` early-warning alerts. |
+| **13** | [`13_catastrophe_pml_accumulation.md`](./skills/13_catastrophe_pml_accumulation.md) | `catastrophe_pml_accumulation` | Nat Cat PML `.xlsx` | `YLT`/`ELT` `OEP` vs `AEP`, `1-in-100/250` `PML` (`VaR`) & `TVaR`, `AAL`, peril diversification & Net Cat tower check. |
+| **14** | [`14_ifrs17_paa_gmm_valuation.md`](./skills/14_ifrs17_paa_gmm_valuation.md) | `ifrs17_paa_gmm_valuation` | IFRS 17 Valuation `.xlsx` | `PAA` `LRC`, Onerous `LC`, discounted `LIC` (`BEL` & `IFIE`), Quantile vs. `CoC` Risk Adjustment (`RA`) & roll-forward. |
+| **15** | [`15_actuarial_data_reconciliation_qa.md`](./skills/15_actuarial_data_reconciliation_qa.md) | `actuarial_data_reconciliation_qa` | ASOP 23 Audit `.xlsx` | Policy-to-Claims relational join, pro-rata day-count earned exposure, orphan claims, window & `GL` tie-outs. |
 
 ---
 
 ## 4. Verification & Live 15-Query Benchmark Commands
 
 ```bash
-# 1. Verify v2.1 schemas, zero-code hygiene, token budgets, 41 disambiguation queries, 16 router gates & Hybrid RRF unit tests ($0 API cost)
+# 1. Verify all 15 v2.2 schemas, hygiene, budgets, 73 disambiguation queries, 24 router gates & 5 Hybrid RRF unit tests ($0 API cost)
 python3 01-actuarial-skill-rag-assistant/pre-work/scripts/verify_skills_and_tokens.py
 
-# 2. Rebuild v2.1 index payload and zero-backend standalone_studio.html
+# 2. Rebuild v2.2 index payload (14,075 tok full catalog) and zero-backend standalone_studio.html
 python3 01-actuarial-skill-rag-assistant/pre-work/app/build_standalone.py
 
 # 3. Execute all 15 Analyst / Mid-Level / Senior queries live on any provider + retrieval mode
