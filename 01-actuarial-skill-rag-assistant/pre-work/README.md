@@ -1,35 +1,35 @@
-# Project 01 (`pre-work` `v2.2`) — 15-Skill Hybrid Lexical + Semantic RRF, Pre-Flight Router & KPI Math Studio
+# Project 01 (`pre-work` `v2.2`) — 15-Skill Hybrid Lexical + Semantic RRF, Pre-Flight Router & Actuary Test Studio
 
-This `pre-work/` directory contains our **15 Actuary-First `v2.2` RAG Skills**, **Optional Hybrid Retrieval (`Lexical + Dense Semantic RRF Fusion`)**, **Anti-Hijacking Pre-Flight Skill-Need Router**, **Common Actuarial Orchestrator (`496 tok`)**, **Stat-Calculation & KPI Audit Drawer (`📐`)**, **Technical Architecture Deep-Dive Docs (`.md` + 5-Page `.pdf`)**, **15-Query Pricing Actuary Benchmark (`RAG_vs_Raw_Benchmark.xlsx`)**, and the **Live Multi-Provider Comparison Studio**.
+This `pre-work/` directory contains our **15 Actuary-First `v2.2` RAG Skills**, **Optional Hybrid Retrieval (`Lexical + Dense Semantic RRF Fusion`)**, **Anti-Hijacking Pre-Flight Skill-Need Router**, **Common Actuarial Orchestrator (`496 tok`)**, **Retrieval Math & Evaluation Transparency Drawer (`📐`)**, **Technical Architecture Deep-Dive Docs (`.md` + 5-Page `.pdf`)**, **15-Query Side-by-Side Actuary Test Pack (`Actuary_SideBySide_Human_Test_Pack.xlsx`)**, and the **Live Multi-Provider Comparison Studio**.
 
 ---
 
 ## 1. Quick Start — Open the Live Multi-Provider Hybrid-RAG Studio
 
-- **Open Live Web App (GitHub Pages):** **[Launch Actuarial Skill-RAG Live Proof Studio ↗](https://satish-blip.github.io/AI_Hackathon/01-actuarial-skill-rag-assistant/pre-work/app/standalone_studio.html?v=v2.2-15skills)** *(source at [`app/standalone_studio.html`](./app/standalone_studio.html))*.
+- **Open Live Web App (GitHub Pages):** **[Launch Actuarial Skill-RAG Live Proof Studio ↗](https://satish-blip.github.io/AI_Hackathon/01-actuarial-skill-rag-assistant/pre-work/app/standalone_studio.html?v=v2.2-human-eval)** *(source at [`app/standalone_studio.html`](./app/standalone_studio.html))*.
 
 ### Key Capabilities in `v2.2`
-1. **15 Specialized P&C Actuarial Skills (`01`–`15`) with Explicit Statistical Equations:** Refined original `01`–`07` (fixing benchmark edge cases on loss triangles & Bühlmann-Straub estimators, raising generation limit to `2,800` tokens) and added **8 core P&C workflows (`08`–`15`)**: *Loss Triangles & IBNR, Portfolio Rate Indication, Reinsurance XoL Treaty Pricing, GLM Relativity & Retention Optimization, Portfolio `RARC` & `AvE` Monitoring, Nat Cat `OEP`/`AEP` `PML`, IFRS 17 `LRC`/`LIC`/`RA`, and `ASOP 23` Policy-Claims Data Audit*.
+1. **15 Specialized P&C Actuarial Skills (`01`–`15`) with Explicit Statistical Equations:** Refined original `01`–`07` (fixing edge cases on loss triangles & Bühlmann-Straub estimators, raising generation cap to `2,800`) and added **8 core P&C workflows (`08`–`15`)**: *Loss Triangles & IBNR, Portfolio Rate Indication, Reinsurance XoL Treaty Pricing, GLM Relativity & Retention Optimization, Portfolio `RARC` & `AvE` Monitoring, Nat Cat `OEP`/`AEP` `PML`, IFRS 17 `LRC`/`LIC`/`RA`, and `ASOP 23` Policy-Claims Data Audit*.
 2. **Selectable 4-Mode Retrieval Pipeline (`Retrieval` Dropdown):**
    - **`hybrid_rrf` (Default):** Combines `$0` Sparse Lexical (`IDF + asym + -0.30·neg + AnchorBoost`) with calibrated **Dense Embeddings** via **Weighted Reciprocal Rank Fusion (`k=60`, `S_hybrid = 0.40·S_lex + 0.40·S_sem + 0.20·RRF_norm`)** and renders `Lex / Sem / RRF` sub-tags in a scrollable 15-skill rail.
    - **`lexical_only`:** Strict `$0` deterministic TF-IDF + Anchor routing (`< 2 ms`).
    - **`semantic_only`:** Dense cosine calibrated via `clamp((cos - 0.35) / 0.55, 0, 0.98)`.
    - **`llm_full_catalog`:** Passes **all 15 skills** directly to the Pre-Flight Router LLM.
    - **Graceful Auto-Fallback:** Providers without browser embeddings (`Anthropic`, `Groq`, `DeepSeek`, or blocked custom gateways) automatically fall back to **Lexical + Full-Catalog (All 15) Pre-Flight LLM Router**.
-3. **Interactive Stat & KPI Formula Transparency (`📐 How Stats & Scores Are Calculated`):** Click the top-right Studio button to inspect exact formulas for `BPE_est` / **`91.5%`** 15-skill (**`82.4%`** 7-skill) token savings, `S_lex`, `S_sem`, `RRF_norm`, and **`12/15` / `+0.57` Lift (`3.99 → 4.56`)** blind-judge math.
+3. **Retrieval Math & Human-First Evaluation Transparency (`📐 Retrieval Math & Evaluation Method`):** Click the top-right Studio button to inspect exact formulas for `S_lex`, `S_sem`, `RRF_norm`, and `S_hybrid`, along with background on how optional automated model checks work and why we exclude AI-judge scores and token-reduction percentages in favor of practitioner actuary testing.
 4. **Dual-Guard Pre-Flight Router:** Separates **`ENFORCE_SKILL`**, **`REFERENCE_ONLY`** (onboarding/governance sign-off via `ONBOARD_OR_GOVERNANCE`), and **`NO_SKILL_NEEDED`** (theory/formulas via `PURE_THEORY_QA`).
 5. **Multi-Provider LLM Support (8 Providers + Locked `50% / 50%` `620px` UI):** Google Gemini, OpenAI, Anthropic Claude, OpenRouter, Groq, Mistral AI, DeepSeek, and Azure/Custom Gateways (`sessionStorage` key isolation).
-6. **Built-In 15-Query Pricing Actuary Benchmark (`.xlsx`):** Click **📊 15-Query Actuary Benchmark (.xlsx)** or run [`scripts/run_benchmark.py`](./scripts/run_benchmark.py) (**`12/15` Skill-RAG blind wins**, **`3.99 → 4.56`** lift).
+6. **15-Query Side-by-Side Actuary Test Pack (`.xlsx`):** Click **🧪 15-Query Actuary Test Pack (.xlsx)** to run all 15 queries across Unassisted Raw vs. Skill-RAG and export `Actuary_SideBySide_Human_Test_Pack.xlsx` with blank human-scoring sheets for actuaries to test and judge directly.
 
 ---
 
 ## 2. Technical Architecture Docs, Pipeline Deck & Sample Outputs
 
 - **Deep Technical Architecture Specification (`v2.2`):**
-  - **Markdown Spec:** **[`docs/TECHNICAL_ARCHITECTURE.md`](./docs/TECHNICAL_ARCHITECTURE.md)** *(15-skill token budgets, lexical/dense/RRF math, Pre-Flight Router dual guards, gateway & complete Section 10 KPI math audit)*
-  - **Executive 5-Page PDF Deep-Dive:** **[`docs/Technical-Architecture-Deep-Dive.pdf`](./docs/Technical-Architecture-Deep-Dive.pdf)** ([Open Direct PDF in Browser ↗](https://satish-blip.github.io/AI_Hackathon/01-actuarial-skill-rag-assistant/pre-work/docs/Technical-Architecture-Deep-Dive.pdf?v=v2.2))
+  - **Markdown Spec:** **[`docs/TECHNICAL_ARCHITECTURE.md`](./docs/TECHNICAL_ARCHITECTURE.md)** *(15-skill registry, lexical/dense/RRF math, Pre-Flight Router dual guards, and Section 9 human evaluation methodology vs. AI screening background)*
+  - **Executive 5-Page PDF Deep-Dive:** **[`docs/Technical-Architecture-Deep-Dive.pdf`](./docs/Technical-Architecture-Deep-Dive.pdf)** ([Open Direct PDF in Browser ↗](https://satish-blip.github.io/AI_Hackathon/01-actuarial-skill-rag-assistant/pre-work/docs/Technical-Architecture-Deep-Dive.pdf?v=v2.2-human-eval))
 - **Overview Pipeline Deck:** **[`docs/Actuarial-Skill-RAG-Pipeline-Architecture.pdf`](./docs/Actuarial-Skill-RAG-Pipeline-Architecture.pdf)** ([Open Direct PDF in Browser ↗](https://satish-blip.github.io/AI_Hackathon/01-actuarial-skill-rag-assistant/pre-work/docs/Actuarial-Skill-RAG-Pipeline-Architecture.pdf))
-- **15-Query Pricing Actuary Benchmark Workbook:** [`benchmark/RAG_vs_Raw_Benchmark.xlsx`](./benchmark/RAG_vs_Raw_Benchmark.xlsx) (`02_Executive_Scorecard` uses live Excel `COUNTIF` / `COUNTIFS` / `AVERAGEIF` formulas)
+- **Reference Comparison Workbook:** [`benchmark/RAG_vs_Raw_Benchmark.xlsx`](./benchmark/RAG_vs_Raw_Benchmark.xlsx) *(prior automated screening dataset — not used as project KPIs)*
 - **Saved Reference Deliverables (`app/sample_outputs/`):**
   - [`governed_excel_pricing_demo.xlsx`](./app/sample_outputs/governed_excel_pricing_demo.xlsx) — 5-tab left-to-right formula-driven pricing workbook
   - [`policy_tower_analysis_demo.xlsx`](./app/sample_outputs/policy_tower_analysis_demo.xlsx) — Actuarial policy schedule, peril/region deductibles, formula-checked Insurance Tower & exclusions

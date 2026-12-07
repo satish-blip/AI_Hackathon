@@ -175,24 +175,20 @@ function renderLeftRail(d) {
     `;
   }).join("");
 
-  const t = d.token_telemetry;
+  const topScore = (d.scores && d.scores.length) ? d.scores[0] : { skill_id: "actuarial_domain_qa", confidence: 0 };
   document.getElementById("telemetry-panel").innerHTML = `
-    <div style="font-weight:700; color: var(--ink-900); margin-bottom:2px;">Runtime Token Economy</div>
+    <div style="font-weight:700; color: var(--ink-900); margin-bottom:2px;">Routing &amp; Runtime Trace</div>
     <div class="telemetry-row">
-      <span>Injected Right Now:</span>
-      <strong class="mono">${t.active_injected_tokens} tok</strong>
+      <span>Routed Skill:</span>
+      <strong class="mono">${escapeHtml(topScore.skill_id)}</strong>
     </div>
     <div class="telemetry-row">
-      <span>Single-Stage Skill Prompt:</span>
-      <span class="mono">${t.single_stage_skill_tokens} tok</span>
-    </div>
-    <div class="telemetry-row">
-      <span>Full 7-Skill Library Stuffing:</span>
-      <span class="mono">${t.full_library_stuffing_tokens} tok</span>
+      <span>Retrieval Mode:</span>
+      <span class="mono">${escapeHtml(d.retrieval_mode || "lexical_only")}</span>
     </div>
     <div class="telemetry-row" style="padding-top:4px; border-top: 1px solid hsl(174, 42%, 80%);">
-      <span>Saved vs. Full Library:</span>
-      <strong class="mono" style="color: var(--pass-ink);">${t.savings_vs_full_library_pct}% saved</strong>
+      <span>Top Routing Match:</span>
+      <strong class="mono">${Number(topScore.confidence || 0).toFixed(2)}</strong>
     </div>
   `;
 
