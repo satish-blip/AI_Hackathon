@@ -1,12 +1,12 @@
-# Project 01 (`pre-work` `v2.2`) — 15-Skill Hybrid Lexical + Semantic RRF, Pre-Flight Router & Actuary Test Studio
+# Project 01 (`pre-work` `v2.2`) — 15-Skill Hybrid Lexical + Semantic RRF, Blind Human Arena & Pre-Flight Router
 
-This `pre-work/` directory contains our **15 Actuary-First `v2.2` RAG Skills**, **Optional Hybrid Retrieval (`Lexical + Dense Semantic RRF Fusion`)**, **Anti-Hijacking Pre-Flight Skill-Need Router**, **Common Actuarial Orchestrator (`496 tok`)**, **Retrieval Math & Evaluation Transparency Drawer (`📐`)**, **Technical Architecture Deep-Dive Docs (`.md` + 5-Page `.pdf`)**, **15-Query Side-by-Side Actuary Test Pack (`Actuary_SideBySide_Human_Test_Pack.xlsx`)**, and the **Live Multi-Provider Comparison Studio**.
+This `pre-work/` directory contains our **15 Actuary-First `v2.2` RAG Skills**, **Optional Hybrid Retrieval (`Lexical + Dense Semantic RRF Fusion`)**, **Anti-Hijacking Pre-Flight Skill-Need Router**, **Common Actuarial Orchestrator (`496 tok`)**, **Zero-Leak Blind Human Scoring Mode & Human Preference Database (`🗂️ Human Database`)**, **Technical Architecture Deep-Dive Docs (`.md` + 5-Page `.pdf`)**, **15-Query Side-by-Side Actuary Test Pack (`Actuary_SideBySide_Human_Test_Pack.xlsx`)**, and the **Live Multi-Provider Comparison Studio**.
 
 ---
 
 ## 1. Quick Start — Open the Live Multi-Provider Hybrid-RAG Studio
 
-- **Open Live Web App (GitHub Pages):** **[Launch Actuarial Skill-RAG Live Proof Studio ↗](https://satish-blip.github.io/AI_Hackathon/01-actuarial-skill-rag-assistant/pre-work/app/standalone_studio.html?v=v2.2-human-eval)** *(source at [`app/standalone_studio.html`](./app/standalone_studio.html))*.
+- **Open Live Web App (GitHub Pages):** **[Launch Actuarial Skill-RAG Live Proof Studio ↗](https://satish-blip.github.io/AI_Hackathon/01-actuarial-skill-rag-assistant/pre-work/app/standalone_studio.html?v=v2.3-blind-arena)** *(source at [`app/standalone_studio.html`](./app/standalone_studio.html))*.
 
 ### Key Capabilities in `v2.2`
 1. **15 Specialized P&C Actuarial Skills (`01`–`15`) with Explicit Statistical Equations:** Refined original `01`–`07` (fixing edge cases on loss triangles & Bühlmann-Straub estimators, raising generation cap to `2,800`) and added **8 core P&C workflows (`08`–`15`)**: *Loss Triangles & IBNR, Portfolio Rate Indication, Reinsurance XoL Treaty Pricing, GLM Relativity & Retention Optimization, Portfolio `RARC` & `AvE` Monitoring, Nat Cat `OEP`/`AEP` `PML`, IFRS 17 `LRC`/`LIC`/`RA`, and `ASOP 23` Policy-Claims Data Audit*.
@@ -16,7 +16,7 @@ This `pre-work/` directory contains our **15 Actuary-First `v2.2` RAG Skills**, 
    - **`semantic_only`:** Dense cosine calibrated via `clamp((cos - 0.35) / 0.55, 0, 0.98)`.
    - **`llm_full_catalog`:** Passes **all 15 skills** directly to the Pre-Flight Router LLM.
    - **Graceful Auto-Fallback:** Providers without browser embeddings (`Anthropic`, `Groq`, `DeepSeek`, or blocked custom gateways) automatically fall back to **Lexical + Full-Catalog (All 15) Pre-Flight LLM Router**.
-3. **Retrieval Math & Human-First Evaluation Transparency (`📐 Retrieval Math & Evaluation Method`):** Click the top-right Studio button to inspect exact formulas for `S_lex`, `S_sem`, `RRF_norm`, and `S_hybrid`, along with background on how optional automated model checks work and why we exclude AI-judge scores and token-reduction percentages in favor of practitioner actuary testing.
+3. **Zero-Leak Blind Human Scoring Mode (`🙈 Blind Scoring Mode`) & Preference Database (`🗂️ Human Database`):** Actuaries can type any query, inspect two randomized neutral panels (**Response A** vs. **Response B**) with hidden styling, routing badges, timing, and prompt details until voting, choose the winner (`Response A`, `Response B`, `Tie`, or `Both Weak`), reveal true identities post-vote, persist `{question, output_without_rag, output_with_rag, winner, notes}` to browser `localStorage` (and local `human_evaluations.jsonl` via `server.py`), merge team files, and export to `.xlsx`, `.csv`, or `.jsonl`.
 4. **Dual-Guard Pre-Flight Router:** Separates **`ENFORCE_SKILL`**, **`REFERENCE_ONLY`** (onboarding/governance sign-off via `ONBOARD_OR_GOVERNANCE`), and **`NO_SKILL_NEEDED`** (theory/formulas via `PURE_THEORY_QA`).
 5. **Multi-Provider LLM Support (8 Providers + Locked `50% / 50%` `620px` UI):** Google Gemini, OpenAI, Anthropic Claude, OpenRouter, Groq, Mistral AI, DeepSeek, and Azure/Custom Gateways (`sessionStorage` key isolation).
 6. **15-Query Side-by-Side Actuary Test Pack (`.xlsx`):** Click **🧪 15-Query Actuary Test Pack (.xlsx)** to run all 15 queries across Unassisted Raw vs. Skill-RAG and export `Actuary_SideBySide_Human_Test_Pack.xlsx` with blank human-scoring sheets for actuaries to test and judge directly.
