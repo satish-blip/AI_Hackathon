@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Zero-API-cost schema, actuary-first hygiene, token-budget, Top-1 retrieval,
-Pre-Flight Skill-Need Router & Hybrid RRF verifier (verify_skills_and_tokens.py — v2.2).
+Pre-Flight Skill-Need Router, Hybrid RRF & worked-example arithmetic verifier (verify_skills_and_tokens.py — v2.3).
 """
 
 from __future__ import annotations
 
+import math
 import re
 import sys
 from pathlib import Path
+from statistics import NormalDist
 from typing import List, Tuple
 
 PREWORK_DIR = Path(__file__).resolve().parent.parent
@@ -39,7 +41,7 @@ FORBIDDEN_TECH_PATTERNS = re.compile(
     re.IGNORECASE,
 )
 
-# 73-query Top-1 skill disambiguation suite across all 15 v2.2 actuarial skills
+# Top-1 skill disambiguation suite across all actuarial skills
 BENCHMARK_QUERIES: List[Tuple[str, str]] = [
     ("Build a clean Excel pricing sheet with Inputs, Calculations, and Outputs tabs and no PivotTables", "excel_governance_modeling"),
     ("Create a formula-driven actuarial reserving workbook with color-coded inputs and reconciliation checks", "loss_reserving_triangle_ibnr"),
@@ -129,7 +131,7 @@ BENCHMARK_QUERIES: List[Tuple[str, str]] = [
     ("How do I explain the range of reasonable reserve estimates and uncertainty to board members?", "non_technical_stakeholder_communication"),
 ]
 
-# 24 Pre-Flight Router Gate tests (15 Pricing Actuary Benchmark Queries + rater onboarding + 8 v2.2 domain checks)
+# Pre-Flight Router Gate tests (Pricing Actuary Benchmark Queries + rater onboarding + domain checks)
 ROUTER_GATE_TESTS: List[Tuple[str, str, str]] = [
     ("give me a plan on how can I go about undertsnading the new rater model", "REFERENCE_ONLY", "excel_rater_dependency_graph"),
     ("How do I calculate loss ratio and exposure-adjusted burning cost for a commercial property account?", "NO_SKILL_NEEDED", "actuarial_domain_qa"),
@@ -165,7 +167,7 @@ def main() -> int:
     errors: List[str] = []
 
     print("=" * 102)
-    print("ACTUARIAL SKILL LIBRARY v2.2 — 15-SKILL SCHEMA, NO-CODE HYGIENE & TOKEN BUDGET AUDIT ($0 LOCAL CHECK)")
+    print(f"ACTUARIAL SKILL LIBRARY v2.3 — {len(skill_files)}-SKILL SCHEMA, NO-CODE HYGIENE & TOKEN BUDGET AUDIT ($0 LOCAL CHECK)")
     print("=" * 102)
     print(f"{'Skill File':<42} {'IdxHdr':>7} {'Stg1':>6} {'Stg2':>6} {'LLM_Tot':>8} {'Turn-1 Save':>12}")
     print("-" * 102)
@@ -211,7 +213,7 @@ def main() -> int:
     build_index()
     engine = SkillRAGEngine()
 
-    print(f"\n1) {len(BENCHMARK_QUERIES)}-QUERY 15-SKILL DISAMBIGUATION BENCHMARK")
+    print(f"\n1) {len(BENCHMARK_QUERIES)}-QUERY {len(skill_files)}-SKILL DISAMBIGUATION BENCHMARK")
     print("-" * 102)
     passed = 0
     for query, expected_sid in BENCHMARK_QUERIES:
@@ -311,6 +313,96 @@ def main() -> int:
     else:
         errors.append(f"Direct compute_hybrid_fusion invalid output: {fused}")
 
+    print("\n4) WORKED-EXAMPLE ARITHMETIC CHECKS")
+    print("-" * 102)
+    math_checks = 0
+    math_passed = 0
+
+    def check_skill_number(label: str, filename: str, pattern: str, expected: float, tol: float) -> None:
+        nonlocal math_checks, math_passed
+        math_checks += 1
+        text = (SKILLS_DIR / filename).read_text(encoding="utf-8")
+        m = re.search(pattern, text)
+        if not m:
+            errors.append(f"Worked-example check failed ({label}): pattern not found in {filename}")
+            print(f"[FAIL] {label:<48} | pattern not found in {filename}")
+            return
+        found = float(m.group(1).replace(",", "").replace("−", "-"))
+        if abs(found - expected) <= tol:
+            math_passed += 1
+            print(f"[PASS] {label:<48} | skill={found:g}, calc={expected:.4g} (tol={tol})")
+        else:
+            errors.append(f"Worked-example mismatch ({label}): skill has {found}, expected {expected:.4f} (tol={tol})")
+            print(f"[FAIL] {label:<48} | skill={found:g}, calc={expected:.4g} (tol={tol})")
+
+    def check_formula_unit(label: str, ok: bool, detail: str) -> None:
+        nonlocal math_checks, math_passed
+        math_checks += 1
+        if ok:
+            math_passed += 1
+            print(f"[PASS] {label:<48} | {detail}")
+        else:
+            errors.append(f"Formula unit check failed ({label}): {detail}")
+            print(f"[FAIL] {label:<48} | {detail}")
+
+    # Skill 01: 400,000 * 1.05^3 = 463,050; A3 on-level exposure factor for 365.25 days at 5% = 1.05
+    check_skill_number("Skill 01 trended loss (400k * 1.05^3)", "01_excel_governance_modeling.md", r"`\$([0-9,]+)`\s*,\s*capped", 400_000 * (1.05 ** 3), 1.0)
+    s01_text = (SKILLS_DIR / "01_excel_governance_modeling.md").read_text(encoding="utf-8")
+    a3_factor = (1.0 + 0.05) ** (365.25 / 365.25)
+    check_formula_unit(
+        "Skill 01 (A3) on-level exposure brackets & unit",
+        "^((Proj_MidDate - Hist_MidDate)/365.25)" in s01_text and abs(a3_factor - 1.05) < 1e-9,
+        f"factor={a3_factor:.4f} (expected 1.05)",
+    )
+
+    # Skill 03 (A2): spliced survival at x = u equals p_u
+    s03_text = (SKILLS_DIR / "03_governed_web_app_builder.md").read_text(encoding="utf-8")
+    p_u, u_thr, alpha_hill = 0.15, 250_000.0, 2.2
+    s_at_u = p_u * ((u_thr / u_thr) ** alpha_hill)
+    check_formula_unit(
+        "Skill 03 (A2) spliced survival S(u) = p_u",
+        r"S_{\text{spliced}}(x) = p_u" in s03_text and "(1 - p_u) + p_u" not in s03_text and abs(s_at_u - p_u) < 1e-9,
+        f"S(u)={s_at_u:.4f}, p_u={p_u:.4f}",
+    )
+
+    # Skill 08: CL = 4.2 * 2.00 = 8.40M; BF = 4.2 + 10 * 0.65 * (1 - 1/2) = 7.45M
+    check_skill_number("Skill 08 Chain-Ladder ultimate (4.2 * 2.00)", "08_loss_reserving_triangle_ibnr.md", r"\\hat\{U\}_\{\\text\{CL\}\}\s*=\s*([0-9.]+)", 4.2 * 2.00, 0.01)
+    check_skill_number("Skill 08 Bornhuetter-Ferguson ultimate", "08_loss_reserving_triangle_ibnr.md", r"\\hat\{U\}_\{\\text\{BF\}\}\s*=\s*([0-9.]+)", 4.2 + 10.0 * 0.65 * (1.0 - 1.0 / 2.00), 0.01)
+
+    # Skill 09: 0.74/0.77 - 1 = -3.9%; 0.79/0.77 - 1 = +2.6%; sqrt(600/1082) = 74.5%; PLR = 69.0%
+    check_skill_number("Skill 09 indicated change (0.74/0.77 - 1)", "09_rate_indication_onlevel_trending.md", r"\\frac\{0\.74\}\{0\.77\}\s*-\s*1\s*=\s*([+-]?[0-9.]+)\\%", (0.74 / 0.77 - 1.0) * 100.0, 0.1)
+    check_skill_number("Skill 09 indicated change (0.79/0.77 - 1)", "09_rate_indication_onlevel_trending.md", r"66% NonCat`\s*\$\\to\s*([+-]?[0-9.]+)\\%", (0.79 / 0.77 - 1.0) * 100.0, 0.1)
+    check_skill_number("Skill 09 classical credibility sqrt(600/1082)", "09_rate_indication_onlevel_trending.md", r"Z\s*=\s*\\sqrt\{600/1082\}\s*=\s*([0-9.]+)\\%", math.sqrt(600.0 / 1082.0) * 100.0, 0.1)
+    check_skill_number("Skill 09 full PLR (1 - 0.08 - 0.18 - 0.05)", "09_rate_indication_onlevel_trending.md", r"full `PLR = 1 - 0\.08 - 0\.18 - 0\.05 = ([0-9.]+)%", (1.0 - 0.08 - 0.18 - 0.05) * 100.0, 0.1)
+
+    # Skill 10: layer(6.5*1.15, 5 xs 5) = 2.475M (+65.0% vs 1.5M); 1/1.08 = 0.9259
+    untrend_10 = min(5.0, max(0.0, 6.5 - 5.0))
+    trend_10 = min(5.0, max(0.0, 6.5 * 1.15 - 5.0))
+    check_skill_number("Skill 10 trended layer loss (5M xs 5M)", "10_reinsurance_treaty_xol_pricing.md", r"Layer Loss = `\$([0-9.]+)M`", trend_10, 0.005)
+    check_skill_number("Skill 10 leveraged trend % increase", "10_reinsurance_treaty_xol_pricing.md", r"`([+-][0-9.]+)%` leveraged increase", (trend_10 / untrend_10 - 1.0) * 100.0, 0.1)
+    check_skill_number("Skill 10 paid reinstatement factor (1/1.08)", "10_reinsurance_treaty_xol_pricing.md", r"1 / 1\.08 = ([0-9.]+)", 1.0 / 1.08, 0.0005)
+
+    # Skill 12: 100 * 1.08 * 0.97 = 104.76k; 112 / 104.76 - 1 = +6.91%
+    as_if_12 = 100.0 * 1.08 * 0.97
+    check_skill_number("Skill 12 as-if premium (100 * 1.08 * 0.97)", "12_portfolio_monitoring_ave_pack.md", r"P_\{\\text\{as-if\}\} =\$\s*`\$([0-9.]+)k`", as_if_12, 0.01)
+    check_skill_number("Skill 12 RARC (112 / 104.76 - 1)", "12_portfolio_monitoring_ave_pack.md", r"\\text\{RARC\}\s*=\s*([+-]?[0-9.]+)\\%", (112.0 / as_if_12 - 1.0) * 100.0, 0.01)
+
+    # Skill 13: floor(10,000 / 250) = 40
+    check_skill_number("Skill 13 1-in-250 YLT rank floor(10000/250)", "13_catastrophe_pml_accumulation.md", r"r_\{250\}\s*=\s*([0-9]+)\$", float(10_000 // 250), 0.0)
+
+    # Skill 14: PV of 10/6/4M at t=0.5/1.5/2.5 at 4%; Lognormal RA at CoV 15%, alpha=75%
+    pv_14 = 10.0 / (1.04 ** 0.5) + 6.0 / (1.04 ** 1.5) + 4.0 / (1.04 ** 2.5)
+    sigma_ln_14 = math.sqrt(math.log(1.0 + 0.15 ** 2))
+    ra_14 = pv_14 * (math.exp(NormalDist().inv_cdf(0.75) * sigma_ln_14 - 0.5 * (sigma_ln_14 ** 2)) - 1.0)
+    tot_14 = pv_14 + ra_14
+    check_skill_number("Skill 14 discounted BEL PV (10/6/4M @ 4%)", "14_ifrs17_paa_gmm_valuation.md", r"\\text\{PV\}_\{\\text\{BEL\}\} =\$\s*`\$([0-9.]+)M`", pv_14, 0.01)
+    check_skill_number("Skill 14 Lognormal RA (CoV 15%, 75th pct)", "14_ifrs17_paa_gmm_valuation.md", r"\\text\{RA\} =\$\s*`\$([0-9.]+)M`", ra_14, 0.01)
+    check_skill_number("Skill 14 Total LIC (BEL + RA)", "14_ifrs17_paa_gmm_valuation.md", r"`Total LIC = \$([0-9.]+)M`", tot_14, 0.01)
+
+    # Skill 16: 12 * (1 - 0.21) = 9.48 (skill shows 9.5 at 1 decimal)
+    check_skill_number("Skill 16 after-tax impact (12 * (1 - 0.21))", "16_non_technical_stakeholder_communication.md", r"`[−-]\$([0-9.]+)M`", 12.0 * (1.0 - 0.21), 0.05)
+
+    print(f"Worked-Example & Formula Checks: {math_passed}/{math_checks}")
     print("-" * 102)
     if errors:
         print("\nVALIDATION ERRORS:", file=sys.stderr)
@@ -318,7 +410,11 @@ def main() -> int:
             print(f"  - {err}", file=sys.stderr)
         return 1
 
-    print("\nOVERALL STATUS: PASS (All 15 v2.2 actuary-first schemas, budgets, 73 disambiguations, 24 Router gates & Hybrid RRF verified)")
+    print(
+        f"\nOVERALL STATUS: PASS (All {len(skill_files)} v2.3 actuary-first schemas, budgets, "
+        f"{len(BENCHMARK_QUERIES)} disambiguations, {len(ROUTER_GATE_TESTS)} Router gates, "
+        f"Hybrid RRF & {math_passed}/{math_checks} worked-example math checks verified)"
+    )
     return 0
 
 

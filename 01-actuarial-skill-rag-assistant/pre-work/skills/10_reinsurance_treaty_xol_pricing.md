@@ -1,16 +1,18 @@
 ---
 skill_id: reinsurance_treaty_xol_pricing
 title: Reinsurance Excess-of-Loss (XoL) & Quota-Share Treaty Pricing
-version: "2.2"
-domain: Reinsurance Per-Risk / Cat XoL Experience + Exposure Pricing & Treaty Commissions
+version: "2.3"
+owner: "TBD"
+last_peer_review: "TBD"
+sources: ["Clark (Basics of Reinsurance Pricing)", "Swiss Re Exposure Rating"]
+domain: Reinsurance XoL Experience + Exposure Pricing & Treaties
 output_artifacts: ["treaty_xol_pricing.xlsx", "reinsurance_pricing_sheet.md"]
 intent_summary: >
-  Price P&C Excess-of-Loss (XoL) layers and Quota-Share treaties in governed Excel sheets—combining
-  ground-up trended layer burn (leveraged excess trend), ILF / Riebesell exposure rating,
-  credibility blending, paid/free reinstatements, and sliding-scale commissions.
+  Price P&C Excess-of-Loss (XoL) layers and Quota-Share treaties in Excel—combining
+  ground-up trended burn, ILF/Riebesell exposure rating, credibility, reinstatements, and sliding commissions.
 when_not_to_use: >
-  Do NOT enforce for extracting slip wordings/towers without layer pricing (use policy_document_analyzer)
-  or purely conceptual hours-clause / reinstatement questions (use actuarial_domain_qa).
+  Not for slip wording extraction without layer pricing (use policy_document_analyzer)
+  or conceptual hours-clause/reinstatement Q&A (use actuarial_domain_qa).
 trigger_queries:
   - "Build an Excess-of-Loss treaty pricing model blending experience burn and ILF exposure rating for a 10M xs 5M layer"
   - "Price a property per-risk XoL layer with ground-up trended claims, limit profile exposure rating, and 1@100% reinstatement"
@@ -46,11 +48,13 @@ Deliver a governed **Reinsurance Treaty Pricing Blueprint** with tab architectur
 5. **`05_Control_Checks`:** Layer bounds `0 <= Layer_Loss <= L`, `Exposure Factor` monotonicity, and `Aggregate Exhaustion = L * (1 + K_reinst)`.
 
 ### 2. Required Reinsurance Pricing & Statistical Formulas
-- **Leveraged Ground-Up Claim Trend & ALAE Allocation (NEVER trend layer losses directly!):**
+- **Leveraged Ground-Up Claim Trend & ALAE Allocation (always trend ground-up before applying the layer):**
 
 $$
 X_{i}^{\text{trend}} = X_{i}^{\text{GU}} \cdot (1 + \tau)^{t_i}, \qquad Y_i^{\text{ind}} = \min(L, \max(0, X_i^{\text{trend}} - A))
 $$
+
+  Trending from the ground up captures leveraged excess inflation when fixed attachment $A$ pushes more loss into the layer.
 
   - *ALAE Included in Limit:* $Y_i = \min(L, \max(0, X_i^{\text{trend}} + \text{ALAE}_i^{\text{trend}} - A))$.
   - *ALAE Pro-Rata in Addition:* $Y_i = Y_i^{\text{ind}} \cdot \left(1 + \frac{\text{ALAE}_i^{\text{trend}}}{X_i^{\text{trend}}}\right)$.
@@ -71,5 +75,5 @@ $$
 - **Quota-Share Sliding-Scale Commission (when applicable):** $C_{\text{slide}}(\text{LR}) = \text{clip}(C_{\max} - s \cdot \max(0, \text{LR} - \text{LR}_{\min}), C_{\min}, C_{\max})$.
 
 ### 3. Mandatory Worked Spot-Check & Reconciliation Controls
-- Show a **2-line numerical check**: e.g., `$6.5M` claim trended $15\%$ $\to$ `$7.475M` into `5M xs 5M` $\implies$ Layer Loss = `$2.475M` (`+49.5%` leveraged increase vs. `$1.5M` un-trended!); plus pure `ROL = 8.0%` with `1 @ 100%` paid reinstatement ($c=1.0$) reducing base `ROL` by $1 / 1.08 = 0.9259$.
+- Show a **2-line numerical check**: e.g., `$6.5M` claim trended $15\%$ $\to$ `$7.475M` into `5M xs 5M` $\implies$ Layer Loss = `$2.475M` (`+65.0%` leveraged increase vs. `$1.5M` un-trended); plus pure `ROL = 8.0%` with `1 @ 100%` paid reinstatement ($c=1.0$) reducing base `ROL` by $1 / 1.08 = 0.9259$.
 - Verify `Layer_Loss <= Layer_Limit` on every claim row and `Exposure_Factor in [0%, 100%]` on every profile band.

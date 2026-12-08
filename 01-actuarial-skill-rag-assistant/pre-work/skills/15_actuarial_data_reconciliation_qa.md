@@ -1,16 +1,18 @@
 ---
 skill_id: actuarial_data_reconciliation_qa
 title: Pre-Modeling Policy-to-Claims Exposure & Data Hygiene Auditor
-version: "2.2"
-domain: P&C Actuarial Data Governance, Policy-Claims Reconciliation & Earned Exposure Checks
+version: "2.3"
+owner: "TBD"
+last_peer_review: "TBD"
+sources: ["ASOP 23", "NAIC Schedule P"]
+domain: P&C ASOP 23 Data Governance & Policy-Claims Reconciliation
 output_artifacts: ["data_reconciliation_audit.xlsx", "asop23_data_quality_log.md"]
 intent_summary: >
   Design ASOP 23 pre-modeling data quality and reconciliation workbooks joining Policy/Exposure
-  tables to Claims extracts—verifying day-count earned exposures, coverage-date bounds,
-  orphan claims, duplicate transactions, and General Ledger tie-outs.
+  tables to Claims extracts—verifying day-count earned exposures, date bounds, orphan claims, and GL tie-outs.
 when_not_to_use: >
-  Do NOT enforce for single-PDF carrier loss run extraction without Policy-to-Claims relational
-  joins (use loss_run_extractor) or conceptual pricing questions (use actuarial_domain_qa).
+  Not for single-PDF loss run extraction without relational joins (use loss_run_extractor)
+  or conceptual pricing Q&A (use actuarial_domain_qa).
 trigger_queries:
   - "Build an ASOP 23 pre-modeling data quality and reconciliation workbook joining our policy exposure table and claims extract"
   - "Audit our policy and claims extracts in Excel for orphan claims, accidents outside effective dates, and earned exposure errors"

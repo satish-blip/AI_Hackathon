@@ -1,17 +1,18 @@
 ---
 skill_id: actuarial_domain_qa
 title: P&C Actuarial Methodology & Pricing Q&A Advisor
-version: "2.2"
-domain: P&C Pricing, Reserving, Credibility, Reinsurance & Actuarial Theory Q&A
+version: "2.3"
+owner: "TBD"
+last_peer_review: "TBD"
+sources: ["Werner & Modlin", "Friedland", "ASOP 13", "ASOP 25", "ASOP 43"]
+domain: P&C Pricing, Reserving, Credibility & Reinsurance Q&A
 output_artifacts: ["actuarial_advisory_note.md"]
 intent_summary: >
-  Answer conceptual, mathematical, pricing, reserving, credibility, and reinsurance
-  P&C actuarial questions directly in a single crisp turn with front-loaded governing formulas,
-  closed-form parameter estimators, a compact worked numerical check, and portfolio caveats.
+  Answer conceptual and mathematical P&C actuarial questions in one crisp turn with
+  governing formulas, estimators, a compact worked check, and practical caveats.
 when_not_to_use: >
-  Do NOT use when the actuary explicitly asks to build or structure an Excel workbook,
-  loss triangle model, rate indication sheet, XoL pricing model, GLM dislocation table,
-  PowerPoint storyboard, interactive web tool, policy slip extraction, or loss run tie-out.
+  Not when asked to build an Excel workbook, loss triangle, rate indication, XoL model,
+  GLM table, PPT storyboard, web tool, slip extraction, or loss run tie-out.
 trigger_queries:
   - "Why does Chain-Ladder overreact on immature casualty cohorts compared to Bornhuetter-Ferguson?"
   - "How should we structure Bühlmann-Straub credibility blending between account experience and book manual rates?"

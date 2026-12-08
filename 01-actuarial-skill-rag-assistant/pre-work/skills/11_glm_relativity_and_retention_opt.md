@@ -1,16 +1,18 @@
 ---
 skill_id: glm_relativity_and_retention_opt
 title: GLM Relativity Review, Off-Balance & Retention Elasticity Optimizer
-version: "2.2"
-domain: P&C Predictive Modeling (GLM/GBM), Relativity Re-Leveling, Dislocation & Retention
+version: "2.3"
+owner: "TBD"
+last_peer_review: "TBD"
+sources: ["Goldburd, Khare & Tevet (CAS Monograph 5)", "ASOP 12"]
+domain: P&C Predictive Modeling (GLM/GBM), Off-Balance & Retention
 output_artifacts: ["glm_relativity_dislocation.xlsx", "pricing_optimization_plan.md"]
 intent_summary: >
-  Structure P&C Generalized Linear Model (GLM/GBM) relativity review tables, base-level
-  normalization, revenue-neutral off-balance factors, double-lift validation, policyholder
-  dislocation histograms, and logistic renewal retention / conversion elasticity trade-offs.
+  Structure P&C GLM/GBM relativity review tables, base-level centering, revenue-neutral
+  off-balance factors, double-lift validation, dislocation histograms, and logistic retention trade-offs.
 when_not_to_use: >
-  Do NOT enforce when tracing VLOOKUP formulas in an existing Excel rater (use excel_rater_dependency_graph)
-  or answering conceptual Poisson vs. Negative Binomial questions (use actuarial_domain_qa).
+  Not for tracing VLOOKUP formulas in an Excel rater (use excel_rater_dependency_graph)
+  or conceptual Poisson vs. Negative Binomial Q&A (use actuarial_domain_qa).
 trigger_queries:
   - "Price a motor or property renewal book with GLM relativity updates, dislocation caps, and retention elasticity"
   - "Build a GLM relativity selection workbook with modeled vs current relativities, SEs, credibility, and off-balance factor"

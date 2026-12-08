@@ -1,7 +1,10 @@
 ---
 skill_id: policy_document_analyzer
 title: Actuarial Insurance Policy, Slip & Tower Analyzer
-version: "2.2"
+version: "2.3"
+owner: "TBD"
+last_peer_review: "TBD"
+sources: ["IUA / LMA Slip Standards", "CAS Reinsurance Pricing"]
 domain: P&C & Reinsurance Policy Wording, Slip & Tower Review
 output_artifacts: ["policy_analysis.xlsx", "actuarial_slip_summary.md"]
 intent_summary: >
