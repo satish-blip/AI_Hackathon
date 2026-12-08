@@ -47,12 +47,16 @@ Present a governed **Actuarial Tool Specification & Verification Plan** (output 
 
 ### 2. Required Statistical & Dual-Estimator Calculation Formulas
 Always cross-check primary fits against an independent closed-form estimator to catch log-vs-dollar scale bugs:
-- **Lognormal Dual Check:** MLE $\hat{\mu}_{\text{MLE}} = \frac{1}{n}\sum \ln X_i,\; \hat{\sigma}^2_{\text{MLE}} = \frac{1}{n}\sum (\ln X_i - \hat{\mu})^2$ vs. Method of Moments $\hat{\sigma}^2_{\text{MoM}} = \ln\!\left(1 + \frac{s^2}{\bar{X}^2}\right),\; \hat{\mu}_{\text{MoM}} = \ln \bar{X} - \frac{1}{2}\hat{\sigma}^2_{\text{MoM}}$.
+- **Lognormal Dual Check:** MLE $\hat{\mu}_{\text{MLE}} = \frac{1}{n}\sum \ln X_i, \hat{\sigma}^2_{\text{MLE}} = \frac{1}{n}\sum (\ln X_i - \hat{\mu})^2$ vs. Method of Moments $\hat{\sigma}^2_{\text{MoM}} = \ln\left(1 + \frac{s^2}{\bar{X}^2}\right), \hat{\mu}_{\text{MoM}} = \ln \bar{X} - \frac{1}{2}\hat{\sigma}^2_{\text{MoM}}$.
 - **Gamma Method of Moments:** Shape $\hat{\alpha} = \bar{X}^2 / s^2$, Scale $\hat{\theta} = s^2 / \bar{X}$.
 - **Pareto Tail / Hill Estimator ($X_i > u$, $n_u$ excess claims):**
-  $$\hat{\alpha}_{\text{Hill}} = \frac{n_u}{\sum_{X_i > u} \ln(X_i / u)}, \qquad \text{SE}(\hat{\alpha}) = \frac{\hat{\alpha}_{\text{Hill}}}{\sqrt{n_u}}, \qquad S_{\text{spliced}}(x) = (1 - p_u) + p_u \left(\frac{u}{x}\right)^{\hat{\alpha}} \;\;(x \ge u)$$
+
+$$
+\hat{\alpha}_{\text{Hill}} = \frac{n_u}{\sum_{X_i > u} \ln(X_i / u)}, \qquad \text{SE}(\hat{\alpha}) = \frac{\hat{\alpha}_{\text{Hill}}}{\sqrt{n_u}}, \qquad S_{\text{spliced}}(x) = (1 - p_u) + p_u \left(\frac{u}{x}\right)^{\hat{\alpha}} (x \ge u)
+$$
+
   where empirical tail weight $p_u = n_u / n$ (or body survival $1 - F_{\text{body}}(u)$).
-- **Risk Metrics (`VaR` & `TVaR`) & Layer Capping:** Empirical/simulated $\text{VaR}_q = X_{(\lceil qN \rceil)}$, $\text{TVaR}_q = \frac{1}{N - \lceil qN \rceil + 1}\sum_{j=\lceil qN \rceil}^N X_{(j)}$, and Layer Loss $Y_i = \min(L,\, \max(0, X_i - A))$.
+- **Risk Metrics (`VaR` & `TVaR`) & Layer Capping:** Empirical/simulated $\text{VaR}_q = X_{(\lceil qN \rceil)}$, $\text{TVaR}_q = \frac{1}{N - \lceil qN \rceil + 1}\sum_{j=\lceil qN \rceil}^N X_{(j)}$, and Layer Loss $Y_i = \min(L, \max(0, X_i - A))$.
 
 ### 3. `ⓘ` Diagnostic Guides, `AUDIT_TRAIL.md` & Excel Mirror Parity
 - Include `ⓘ` reading rules on every plot (e.g., upward linear Mean Excess $e(u) = \mathbb{E}[X - u \mid X > u]$ confirms heavy Pareto tail; Hill stability plateau guides $u$).

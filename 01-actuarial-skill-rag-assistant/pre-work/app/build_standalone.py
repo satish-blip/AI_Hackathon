@@ -68,7 +68,7 @@ def build_standalone() -> None:
   <style>
 {css}
   .math-inline {{ font-family: "Cambria Math", "Times New Roman", Georgia, serif; font-style: italic; padding: 0 2px; }}
-  .katex-display {{ margin: 10px 0 !important; overflow-x: auto; overflow-y: hidden; padding: 4px 0; }}
+  .katex-display {{ margin: 10px 0 !important; overflow-x: auto; overflow-y: hidden; padding: 4px 8px; max-width: 100%; box-sizing: border-box; }}
   </style>
 </head>
 <body>
@@ -94,6 +94,9 @@ def build_standalone() -> None:
         <button class="btn-secondary-link" onclick="toggleBenchmarkDrawer()">
           🧪 15-Query Actuary Test Pack (.xlsx)
         </button>
+        <a class="btn-secondary-link" href="../docs/How-Actuarial-Skill-RAG-Works-Plain-English-Guide.pdf" target="_blank" rel="noopener">
+          📖 Plain-English Guide PDF ↗
+        </a>
         <a class="btn-secondary-link" href="../docs/Actuarial-Skill-RAG-Pipeline-Architecture.pdf" target="_blank" rel="noopener">
           Pipeline Architecture PDF ↗
         </a>
@@ -370,6 +373,9 @@ def build_standalone() -> None:
 
     <!-- Zone 2B: Zero-Leak Blind Human Vote Panel -->
     <section id="blind-vote-panel" class="blind-vote-panel" style="display:none;" aria-label="Blind Human Vote Panel"></section>
+
+    <!-- Zone 2C: Full-Width Generated Deliverable Workbench (.xlsx / .pptx / Dependency Graph) -->
+    <section id="artifact-workbench" class="artifact-workbench" style="display:none;" aria-label="Generated Deliverable Workbench"></section>
 
     <!-- Zone 3: Live Reactive 3-Lane Pipeline SVG View -->
     <section class="svg-pipeline-card" id="pipeline-svg-section" aria-labelledby="svg-heading">
@@ -720,6 +726,32 @@ def build_standalone() -> None:
     const REVIEWER_PREFS_KEY = "actuarial_skill_rag_reviewer_prefs_v1";
     let humanDb = [];
 
+    const SKILL_PRIMARY_ARTIFACT = {{
+      consulting_ppt_builder: "pptx",
+      excel_rater_dependency_graph: "graph",
+      actuarial_domain_qa: ""
+    }};
+
+    function defaultArtifactState() {{
+      return {{
+        status: "idle",
+        type: "",
+        skillId: "",
+        model: "",
+        latencyMs: 0,
+        filename: "",
+        spec: null,
+        activeTabIdx: 0,
+        activeSlideIdx: 0,
+        selectedNodeId: "",
+        sliderValues: {{}},
+        showFormulas: false,
+        dagViewTab: "dag",
+        rawJson: "",
+        error: ""
+      }};
+    }}
+
     let appState = {{
       phase: "idle",
       mode: "open",
@@ -730,6 +762,7 @@ def build_standalone() -> None:
       blind: {{ ragIsLeft: false, voted: false, revealed: false, choice: "", savedRecordId: "", inspectedDbId: "" }},
       left: {{ status: "blank", text: "", promptSent: "", latencyMs: 0, inTok: 0, outTok: 0, model: "", failoverNote: "", timestamp: "", error: "" }},
       right: {{ status: "blank", text: "", promptSent: "", latencyMs: 0, inTok: 0, outTok: 0, model: "", failoverNote: "", timestamp: "", error: "", awaitingStage2: false, userStage1Reply: "" }},
+      artifact: defaultArtifactState(),
       logs: []
     }};
 
@@ -777,11 +810,11 @@ def build_standalone() -> None:
     }}
 
     function renderTexToken(tex, displayMode) {{
-      const cleanTex = String(tex || "").trim();
+      const cleanTex = String(tex || "").replace(/&#36;/g, "\\\\$").trim();
       if (!cleanTex) return "";
       if (typeof window.katex !== "undefined" && window.katex.renderToString) {{
         try {{
-          return window.katex.renderToString(cleanTex, {{ displayMode, throwOnError: false, strict: "ignore" }});
+          return window.katex.renderToString(cleanTex, {{ displayMode, throwOnError: true, strict: "ignore" }});
         }} catch (_) {{}}
       }}
       return latexFallbackToHtml(cleanTex, displayMode);
@@ -789,35 +822,52 @@ def build_standalone() -> None:
 
     function renderMarkdown(md) {{
       if (!md) return "";
-      let text = String(md);
-      const tokens = [];
-      const stash = (htmlStr) => {{
-        const id = `@@TOK_${{tokens.length}}@@`;
-        tokens.push(htmlStr);
+      let text = String(md).replace(/\\r\\n?/g, "\\n");
+      const blockTokens = [];
+      const inlineTokens = [];
+      const stashBlock = (htmlStr) => {{
+        const id = `@@BTOK${{blockTokens.length}}@@`;
+        blockTokens.push(htmlStr);
+        return `\\n\\n${{id}}\\n\\n`;
+      }};
+      const stashInline = (htmlStr) => {{
+        const id = `@@ITOK${{inlineTokens.length}}@@`;
+        inlineTokens.push(htmlStr);
         return id;
       }};
 
       text = text.replace(/```([a-zA-Z0-9_-]*)\\n([\\s\\S]*?)```/g, (_, _lang, code) => {{
-        return stash(`<pre><code>${{esc(code.trim())}}</code></pre>`);
+        return stashBlock(`<pre><code>${{esc(code.trim())}}</code></pre>`);
       }});
-      text = text.replace(/\\$\\$([\\s\\S]+?)\\$\\$/g, (_, math) => stash(renderTexToken(math, true)));
-      text = text.replace(/\\\\\\[([\\s\\S]+?)\\\\\\]/g, (_, math) => stash(renderTexToken(math, true)));
-      text = text.replace(/\\\\\\$(?=\\d)/g, "&#36;");
-      text = text.replace(/\\\\\\(([\\s\\S]+?)\\\\\\)/g, (_, math) => stash(renderTexToken(math, false)));
-      text = text.replace(/\\$([^\\$\\n]+?)\\$/g, (full, inner) => {{
-        const t = inner.trim();
-        if (/^\\d[\\d,.]*\\s*(k|m|b|%|million|billion)?$/i.test(t) && !/[\\\\_^=<>+*/]/.test(t)) return full;
-        return stash(renderTexToken(t, false));
+      text = text.replace(/\\$`([^`\\n]+?)`\\$/g, (_, math) => stashInline(renderTexToken(math, false)));
+      text = text.replace(/`([^`\\n]+)`/g, (_, code) => {{
+        return stashInline(`<code>${{esc(code)}}</code>`);
       }});
+      text = text.replace(/\\$\\$([\\s\\S]+?)\\$\\$/g, (_, math) => stashBlock(renderTexToken(math, true)));
+      text = text.replace(/\\\\\\[([\\s\\S]+?)\\\\\\]/g, (_, math) => stashBlock(renderTexToken(math, true)));
+      text = text.replace(/\\\\\\(([\\s\\S]+?)\\\\\\)/g, (_, math) => stashInline(renderTexToken(math, false)));
+      text = text.replace(/(?<!\\\\)\\$(?!\\s)((?:\\\\\\$|[^$\\n])+?)(?<!\\s)\\$(?!\\d)/g, (_, inner) => {{
+        return stashInline(renderTexToken(inner.trim(), false));
+      }});
+      text = text.replace(/\\\\\\$/g, "$");
 
-      let safe = esc(text).replace(/&amp;#36;/g, "$");
+      let safe = esc(text);
       const lines = safe.split("\\n");
       const outLines = [];
       let i = 0;
       while (i < lines.length) {{
         if (/^\\s*[-*_]{{3,}}\\s*$/.test(lines[i])) {{
-          outLines.push("<hr/>");
+          outLines.push("", "<hr/>", "");
           i++;
+          continue;
+        }}
+        if (/^\\s*&gt;\\s?/.test(lines[i])) {{
+          const qLines = [];
+          while (i < lines.length && /^\\s*&gt;\\s?/.test(lines[i])) {{
+            qLines.push(formatInline(lines[i].replace(/^\\s*&gt;\\s?/, "")));
+            i++;
+          }}
+          outLines.push("", `<blockquote>${{qLines.join("<br/>")}}</blockquote>`, "");
           continue;
         }}
         if (lines[i].trim().startsWith("|") && i + 1 < lines.length && /^\\|[\\s:-]+\\|/.test(lines[i + 1].trim())) {{
@@ -829,7 +879,7 @@ def build_standalone() -> None:
             bodyRows.push(`<tr>${{cells}}</tr>`);
             i++;
           }}
-          outLines.push(`<div class="table-scroll-wrap"><table><thead><tr>${{headers}}</tr></thead><tbody>${{bodyRows.join("")}}</tbody></table></div>`);
+          outLines.push("", `<div class="table-scroll-wrap"><table><thead><tr>${{headers}}</tr></thead><tbody>${{bodyRows.join("")}}</tbody></table></div>`, "");
           continue;
         }}
         outLines.push(lines[i]);
@@ -837,38 +887,49 @@ def build_standalone() -> None:
       }}
 
       let html = outLines.join("\\n");
-      html = html.replace(/^####\\s+(.*)$/gm, "<h4>$1</h4>");
-      html = html.replace(/^###\\s+(.*)$/gm, "<h3>$1</h3>");
-      html = html.replace(/^##\\s+(.*)$/gm, "<h2>$1</h2>");
-      html = html.replace(/^#\\s+(.*)$/gm, "<h1>$1</h1>");
+      html = html.replace(/^(#{{1,6}})\\s+(.*)$/gm, (_, hashes, t) => {{
+        const lvl = hashes.length;
+        return `\\n\\n<h${{lvl}}>${{formatInline(t)}}</h${{lvl}}>\\n\\n`;
+      }});
 
-      html = html.replace(/^(?:\\s*[-*]\\s+.+\\n?)+/gm, block => {{
-        const items = block.trim().split("\\n").map(l => `<li>${{formatInline(l.replace(/^\\s*[-*]\\s+/, ""))}}</li>`).join("");
-        return `<ul>${{items}}</ul>\\n`;
+      html = html.replace(/^(?:\\s*(?:[-*]|•)\\s+.+\\n?)+/gm, block => {{
+        const items = block.trim().split("\\n").map(l => {{
+          const isSub = /^\\s{{2,}}(?:[-*]|•)\\s+/.test(l);
+          const content = formatInline(l.replace(/^\\s*(?:[-*]|•)\\s+/, ""));
+          return `<li${{isSub ? ' class="sub-li"' : ""}}>${{content}}</li>`;
+        }}).join("");
+        return `\\n\\n<ul>${{items}}</ul>\\n\\n`;
       }});
       html = html.replace(/^(?:\\s*\\d+\\.\\s+.+\\n?)+/gm, block => {{
         const items = block.trim().split("\\n").map(l => `<li>${{formatInline(l.replace(/^\\s*\\d+\\.\\s+/, ""))}}</li>`).join("");
-        return `<ol>${{items}}</ol>\\n`;
+        return `\\n\\n<ol>${{items}}</ol>\\n\\n`;
       }});
 
       html = html.split(/\\n{{2,}}/).map(chunk => {{
         const c = chunk.trim();
         if (!c) return "";
-        if (/^<(h[1-4]|ul|ol|table|pre|hr|div)|^@@TOK_/.test(c)) return c;
+        if (/^<(h[1-6]|ul|ol|table|pre|hr|div|blockquote)\\b/.test(c) || /^@@BTOK\\d+@@$/.test(c)) return c;
         return `<p>${{formatInline(c).replace(/\\n/g, "<br/>")}}</p>`;
       }}).join("\\n");
 
-      tokens.forEach((tokHtml, idx) => {{
-        html = html.split(`@@TOK_${{idx}}@@`).join(tokHtml);
+      blockTokens.forEach((tokHtml, idx) => {{
+        html = html.split(`@@BTOK${{idx}}@@`).join(tokHtml);
+      }});
+      inlineTokens.forEach((tokHtml, idx) => {{
+        html = html.split(`@@ITOK${{idx}}@@`).join(tokHtml);
       }});
       return html;
     }}
 
     function formatInline(s) {{
       return s
-        .replace(/`([^`]+)`/g, "<code>$1</code>")
-        .replace(/\\*\\*([^*]+)\\*\\*/g, "<strong>$1</strong>")
-        .replace(/\\*([^*]+)\\*/g, "<em>$1</em>");
+        .replace(/\\[([^\\]\\n]+)\\]\\((https?:\\/\\/[^\\s)]+)\\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+        .replace(/~~([^~\\n]+?)~~/g, "<del>$1</del>")
+        .replace(/\\*\\*\\*([^*\\n]+?)\\*\\*\\*/g, "<strong><em>$1</em></strong>")
+        .replace(/\\*\\*([^\\n*]+?(?:\\*(?!\\*)[^\\n*]*)*)\\*\\*/g, "<strong>$1</strong>")
+        .replace(/(?<![a-zA-Z0-9])__([^_\\n]+?)__(?![a-zA-Z0-9])/g, "<strong>$1</strong>")
+        .replace(/(?<!\\*)\\*(?!\\s)([^*\\n]+?)(?<!\\s)\\*(?!\\*)/g, "<em>$1</em>")
+        .replace(/(?<![a-zA-Z0-9])_(?!\\s)([^_\\n]+?)(?<!\\s)_(?![a-zA-Z0-9])/g, "<em>$1</em>");
     }}
 
     /* =========================================================================
@@ -1291,33 +1352,71 @@ USER QUESTION: "${{query}}"
 
 Return ONLY valid JSON: {{"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEEDED","skill_id":"skill_id_here","reason":"one concise sentence"}}`;
 
+      const regexFlags = {{
+        onboardOrGov: ONBOARD_OR_GOVERNANCE_RX.test(query),
+        pureTheory: PURE_THEORY_QA_RX.test(query),
+        explicitDeliverable: EXPLICIT_DELIVERABLE_RX.test(query)
+      }};
       const ctrl = new AbortController();
-      const tId = setTimeout(() => ctrl.abort("ROUTER_TIMEOUT"), 6500);
+      const tId = setTimeout(() => ctrl.abort("ROUTER_TIMEOUT"), 10000);
       const onParent = () => ctrl.abort("USER_STOPPED");
       if (parentSignal) parentSignal.addEventListener("abort", onParent, {{ once: true }});
 
+      const cfg = PROVIDER_CATALOG[providerId] || PROVIDER_CATALOG.gemini;
+      const fastModel = lastWorkingModelByProvider[providerId] || cfg.fastModel || getSelectedModel();
+      const baseTrace = {{
+        candidateScope: candidateScopeLabel,
+        prompt: routerPrompt,
+        modelRequested: fastModel,
+        modelUsed: "",
+        latencyMs: 0,
+        rawResponse: "",
+        parsedJson: null,
+        llmDecision: "",
+        llmSkillId: "",
+        finalDecision: baseRouting.router_decision,
+        finalSkillId: baseRouting.routed_skill_id,
+        regexFlags,
+        vetoApplied: false,
+        vetoNote: "",
+        fallbackReason: ""
+      }};
+
       try {{
-        const cfg = PROVIDER_CATALOG[providerId] || PROVIDER_CATALOG.gemini;
-        const fastModel = lastWorkingModelByProvider[providerId] || cfg.fastModel || getSelectedModel();
         const res = await callLLMWithFailover({{
           providerId,
           apiKey,
           requestedModel: fastModel,
           systemInstruction: "",
           userPrompt: routerPrompt,
-          maxOutputTokens: 120,
+          maxOutputTokens: 350,
+          timeoutMs: 10000,
           parentSignal: ctrl.signal
         }});
         clearTimeout(tId);
         if (parentSignal) parentSignal.removeEventListener("abort", onParent);
-        const m = String(res.text || "").match(/\\{{[\\s\\S]*\\}}/);
-        if (!m) return baseRouting;
+        baseTrace.modelUsed = res.modelUsed;
+        baseTrace.latencyMs = res.latencyMs;
+        baseTrace.rawResponse = String(res.text || "");
+        const m = baseTrace.rawResponse.match(/\\{{[\\s\\S]*\\}}/);
+        if (!m) {{
+          baseTrace.fallbackReason = "Router LLM did not return JSON — fell back to deterministic Local Rule.";
+          return {{ ...baseRouting, router_trace: baseTrace }};
+        }}
         const parsed = JSON.parse(m[0]);
+        baseTrace.parsedJson = parsed;
         let dec = String(parsed.decision || "").toUpperCase();
-        if (!["ENFORCE_SKILL", "REFERENCE_ONLY", "NO_SKILL_NEEDED"].includes(dec)) return baseRouting;
+        if (!["ENFORCE_SKILL", "REFERENCE_ONLY", "NO_SKILL_NEEDED"].includes(dec)) {{
+          baseTrace.fallbackReason = `Invalid decision "${{parsed.decision}}" — fell back to deterministic Local Rule.`;
+          return {{ ...baseRouting, router_trace: baseTrace }};
+        }}
+        baseTrace.llmDecision = dec;
+        baseTrace.llmSkillId = String(parsed.skill_id || "");
 
         // Safety guard: never allow ENFORCE_SKILL to hijack an explicit 'how to understand / onboard / sign-off' query
         if (dec === "ENFORCE_SKILL" && ADVISORY_OR_UNDERSTAND_RX.test(query) && !EXPLICIT_DELIVERABLE_RX.test(query)) {{
+          baseTrace.vetoApplied = true;
+          baseTrace.vetoNote = `Regex safety guard overrode LLM's ENFORCE_SKILL → ${{baseRouting.router_decision}} (matched advisory/theory regex without explicit deliverable trigger).`;
           dec = baseRouting.router_decision;
         }}
 
@@ -1327,6 +1426,8 @@ Return ONLY valid JSON: {{"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEED
           const topBuilder = baseRouting.scores.find(s => s.skill_id !== INDEX.qa_fallback_skill_id);
           if (topBuilder) sid = topBuilder.skill_id;
         }}
+        baseTrace.finalDecision = dec;
+        baseTrace.finalSkillId = sid;
         return {{
           ...baseRouting,
           router_decision: dec,
@@ -1334,12 +1435,14 @@ Return ONLY valid JSON: {{"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEED
           router_source: `Live Router (${{res.modelUsed}}, ${{useFullCatalog ? ("All-" + INDEX.skills.length) : "Top-3"}})`,
           routed_skill_id: sid,
           skill: SKILLS_BY_ID[sid],
-          is_qa: dec === "NO_SKILL_NEEDED"
+          is_qa: dec === "NO_SKILL_NEEDED",
+          router_trace: baseTrace
         }};
-      }} catch (_) {{
+      }} catch (err) {{
         clearTimeout(tId);
         if (parentSignal) parentSignal.removeEventListener("abort", onParent);
-        return baseRouting;
+        baseTrace.fallbackReason = err?.message || "Router LLM timeout/error — fell back to deterministic Local Rule.";
+        return {{ ...baseRouting, router_trace: baseTrace }};
       }}
     }}
 
@@ -1630,7 +1733,7 @@ Return ONLY valid JSON: {{"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEED
       return chain;
     }}
 
-    async function attemptSingleModel({{ providerId, apiKey, modelId, systemInstruction, userPrompt, maxOutputTokens, parentSignal }}) {{
+    async function attemptSingleModel({{ providerId, apiKey, modelId, systemInstruction, userPrompt, maxOutputTokens, timeoutMs = PER_ATTEMPT_TIMEOUT_MS, parentSignal }}) {{
       const cfg = PROVIDER_CATALOG[providerId] || PROVIDER_CATALOG.gemini;
 
       for (let attempt = 0; attempt < 2; attempt++) {{
@@ -1638,7 +1741,7 @@ Return ONLY valid JSON: {{"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEED
         const attemptCtrl = new AbortController();
         const onParentAbort = () => attemptCtrl.abort("USER_STOPPED");
         if (parentSignal) parentSignal.addEventListener("abort", onParentAbort, {{ once: true }});
-        const timeoutId = setTimeout(() => attemptCtrl.abort("MODEL_TIMEOUT"), PER_ATTEMPT_TIMEOUT_MS);
+        const timeoutId = setTimeout(() => attemptCtrl.abort("MODEL_TIMEOUT"), timeoutMs || PER_ATTEMPT_TIMEOUT_MS);
 
         try {{
           const t0 = performance.now();
@@ -1766,7 +1869,7 @@ Return ONLY valid JSON: {{"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEED
       return {{ ok: false, status: 500, message: "Retries exhausted on " + modelId, suggestedModel: "" }};
     }}
 
-    async function callLLMWithFailover({{ providerId, apiKey, requestedModel, systemInstruction, userPrompt, maxOutputTokens, parentSignal }}) {{
+    async function callLLMWithFailover({{ providerId, apiKey, requestedModel, systemInstruction, userPrompt, maxOutputTokens, timeoutMs = PER_ATTEMPT_TIMEOUT_MS, parentSignal }}) {{
       const pid = providerId || getSelectedProvider();
       const cfg = PROVIDER_CATALOG[pid] || PROVIDER_CATALOG.gemini;
       if (pid === "gemini" && !(discoveredModelsByProvider.gemini || []).length) {{
@@ -1791,7 +1894,7 @@ Return ONLY valid JSON: {{"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEED
         tried.add(candidate);
 
         const res = await attemptSingleModel({{
-          providerId: pid, apiKey, modelId: candidate, systemInstruction, userPrompt, maxOutputTokens, parentSignal
+          providerId: pid, apiKey, modelId: candidate, systemInstruction, userPrompt, maxOutputTokens, timeoutMs, parentSignal
         }});
         if (res.ok) {{
           lastWorkingModelByProvider[pid] = res.modelUsed;
@@ -1871,6 +1974,7 @@ Return ONLY valid JSON: {{"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEED
         savedRecordId: ""
       }};
       appState.left = {{ status: "loading", text: "", promptSent: query, latencyMs: 0, inTok: 0, outTok: 0, model: targetModel, failoverNote: "", timestamp: "", error: "" }};
+      appState.artifact = defaultArtifactState();
       appState.right = {{
         status: "loading",
         text: "",
@@ -2146,6 +2250,7 @@ Return ONLY valid JSON: {{"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEED
       appState.blind = {{ ...appState.blind, ragIsLeft: false, voted: false, revealed: false, choice: "", savedRecordId: "" }};
       appState.left = {{ status: "blank", text: "", promptSent: "", latencyMs: 0, inTok: 0, outTok: 0, model: "", failoverNote: "", timestamp: "", error: "" }};
       appState.right = {{ status: "blank", text: "", promptSent: "", latencyMs: 0, inTok: 0, outTok: 0, model: "", failoverNote: "", timestamp: "", error: "", awaitingStage2: false, userStage1Reply: "" }};
+      appState.artifact = defaultArtifactState();
     }}
 
     function applyModeUiState() {{
@@ -2827,15 +2932,22 @@ Return ONLY valid JSON:
       return (c ^ (-1)) >>> 0;
     }}
 
-    function buildZipBlob(files) {{
-      const enc = new TextEncoder();
+    function utf8Encode(str) {{
+      if (typeof TextEncoder !== "undefined") return new TextEncoder().encode(String(str ?? ""));
+      const s = unescape(encodeURIComponent(String(str ?? "")));
+      const out = new Uint8Array(s.length);
+      for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+      return out;
+    }}
+
+    function buildZipBytes(files) {{
       const localParts = [];
       const centralParts = [];
       let offset = 0;
 
       files.forEach(f => {{
-        const nameBytes = enc.encode(f.name);
-        const dataBytes = enc.encode(f.content);
+        const nameBytes = utf8Encode(f.name);
+        const dataBytes = utf8Encode(f.content);
         const crc = crc32Bytes(dataBytes);
 
         const lh = new Uint8Array(30 + nameBytes.length);
@@ -2875,9 +2987,1025 @@ Return ONLY valid JSON:
       ev.setUint32(12, centralSize, true);
       ev.setUint32(16, offset, true);
 
-      return new Blob([...localParts, ...centralParts, eocd], {{
-        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      const allParts = [...localParts, ...centralParts, eocd];
+      const totalLen = allParts.reduce((a, b) => a + b.length, 0);
+      const out = new Uint8Array(totalLen);
+      let pos = 0;
+      allParts.forEach(p => {{ out.set(p, pos); pos += p.length; }});
+      return out;
+    }}
+
+    function buildZipBlob(files, mimeType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") {{
+      return new Blob([buildZipBytes(files)], {{ type: mimeType }});
+    }}
+
+    /* =========================================================================
+       ON-DEMAND DELIVERABLE BUILDERS (EXCEL .xlsx, PPT .pptx, DEPENDENCY GRAPH)
+       ========================================================================= */
+    function extractJsonObject(rawText) {{
+      let s = String(rawText || "").trim();
+      const fenceMatch = s.match(/```(?:json)?\\s*([\\s\\S]*?)```/i);
+      if (fenceMatch) s = fenceMatch[1].trim();
+      const first = s.indexOf("{{");
+      const last = s.lastIndexOf("}}");
+      if (first === -1 || last === -1 || last <= first) {{
+        throw new Error("Model did not return a valid JSON object.");
+      }}
+      let candidate = s.slice(first, last + 1);
+      try {{
+        return JSON.parse(candidate);
+      }} catch (_) {{
+        candidate = candidate.replace(/,\\s*([}}\\]])/g, "$1");
+        return JSON.parse(candidate);
+      }}
+    }}
+
+    function buildArtifactSpecPrompt(type, query, ragText, routing) {{
+      const skillTitle = routing?.skill?.title || "Actuarial Pricing & Governance";
+      const stage2 = (routing?.skill?.stage2_markdown || "").slice(0, 2200);
+      const context = String(ragText || "").slice(0, 6500);
+
+      if (type === "xlsx") {{
+        return `Convert the actuarial plan below into a complete, formula-driven Excel workbook specification in STRICT JSON ONLY (zero prose before or after JSON).
+Actuary Request: "${{query}}"
+Matched Skill: ${{skillTitle}}
+Governance Context:
+${{stage2}}
+
+Reference Plan:
+${{context}}
+
+RULES:
+- Output 3 to 5 governed sheets (e.g., "00_Notes", "01_Inputs", "02_Calculations", "03_Summary", "04_Control_Checks").
+- Use real Excel formulas starting with "=" (e.g., "=SUM(B4:B8)", "=B4*(1+B5)^3", "=IF(COUNTIF(C2:C5,\\\"FAIL\\\")=0,\\\"PASS\\\",\\\"FAIL\\\")"). NEVER hardcode calculated totals.
+- For every formula cell, also include a numeric or string "display" value so the browser preview shows the evaluated number.
+- Valid "style" values: "header", "section", "input" (blue inputs), "formula" (black calcs), "link" (green cross-sheet links), "total", "pass", "fail", "text".
+- Valid "numFmt" values: "text", "currency", "percent", "decimal", "integer".
+
+Return ONLY valid JSON matching:
+{{
+  "filename": "actuarial_governed_model.xlsx",
+  "title": "Workbook Title",
+  "summary": "One concise sentence describing the model",
+  "sheets": [
+    {{
+      "name": "01_Inputs",
+      "colWidths": [28, 18, 18, 32],
+      "rows": [
+        {{ "cells": [ {{ "value": "Parameter", "style": "header" }}, {{ "value": "Value", "style": "header" }} ] }},
+        {{ "cells": [ {{ "value": "Expected Loss", "style": "text" }}, {{ "value": 500000, "style": "input", "numFmt": "currency" }} ] }},
+        {{ "cells": [ {{ "value": "Trended Loss", "style": "text" }}, {{ "formula": "=B2*(1+0.05)^3", "display": "$578,813", "style": "formula", "numFmt": "currency" }} ] }}
+      ]
+    }}
+  ]
+}}`;
+      }}
+
+      if (type === "pptx") {{
+        return `Convert the actuarial analysis below into a consulting-grade 16:9 PowerPoint deck specification in STRICT JSON ONLY (zero prose before or after JSON).
+Actuary Request: "${{query}}"
+Matched Skill: ${{skillTitle}}
+
+Reference Plan:
+${{context}}
+
+RULES:
+- Output 5 to 6 executive slides covering: title/executive summary, key KPIs, structured table or waterfall bridge, governance/risks, and next steps.
+- Every slide MUST have a complete takeaway "actionTitle" (not a vague topic label) and <= 5 concise bullets.
+- Slide "type" must be one of: "title", "kpi", "bullets", "table", "waterfall".
+- For "waterfall" slides, include 4-6 items with numeric "value" and "kind" ("start" | "delta" | "total").
+
+Return ONLY valid JSON matching:
+{{
+  "filename": "actuarial_executive_deck.pptx",
+  "title": "Deck Title",
+  "subtitle": "Prepared for Pricing & Underwriting Committee",
+  "slides": [
+    {{
+      "type": "kpi",
+      "kicker": "01 • EXECUTIVE SUMMARY",
+      "actionTitle": "Indicated +8.4% rate change restores 62.0% target loss ratio while preserving 86% retention",
+      "kpis": [ {{ "label": "Indicated Rate", "value": "+8.4%", "delta": "vs +5.0% plan" }} ],
+      "bullets": [ "Concise takeaway 1", "Concise takeaway 2" ],
+      "table": {{ "headers": ["Segment", "Current LR", "Proposed LR"], "rows": [["Fleet", "68.2%", "62.0%"]] }},
+      "waterfall": [ {{ "label": "Base LR", "value": 64.0, "kind": "start" }}, {{ "label": "Trend", "value": 4.2, "kind": "delta" }}, {{ "label": "Indicated", "value": 68.2, "kind": "total" }} ],
+      "footer": "Actuarial Pricing Governance • Confidential"
+    }}
+  ]
+}}`;
+      }}
+
+      return `Convert the actuarial rater / model analysis below into an Interactive Dependency Graph & Ceteris Paribus Sensitivity specification in STRICT JSON ONLY (zero prose before or after JSON).
+Actuary Request: "${{query}}"
+Matched Skill: ${{skillTitle}}
+
+Reference Analysis:
+${{context}}
+
+RULES:
+- Provide 6 to 10 nodes organized across layers 0..4: layer 0 = "input", layer 1 = "lookup", layer 2 = "calc", layer 3 = "cap" or "fee", layer 4 = "output".
+- Every "input" node MUST have numeric "baseValue", "min", "max", "step", and "unit" (e.g. "$", "x", "%").
+- Provide "edges" connecting upstream node ids to downstream node ids.
+- Provide "sensitivities" with numeric "elasticity" (e.g., 0.95 means +10% input -> +9.5% output) and "isClipped" boolean.
+- Provide "auditFlags" for any hardcoded magic constants, caps/collars, or governance checks.
+
+Return ONLY valid JSON matching:
+{{
+  "filename": "rater_dependency_explorer.html",
+  "title": "Rater Lineage & Ceteris Paribus Explorer",
+  "baselineOutput": {{ "label": "Final Charged Premium", "cell": "Summary!H28", "value": 1482.5, "unit": "$" }},
+  "nodes": [
+    {{ "id": "base_rate", "label": "Base Rate", "cell": "Inputs!B4", "layer": 0, "role": "input", "formula": "Input: $850", "baseValue": 850, "unit": "$", "min": 500, "max": 1300, "step": 25, "auditFlag": "" }}
+  ],
+  "edges": [
+    {{ "from": "base_rate", "to": "tech_prem", "label": "× base" }}
+  ],
+  "sensitivities": [
+    {{ "nodeId": "base_rate", "factor": "Base Rate ($850)", "perturbation": "+10%", "elasticity": 0.956, "deltaPct": 9.56, "regime": "Linear (diluted by flat fee)", "isClipped": false }}
+  ],
+  "auditFlags": [
+    {{ "severity": "warn", "cell": "Calc!F18", "issue": "Hardcoded 1.075 load factor" }}
+  ]
+}}`;
+    }}
+
+    function sanitizeSheetName(name, used) {{
+      let clean = String(name || "Sheet").replace(/[\\[\\]:*?\\/\\\\]/g, "_").trim().slice(0, 31) || "Sheet";
+      let out = clean;
+      let n = 2;
+      while (used.has(out.toLowerCase())) {{
+        const sfx = `_${{n++}}`;
+        out = clean.slice(0, 31 - sfx.length) + sfx;
+      }}
+      used.add(out.toLowerCase());
+      return out;
+    }}
+
+    function resolveXlsxStyleIdx(styleName, numFmt) {{
+      const s = String(styleName || "text").toLowerCase();
+      const nf = String(numFmt || "text").toLowerCase();
+      if (s === "header") return 1;
+      if (s === "section") return 2;
+      if (s === "pass") return 7;
+      if (s === "fail") return 8;
+      if (s === "total") {{
+        if (nf === "currency") return 12;
+        if (nf === "percent") return 13;
+        return 6;
+      }}
+      if (s === "input") {{
+        if (nf === "currency") return 9;
+        if (nf === "percent") return 10;
+        if (nf === "decimal") return 11;
+        return 3;
+      }}
+      if (s === "link") return 5;
+      if (nf === "currency") return 14;
+      if (nf === "percent") return 15;
+      if (nf === "decimal") return 16;
+      return s === "formula" ? 4 : 0;
+    }}
+
+    function buildGovernedXlsxFiles(spec) {{
+      const sheets = Array.isArray(spec?.sheets) && spec.sheets.length ? spec.sheets : [
+        {{ name: "01_Summary", colWidths: [28, 36], rows: [{{ cells: [{{ value: "No sheets provided", style: "header" }}] }}] }}
+      ];
+      const usedNames = new Set();
+      const safeSheets = sheets.map((sh, idx) => ({{
+        ...sh,
+        safeName: sanitizeSheetName(sh.name || `Sheet_${{idx + 1}}`, usedNames)
+      }}));
+
+      const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <numFmts count="3">
+    <numFmt numFmtId="164" formatCode="$#,##0;($#,##0);&quot;-&quot;"/>
+    <numFmt numFmtId="165" formatCode="0.0%"/>
+    <numFmt numFmtId="166" formatCode="#,##0.00"/>
+  </numFmts>
+  <fonts count="8">
+    <font><sz val="10"/><color rgb="FF0F233C"/><name val="Calibri"/></font>
+    <font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+    <font><b/><sz val="10"/><color rgb="FF104E8B"/><name val="Calibri"/></font>
+    <font><sz val="10"/><color rgb="FF0000FF"/><name val="Calibri"/></font>
+    <font><sz val="10"/><color rgb="FF008000"/><name val="Calibri"/></font>
+    <font><b/><sz val="10"/><color rgb="FF000000"/><name val="Calibri"/></font>
+    <font><b/><sz val="10"/><color rgb="FF047857"/><name val="Calibri"/></font>
+    <font><b/><sz val="10"/><color rgb="FFB91C1C"/><name val="Calibri"/></font>
+  </fonts>
+  <fills count="8">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF104E8B"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFE6EFF8"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFEDF4FF"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFF2F4F7"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFECFDF5"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFFEF2F2"/></patternFill></fill>
+  </fills>
+  <borders count="3">
+    <border><left/><right/><top/><bottom/><diagonal/></border>
+    <border>
+      <left style="thin"><color rgb="FFD9E2EC"/></left>
+      <right style="thin"><color rgb="FFD9E2EC"/></right>
+      <top style="thin"><color rgb="FFD9E2EC"/></top>
+      <bottom style="thin"><color rgb="FFD9E2EC"/></bottom>
+      <diagonal/>
+    </border>
+    <border>
+      <left style="thin"><color rgb="FFD9E2EC"/></left>
+      <right style="thin"><color rgb="FFD9E2EC"/></right>
+      <top style="thin"><color rgb="FF475569"/></top>
+      <bottom style="double"><color rgb="FF475569"/></bottom>
+      <diagonal/>
+    </border>
+  </borders>
+  <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+  <cellXfs count="17">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"><alignment vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"><alignment vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"><alignment vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="3" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"><alignment vertical="center"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1"><alignment vertical="center"/></xf>
+    <xf numFmtId="0" fontId="4" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1"><alignment vertical="center"/></xf>
+    <xf numFmtId="0" fontId="5" fillId="5" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1"><alignment vertical="center"/></xf>
+    <xf numFmtId="0" fontId="6" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="7" fillId="7" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="164" fontId="3" fillId="4" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"><alignment vertical="center"/></xf>
+    <xf numFmtId="165" fontId="3" fillId="4" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"><alignment vertical="center"/></xf>
+    <xf numFmtId="166" fontId="3" fillId="4" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"><alignment vertical="center"/></xf>
+    <xf numFmtId="164" fontId="5" fillId="5" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"><alignment vertical="center"/></xf>
+    <xf numFmtId="165" fontId="5" fillId="5" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"><alignment vertical="center"/></xf>
+    <xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1"><alignment vertical="center"/></xf>
+    <xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1"><alignment vertical="center"/></xf>
+    <xf numFmtId="166" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1"><alignment vertical="center"/></xf>
+  </cellXfs>
+</styleSheet>`;
+
+      const files = [
+        {{
+          name: "[Content_Types].xml",
+          content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+  <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+  ${{safeSheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${{i + 1}}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("\\n  ")}}
+</Types>`
+        }},
+        {{
+          name: "_rels/.rels",
+          content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`
+        }},
+        {{
+          name: "xl/workbook.xml",
+          content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheets>
+    ${{safeSheets.map((sh, i) => `<sheet name="${{xmlEsc(sh.safeName)}}" sheetId="${{i + 1}}" r:id="rId${{i + 1}}"/>`).join("\\n    ")}}
+  </sheets>
+</workbook>`
+        }},
+        {{
+          name: "xl/_rels/workbook.xml.rels",
+          content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  ${{safeSheets.map((_, i) => `<Relationship Id="rId${{i + 1}}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${{i + 1}}.xml"/>`).join("\\n  ")}}
+  <Relationship Id="rId${{safeSheets.length + 1}}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`
+        }},
+        {{ name: "xl/styles.xml", content: stylesXml }}
+      ];
+
+      safeSheets.forEach((sh, sIdx) => {{
+        const rows = Array.isArray(sh.rows) ? sh.rows : [];
+        const maxCols = Math.max(1, ...rows.map(r => (Array.isArray(r.cells) ? r.cells.length : 0)));
+        const colWidths = Array.isArray(sh.colWidths) && sh.colWidths.length
+          ? sh.colWidths
+          : Array.from({{ length: maxCols }}, (_, i) => (i === 0 ? 28 : 18));
+        const colsXml = colWidths.map((w, i) => `<col min="${{i + 1}}" max="${{i + 1}}" width="${{Number(w) || 18}}" customWidth="1"/>`).join("");
+        const rowsXml = rows.map((row, rIdx) => {{
+          const rNum = rIdx + 1;
+          const ht = row.height ? ` ht="${{row.height}}" customHeight="1"` : "";
+          const cellsXml = (row.cells || []).map((c, cIdx) => {{
+            const ref = `${{colName(cIdx + 1)}}${{rNum}}`;
+            const sId = resolveXlsxStyleIdx(c.style, c.numFmt);
+            const st = sId ? ` s="${{sId}}"` : "";
+            if (c.formula && String(c.formula).trim()) {{
+              const cleanF = String(c.formula).trim().replace(/^=+/, "");
+              return `<c r="${{ref}}"${{st}}><f>${{xmlEsc(cleanF)}}</f></c>`;
+            }}
+            if (typeof c.value === "number" && !Number.isNaN(c.value)) {{
+              return `<c r="${{ref}}"${{st}}><v>${{c.value}}</v></c>`;
+            }}
+            return `<c r="${{ref}}" t="inlineStr"${{st}}><is><t xml:space="preserve">${{xmlEsc(c.value ?? "")}}</t></is></c>`;
+          }}).join("");
+          return `<row r="${{rNum}}"${{ht}}>${{cellsXml}}</row>`;
+        }}).join("");
+
+        files.push({{
+          name: `xl/worksheets/sheet${{sIdx + 1}}.xml`,
+          content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
+  <cols>${{colsXml}}</cols>
+  <sheetData>${{rowsXml}}</sheetData>
+</worksheet>`
+        }});
       }});
+      return files;
+    }}
+
+    function buildGovernedXlsxBlob(spec) {{
+      return buildZipBlob(buildGovernedXlsxFiles(spec), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    }}
+
+    /* Pure-JS 16:9 OOXML PowerPoint (.pptx) Builder — Zero External Dependencies */
+    function pptxTextBoxXml(id, name, x, y, cx, cy, paragraphsXml, fillHex = "", borderHex = "") {{
+      const spPrFill = fillHex
+        ? `<a:solidFill><a:srgbClr val="${{fillHex}}"/></a:solidFill>`
+        : `<a:noFill/>`;
+      const spPrLn = borderHex
+        ? `<a:ln w="12700"><a:solidFill><a:srgbClr val="${{borderHex}}"/></a:solidFill></a:ln>`
+        : `<a:ln><a:noFill/></a:ln>`;
+      return `<p:sp>
+        <p:nvSpPr><p:cNvPr id="${{id}}" name="${{xmlEsc(name)}}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr>
+        <p:spPr>
+          <a:xfrm><a:off x="${{Math.round(x)}}" y="${{Math.round(y)}}"/><a:ext cx="${{Math.round(cx)}}" cy="${{Math.round(cy)}}"/></a:xfrm>
+          <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>
+          ${{spPrFill}}${{spPrLn}}
+        </p:spPr>
+        <p:txBody><a:bodyPr wrap="square" lIns="91440" tIns="55000" rIns="91440" bIns="55000"/><a:lstStyle/>${{paragraphsXml}}</p:txBody>
+      </p:sp>`;
+    }}
+
+    function pptxParaXml(text, opts = {{}}) {{
+      const sz = Math.round((opts.sizePt || 14) * 100);
+      const b = opts.bold ? ' b="1"' : "";
+      const color = opts.color || "0F233C";
+      const align = opts.align ? ` algn="${{opts.align}}"` : "";
+      const prefix = opts.bullet ? "•  " : "";
+      return `<a:p><a:pPr${{align}}/><a:r><a:rPr lang="en-US" sz="${{sz}}"${{b}} dirty="0"><a:solidFill><a:srgbClr val="${{color}}"/></a:solidFill><a:latin typeface="Calibri"/></a:rPr><a:t>${{xmlEsc(prefix + String(text ?? ""))}}</a:t></a:r></a:p>`;
+    }}
+
+    function pptxTableXml(id, x, y, cx, cy, headers, rows) {{
+      const cols = Math.max(1, headers.length);
+      const colW = Math.floor(cx / cols);
+      const gridCols = Array.from({{ length: cols }}, () => `<a:gridCol w="${{colW}}"/>`).join("");
+      const makeCell = (txt, isHdr, isAlt) => {{
+        const fill = isHdr ? "104E8B" : (isAlt ? "F8FAFC" : "FFFFFF");
+        const color = isHdr ? "FFFFFF" : "0F233C";
+        return `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/>${{pptxParaXml(txt, {{ sizePt: isHdr ? 12 : 11, bold: isHdr, color }})}}</a:txBody><a:tcPr marL="72000" marR="72000" marT="45000" marB="45000"><a:solidFill><a:srgbClr val="${{fill}}"/></a:solidFill></a:tcPr></a:tc>`;
+      }};
+      const hdrRow = `<a:tr h="360000">${{headers.map(h => makeCell(h, true, false)).join("")}}</a:tr>`;
+      const bodyRows = (rows || []).slice(0, 8).map((r, ri) => {{
+        const cells = Array.from({{ length: cols }}, (_, ci) => makeCell((r || [])[ci] ?? "", false, ri % 2 === 1)).join("");
+        return `<a:tr h="320000">${{cells}}</a:tr>`;
+      }}).join("");
+      return `<p:graphicFrame>
+        <p:nvGraphicFramePr><p:cNvPr id="${{id}}" name="Table ${{id}}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr>
+        <p:xfrm><a:off x="${{Math.round(x)}}" y="${{Math.round(y)}}"/><a:ext cx="${{Math.round(cx)}}" cy="${{Math.round(cy)}}"/></p:xfrm>
+        <a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr firstRow="1" bandRow="1"/><a:tblGrid>${{gridCols}}</a:tblGrid>${{hdrRow}}${{bodyRows}}</a:tbl></a:graphicData></a:graphic>
+      </p:graphicFrame>`;
+    }}
+
+    function buildGovernedPptxFiles(spec) {{
+      const slides = Array.isArray(spec?.slides) && spec.slides.length ? spec.slides : [
+        {{ type: "title", kicker: "ACTUARIAL DECK", actionTitle: spec?.title || "Actuarial Presentation", bullets: ["No slides provided"], footer: "Generated in Studio" }}
+      ];
+      const files = [
+        {{
+          name: "[Content_Types].xml",
+          content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>
+  <Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/>
+  <Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/>
+  <Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>
+  ${{slides.map((_, i) => `<Override PartName="/ppt/slides/slide${{i + 1}}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>`).join("\\n  ")}}
+</Types>`
+        }},
+        {{
+          name: "_rels/.rels",
+          content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="ppt/presentation.xml"/>
+</Relationships>`
+        }},
+        {{
+          name: "ppt/presentation.xml",
+          content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<p:presentation xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">
+  <p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst>
+  <p:sldIdLst>
+    ${{slides.map((_, i) => `<p:sldId id="${{256 + i}}" r:id="rId${{i + 2}}"/>`).join("\\n    ")}}
+  </p:sldIdLst>
+  <p:sldSz cx="12192000" cy="6858000" type="screen16x9"/>
+  <p:notesSz cx="6858000" cy="9144000"/>
+</p:presentation>`
+        }},
+        {{
+          name: "ppt/_rels/presentation.xml.rels",
+          content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="slideMasters/slideMaster1.xml"/>
+  ${{slides.map((_, i) => `<Relationship Id="rId${{i + 2}}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide${{i + 1}}.xml"/>`).join("\\n  ")}}
+</Relationships>`
+        }},
+        {{
+          name: "ppt/slideMasters/slideMaster1.xml",
+          content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<p:sldMaster xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">
+  <p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/></p:spTree></p:cSld>
+  <p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>
+  <p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst>
+</p:sldMaster>`
+        }},
+        {{
+          name: "ppt/slideMasters/_rels/slideMaster1.xml.rels",
+          content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="../theme/theme1.xml"/>
+</Relationships>`
+        }},
+        {{
+          name: "ppt/slideLayouts/slideLayout1.xml",
+          content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<p:sldLayout xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" type="blank" preserve="1">
+  <p:cSld name="Blank"><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/></p:spTree></p:cSld>
+  <p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>
+</p:sldLayout>`
+        }},
+        {{
+          name: "ppt/slideLayouts/_rels/slideLayout1.xml.rels",
+          content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="../slideMasters/slideMaster1.xml"/>
+</Relationships>`
+        }},
+        {{
+          name: "ppt/theme/theme1.xml",
+          content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="ActuarialTheme">
+  <a:themeElements>
+    <a:clrScheme name="Actuarial">
+      <a:dk1><a:srgbClr val="0F233C"/></a:dk1><a:lt1><a:srgbClr val="FFFFFF"/></a:lt1>
+      <a:dk2><a:srgbClr val="104E8B"/></a:dk2><a:lt2><a:srgbClr val="F8FAFC"/></a:lt2>
+      <a:accent1><a:srgbClr val="104E8B"/></a:accent1><a:accent2><a:srgbClr val="0F766E"/></a:accent2>
+      <a:accent3><a:srgbClr val="D97706"/></a:accent3><a:accent4><a:srgbClr val="475569"/></a:accent4>
+      <a:accent5><a:srgbClr val="0284C7"/></a:accent5><a:accent6><a:srgbClr val="059669"/></a:accent6>
+      <a:hlink><a:srgbClr val="104E8B"/></a:hlink><a:folHlink><a:srgbClr val="0F766E"/></a:folHlink>
+    </a:clrScheme>
+    <a:fontScheme name="Calibri"><a:majorFont><a:latin typeface="Calibri"/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/></a:minorFont></a:fontScheme>
+    <a:fmtScheme name="Office"><a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst><a:lnStyleLst><a:ln w="9525"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln></a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst><a:bgFillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:bgFillStyleLst></a:fmtScheme>
+  </a:themeElements>
+</a:theme>`
+        }}
+      ];
+
+      slides.forEach((sl, idx) => {{
+        let nextId = 2;
+        const shapes = [];
+        // Top Navy Banner
+        shapes.push(pptxTextBoxXml(nextId++, "TopBar", 0, 0, 12192000, 130000, pptxParaXml("", {{ sizePt: 4 }}), "104E8B"));
+        // Kicker
+        shapes.push(pptxTextBoxXml(nextId++, "Kicker", 550000, 260000, 11000000, 300000, pptxParaXml(sl.kicker || `SLIDE ${{idx + 1}}`, {{ sizePt: 11, bold: true, color: "0F766E" }})));
+        // Action Title
+        shapes.push(pptxTextBoxXml(nextId++, "ActionTitle", 550000, 560000, 11000000, 820000, pptxParaXml(sl.actionTitle || spec?.title || "", {{ sizePt: 22, bold: true, color: "0F233C" }})));
+        let yCursor = 1480000;
+
+        // KPI Cards
+        if (Array.isArray(sl.kpis) && sl.kpis.length) {{
+          const kpis = sl.kpis.slice(0, 4);
+          const gap = 200000;
+          const cardW = Math.floor((11000000 - gap * (kpis.length - 1)) / kpis.length);
+          kpis.forEach((k, ki) => {{
+            const cxPos = 550000 + ki * (cardW + gap);
+            const paras = pptxParaXml(k.value ?? "", {{ sizePt: 24, bold: true, color: "104E8B" }})
+              + pptxParaXml(k.label ?? "", {{ sizePt: 11, bold: true, color: "475569" }})
+              + (k.delta ? pptxParaXml(k.delta, {{ sizePt: 10, color: "0F766E" }}) : "");
+            shapes.push(pptxTextBoxXml(nextId++, `KPI_${{ki + 1}}`, cxPos, yCursor, cardW, 1220000, paras, "F8FAFC", "CBD5E1"));
+          }});
+          yCursor += 1400000;
+        }}
+
+        // Waterfall Bars
+        if (Array.isArray(sl.waterfall) && sl.waterfall.length) {{
+          const wf = sl.waterfall.slice(0, 6);
+          const maxAbs = Math.max(1, ...wf.map(w => Math.abs(Number(w.value) || 0)));
+          const colW = Math.floor(11000000 / wf.length);
+          const baseBottom = yCursor + 1750000;
+          wf.forEach((w, wi) => {{
+            const val = Number(w.value) || 0;
+            const barH = Math.max(220000, Math.round((Math.abs(val) / maxAbs) * 1250000));
+            const color = w.kind === "total" ? "104E8B" : (w.kind === "start" ? "475569" : (val >= 0 ? "D97706" : "0F766E"));
+            const bx = 550000 + wi * colW + Math.floor(colW * 0.15);
+            const bw = Math.floor(colW * 0.7);
+            shapes.push(pptxTextBoxXml(nextId++, `WFBar_${{wi}}`, bx, baseBottom - barH, bw, barH, pptxParaXml(String(val), {{ sizePt: 11, bold: true, color: "FFFFFF", align: "ctr" }}), color));
+            shapes.push(pptxTextBoxXml(nextId++, `WFLbl_${{wi}}`, 550000 + wi * colW, baseBottom + 40000, colW, 340000, pptxParaXml(w.label || "", {{ sizePt: 10, color: "475569", align: "ctr" }})));
+          }});
+          yCursor += 2250000;
+        }}
+
+        // Table
+        if (sl.table && Array.isArray(sl.table.headers) && sl.table.headers.length) {{
+          const tblH = Math.min(2600000, 380000 + ((sl.table.rows || []).length * 320000));
+          shapes.push(pptxTableXml(nextId++, 550000, yCursor, 11000000, tblH, sl.table.headers, sl.table.rows || []));
+          yCursor += tblH + 180000;
+        }}
+
+        // Bullets
+        if (Array.isArray(sl.bullets) && sl.bullets.length && yCursor < 5900000) {{
+          const bParas = sl.bullets.slice(0, 6).map(b => pptxParaXml(b, {{ sizePt: 14, color: "0F233C", bullet: true }})).join("");
+          shapes.push(pptxTextBoxXml(nextId++, "Bullets", 550000, yCursor, 11000000, Math.max(700000, 6050000 - yCursor), bParas));
+        }}
+
+        // Footer
+        shapes.push(pptxTextBoxXml(nextId++, "Footer", 550000, 6320000, 9200000, 320000, pptxParaXml(sl.footer || spec?.subtitle || "Actuarial Skill-RAG Studio", {{ sizePt: 10, color: "64748B" }})));
+        shapes.push(pptxTextBoxXml(nextId++, "SlideNum", 10100000, 6320000, 1450000, 320000, pptxParaXml(`${{idx + 1}} / ${{slides.length}}`, {{ sizePt: 10, bold: true, color: "64748B", align: "r" }})));
+
+        files.push({{
+          name: `ppt/slides/slide${{idx + 1}}.xml`,
+          content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">
+  <p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>${{shapes.join("\\n")}}</p:spTree></p:cSld>
+  <p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>
+</p:sld>`
+        }});
+        files.push({{
+          name: `ppt/slides/_rels/slide${{idx + 1}}.xml.rels`,
+          content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>
+</Relationships>`
+        }});
+      }});
+      return files;
+    }}
+
+    function buildGovernedPptxBlob(spec) {{
+      return buildZipBlob(buildGovernedPptxFiles(spec), "application/vnd.openxmlformats-officedocument.presentationml.presentation");
+    }}
+
+    /* Interactive Rater Dependency Graph (SVG DAG + Lineage + Standalone .html Export) */
+    function computeLineageSet(spec, nodeId) {{
+      const nodes = new Set();
+      const edgeKeys = new Set();
+      if (!nodeId || !spec) return {{ nodes, edgeKeys }};
+      nodes.add(nodeId);
+      const edges = Array.isArray(spec.edges) ? spec.edges : [];
+      // Upstream BFS
+      const upQ = [nodeId];
+      while (upQ.length) {{
+        const cur = upQ.shift();
+        edges.forEach(e => {{
+          if (e.to === cur) {{
+            edgeKeys.add(`${{e.from}}->${{e.to}}`);
+            if (!nodes.has(e.from)) {{ nodes.add(e.from); upQ.push(e.from); }}
+          }}
+        }});
+      }}
+      // Downstream BFS
+      const dnQ = [nodeId];
+      while (dnQ.length) {{
+        const cur = dnQ.shift();
+        edges.forEach(e => {{
+          if (e.from === cur) {{
+            edgeKeys.add(`${{e.from}}->${{e.to}}`);
+            if (!nodes.has(e.to)) {{ nodes.add(e.to); dnQ.push(e.to); }}
+          }}
+        }});
+      }}
+      return {{ nodes, edgeKeys }};
+    }}
+
+    function renderGraphSvg(spec, selectedNodeId = "") {{
+      const nodes = Array.isArray(spec?.nodes) ? spec.nodes : [];
+      const edges = Array.isArray(spec?.edges) ? spec.edges : [];
+      if (!nodes.length) return `<div style="padding:16px; color:var(--ink-500);">No graph nodes returned.</div>`;
+
+      const ROLE_STYLES = {{
+        input: {{ fill: "#edf4ff", stroke: "#2b6cb0", ink: "#102a43" }},
+        lookup: {{ fill: "#f0f4f8", stroke: "#486581", ink: "#102a43" }},
+        calc: {{ fill: "#fffbeb", stroke: "#d97706", ink: "#92400e" }},
+        cap: {{ fill: "#f3e8ff", stroke: "#7c3aed", ink: "#5b21b6" }},
+        fee: {{ fill: "#f0f9ff", stroke: "#0284c7", ink: "#075985" }},
+        output: {{ fill: "#ecfdf5", stroke: "#047857", ink: "#065f46" }}
+      }};
+
+      const byLayer = {{}};
+      nodes.forEach(n => {{
+        const l = Number.isFinite(Number(n.layer)) ? Number(n.layer) : 0;
+        if (!byLayer[l]) byLayer[l] = [];
+        byLayer[l].push(n);
+      }});
+      const layerKeys = Object.keys(byLayer).map(Number).sort((a, b) => a - b);
+      const colW = 215, nodeW = 168, nodeH = 54, rowGap = 76, padX = 24, padY = 26;
+      const maxPerCol = Math.max(1, ...layerKeys.map(k => byLayer[k].length));
+      const svgW = Math.max(760, padX * 2 + layerKeys.length * colW);
+      const svgH = Math.max(240, padY * 2 + maxPerCol * rowGap);
+
+      const pos = {{}};
+      layerKeys.forEach((lk, ci) => {{
+        const colNodes = byLayer[lk];
+        const colHeight = colNodes.length * rowGap;
+        const startY = Math.max(padY, (svgH - colHeight) / 2);
+        colNodes.forEach((n, ri) => {{
+          pos[n.id] = {{ x: padX + ci * colW, y: startY + ri * rowGap }};
+        }});
+      }});
+
+      const lin = selectedNodeId ? computeLineageSet(spec, selectedNodeId) : null;
+
+      const edgePaths = edges.map(e => {{
+        const a = pos[e.from], b = pos[e.to];
+        if (!a || !b) return "";
+        const x1 = a.x + nodeW, y1 = a.y + nodeH / 2;
+        const x2 = b.x, y2 = b.y + nodeH / 2;
+        const dx = Math.max(30, (x2 - x1) * 0.45);
+        const key = `${{e.from}}->${{e.to}}`;
+        const active = !lin || lin.edgeKeys.has(key);
+        const stroke = active ? "#104e8b" : "#cbd5e1";
+        const sw = active && lin ? 2.4 : 1.5;
+        const mx = (x1 + x2) / 2, my = (y1 + y2) / 2 - 5;
+        return `<path d="M ${{x1}} ${{y1}} C ${{x1 + dx}} ${{y1}}, ${{x2 - dx}} ${{y2}}, ${{x2}} ${{y2}}" fill="none" stroke="${{stroke}}" stroke-width="${{sw}}" marker-end="url(#dag-arr)" opacity="${{active ? 1 : 0.35}}"/>`
+          + (e.label ? `<text x="${{mx}}" y="${{my}}" text-anchor="middle" font-size="9.5" fill="${{active ? "#334e68" : "#94a3b8"}}">${{xmlEsc(e.label)}}</text>` : "");
+      }}).join("");
+
+      const nodeBoxes = nodes.map(n => {{
+        const p = pos[n.id];
+        if (!p) return "";
+        const st = ROLE_STYLES[String(n.role || "calc").toLowerCase()] || ROLE_STYLES.calc;
+        const isSel = selectedNodeId === n.id;
+        const active = !lin || lin.nodes.has(n.id);
+        const hasFlag = Boolean(n.auditFlag && String(n.auditFlag).trim());
+        return `<g class="dag-node" data-node-id="${{xmlEsc(n.id)}}" style="cursor:pointer; opacity:${{active ? 1 : 0.32}};" onclick="selectDagNode('${{xmlEsc(n.id).replace(/'/g, "\\\\'")}}')">
+          <rect x="${{p.x}}" y="${{p.y}}" width="${{nodeW}}" height="${{nodeH}}" rx="7" fill="${{st.fill}}" stroke="${{isSel ? "#0f233c" : st.stroke}}" stroke-width="${{isSel ? 2.6 : 1.5}}"/>
+          <text x="${{p.x + nodeW / 2}}" y="${{p.y + 21}}" text-anchor="middle" font-size="11.5" font-weight="700" fill="${{st.ink}}">${{xmlEsc(trunc(n.label, 22))}}</text>
+          <text x="${{p.x + nodeW / 2}}" y="${{p.y + 39}}" text-anchor="middle" font-size="9.8" fill="#486581">${{xmlEsc(trunc(n.cell || n.role || "", 24))}}</text>
+          ${{hasFlag ? `<circle cx="${{p.x + nodeW - 9}}" cy="${{p.y + 9}}" r="5" fill="#d97706"/>` : ""}}
+        </g>`;
+      }}).join("");
+
+      return `<svg viewBox="0 0 ${{svgW}} ${{svgH}}" style="width:100%; min-width:${{Math.min(svgW, 760)}}px; height:auto; display:block;">
+        <defs><marker id="dag-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#104e8b"/></marker></defs>
+        ${{edgePaths}}
+        ${{nodeBoxes}}
+      </svg>`;
+    }}
+
+    function buildStandaloneGraphHtml(spec) {{
+      const safeJson = JSON.stringify(spec || {{}}).replace(/</g, "\\\\u003c");
+      const title = esc(spec?.title || "Actuarial Rater Dependency Explorer");
+      return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<title>${{title}}</title>
+<style>
+  body {{ font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 24px; background: #f7f9fc; color: #102a43; }}
+  .wrap {{ max-width: 1080px; margin: 0 auto; background: #fff; border: 1px solid #d9e2ec; border-radius: 12px; padding: 24px; }}
+  h1 {{ margin: 0 0 6px; font-size: 20px; }}
+  .sub {{ color: #486581; font-size: 13px; margin-bottom: 16px; }}
+  .svg-box {{ border: 1px solid #d9e2ec; border-radius: 8px; background: #fbfcfe; overflow-x: auto; padding: 10px; margin-bottom: 16px; }}
+  table {{ width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }}
+  th, td {{ border: 1px solid #e4e7eb; padding: 8px 10px; text-align: left; }}
+  th {{ background: #f0f4f8; }}
+  .badge {{ padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; background: #fef3c7; color: #b45309; }}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>${{title}}</h1>
+  <div class="sub">Exported from Actuarial Skill-RAG Studio • Baseline Output: <strong>${{esc(spec?.baselineOutput?.label || "Output")}} = ${{esc(spec?.baselineOutput?.unit || "")}}${{esc(spec?.baselineOutput?.value ?? "")}}</strong> (${{esc(spec?.baselineOutput?.cell || "")}})</div>
+  <div class="svg-box">${{renderGraphSvg(spec, "")}}</div>
+  <h3>Factors &amp; Formula Lineage</h3>
+  <table><thead><tr><th>Node</th><th>Cell</th><th>Role</th><th>Formula</th><th>Audit Flag</th></tr></thead><tbody>
+    ${{(spec?.nodes || []).map(n => `<tr><td><strong>${{esc(n.label)}}</strong></td><td><code>${{esc(n.cell || "")}}</code></td><td>${{esc(n.role || "")}}</td><td><code>${{esc(n.formula || "")}}</code></td><td>${{n.auditFlag ? `<span class="badge">${{esc(n.auditFlag)}}</span>` : "OK"}}</td></tr>`).join("")}}
+  </tbody></table>
+</div>
+<script>
+const GRAPH_SPEC = ${{safeJson}};
+function selectDagNode(id) {{
+  const n = (GRAPH_SPEC.nodes || []).find(x => x.id === id);
+  if (n) alert(n.label + " (" + (n.cell || n.role) + ")\\\\nFormula: " + (n.formula || "N/A") + (n.auditFlag ? "\\\\nFlag: " + n.auditFlag : ""));
+}}
+<\\/script>
+</body>
+</html>`;
+    }}
+
+    async function generateDeliverableArtifact(type) {{
+      const providerId = getSelectedProvider();
+      const apiKey = getApiKey(providerId);
+      if (!apiKey) {{
+        alert("Enter your API Key in the top bar first.");
+        return;
+      }}
+      if (appState.right.status !== "done") return;
+
+      const requestedModel = getSelectedModel();
+      appState.artifact = {{
+        ...defaultArtifactState(),
+        status: "loading",
+        type,
+        skillId: appState.routing?.routed_skill_id || ""
+      }};
+      renderWorkbench();
+      renderArtifactWorkbench();
+      const wbEl = document.getElementById("artifact-workbench");
+      if (wbEl) wbEl.scrollIntoView({{ behavior: "smooth", block: "nearest" }});
+
+      const prompt = buildArtifactSpecPrompt(type, appState.query, appState.right.text, appState.routing);
+      try {{
+        const res = await callLLMWithFailover({{
+          providerId,
+          apiKey,
+          requestedModel: requestedModel === "auto" ? (lastWorkingModelByProvider[providerId] || "auto") : requestedModel,
+          systemInstruction: "You are a strict JSON generator for governed P&C actuarial deliverables. Output ONLY valid JSON with zero markdown commentary.",
+          userPrompt: prompt,
+          maxOutputTokens: 5200,
+          timeoutMs: 45000
+        }});
+        const spec = extractJsonObject(res.text);
+        const initSliders = {{}};
+        if (type === "graph" && Array.isArray(spec.nodes)) {{
+          spec.nodes.forEach(n => {{
+            if (String(n.role || "").toLowerCase() === "input" && Number.isFinite(Number(n.baseValue))) {{
+              initSliders[n.id] = Number(n.baseValue);
+            }}
+          }});
+        }}
+        appState.artifact = {{
+          ...defaultArtifactState(),
+          status: "ready",
+          type,
+          skillId: appState.routing?.routed_skill_id || "",
+          model: res.modelUsed,
+          latencyMs: res.latencyMs,
+          filename: spec.filename || (type === "xlsx" ? "actuarial_model.xlsx" : type === "pptx" ? "actuarial_deck.pptx" : "rater_dependency_explorer.html"),
+          spec,
+          selectedNodeId: (type === "graph" && spec.nodes?.[0]?.id) ? spec.nodes[0].id : "",
+          sliderValues: initSliders,
+          rawJson: JSON.stringify(spec, null, 2)
+        }};
+      }} catch (err) {{
+        appState.artifact = {{
+          ...defaultArtifactState(),
+          status: "error",
+          type,
+          error: err?.message || "Failed to generate deliverable JSON."
+        }};
+      }}
+      renderWorkbench();
+      renderArtifactWorkbench();
+    }}
+
+    function setArtifactSheet(idx) {{ appState.artifact.activeTabIdx = idx; renderArtifactWorkbench(); }}
+    function toggleArtifactFormulas() {{ appState.artifact.showFormulas = !appState.artifact.showFormulas; renderArtifactWorkbench(); }}
+    function setArtifactSlide(idx) {{
+      const total = (appState.artifact.spec?.slides || []).length;
+      if (!total) return;
+      appState.artifact.activeSlideIdx = Math.max(0, Math.min(total - 1, idx));
+      renderArtifactWorkbench();
+    }}
+    function setDagTab(tab) {{ appState.artifact.dagViewTab = tab; renderArtifactWorkbench(); }}
+    function selectDagNode(id) {{ appState.artifact.selectedNodeId = (appState.artifact.selectedNodeId === id ? "" : id); renderArtifactWorkbench(); }}
+    function onDagSliderChange(nodeId, val) {{ appState.artifact.sliderValues[nodeId] = Number(val); renderArtifactWorkbench(); }}
+    function resetDagSliders() {{
+      const spec = appState.artifact.spec;
+      if (!spec || !Array.isArray(spec.nodes)) return;
+      const s = {{}};
+      spec.nodes.forEach(n => {{ if (String(n.role || "").toLowerCase() === "input" && Number.isFinite(Number(n.baseValue))) s[n.id] = Number(n.baseValue); }});
+      appState.artifact.sliderValues = s;
+      renderArtifactWorkbench();
+    }}
+    function closeArtifactWorkbench() {{ appState.artifact = defaultArtifactState(); renderArtifactWorkbench(); }}
+
+    function downloadCurrentArtifact() {{
+      const art = appState.artifact;
+      if (art.status !== "ready" || !art.spec) return;
+      let blob;
+      if (art.type === "xlsx") blob = buildGovernedXlsxBlob(art.spec);
+      else if (art.type === "pptx") blob = buildGovernedPptxBlob(art.spec);
+      else blob = new Blob([buildStandaloneGraphHtml(art.spec)], {{ type: "text/html;charset=utf-8" }});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = art.filename || `deliverable.${{art.type === "graph" ? "html" : art.type}}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }}
+
+    function renderArtifactWorkbench() {{
+      const el = document.getElementById("artifact-workbench");
+      if (!el) return;
+      const art = appState.artifact;
+      if (!art || art.status === "idle") {{
+        el.style.display = "none";
+        el.innerHTML = "";
+        return;
+      }}
+      el.style.display = "flex";
+
+      const typeLabel = art.type === "xlsx" ? "Governed Excel Workbook (.xlsx)" : art.type === "pptx" ? "Consulting PowerPoint Deck (.pptx)" : "Interactive Rater Dependency Graph (.html)";
+      if (art.status === "loading") {{
+        el.innerHTML = `
+          <div class="artifact-wb-header">
+            <div>
+              <div class="panel-kicker">On-Demand Deliverable Builder • Browser-Native OOXML / SVG</div>
+              <h2 class="panel-heading" style="margin-bottom:0;">Building ${{esc(typeLabel)}}…</h2>
+            </div>
+            <button class="btn-small" onclick="closeArtifactWorkbench()">Close ✕</button>
+          </div>
+          <div class="loading-box" style="min-height:140px;">
+            <div class="spinner"></div>
+            <div style="font-weight:700;">Generating structured ${{esc(art.type.toUpperCase())}} specification from Skill-RAG plan…</div>
+            <div style="font-size:12px; color:var(--ink-500);">Compiled directly in your browser (zero backend required)</div>
+          </div>
+        `;
+        return;
+      }}
+
+      if (art.status === "error") {{
+        el.innerHTML = `
+          <div class="artifact-wb-header">
+            <div>
+              <div class="panel-kicker">On-Demand Deliverable Builder</div>
+              <h2 class="panel-heading" style="margin-bottom:0; color:var(--risk-ink);">Could not build ${{esc(typeLabel)}}</h2>
+            </div>
+            <div class="artifact-wb-actions">
+              <button class="btn-small" onclick="generateDeliverableArtifact('${{esc(art.type)}}')">Retry ↻</button>
+              <button class="btn-small" onclick="closeArtifactWorkbench()">Close ✕</button>
+            </div>
+          </div>
+          <div class="mono" style="font-size:12px; color:var(--risk-ink);">${{esc(art.error)}}</div>
+        `;
+        return;
+      }}
+
+      const spec = art.spec || {{}};
+      let bodyHtml = "";
+
+      if (art.type === "xlsx") {{
+        const sheets = Array.isArray(spec.sheets) ? spec.sheets : [];
+        const activeIdx = Math.min(art.activeTabIdx, Math.max(0, sheets.length - 1));
+        const sh = sheets[activeIdx] || {{ name: "Sheet1", rows: [] }};
+        const rows = Array.isArray(sh.rows) ? sh.rows : [];
+        const maxCols = Math.max(1, ...rows.map(r => (r.cells || []).length));
+        const tabsHtml = sheets.map((s, i) => `<button class="xlsx-tab ${{i === activeIdx ? "active" : ""}}" onclick="setArtifactSheet(${{i}})">${{esc(s.name || `Sheet ${{i + 1}}`)}}</button>`).join("");
+        const colHdrs = `<tr><th class="xlsx-col-hdr">#</th>${{Array.from({{ length: maxCols }}, (_, i) => `<th class="xlsx-col-hdr">${{colName(i + 1)}}</th>`).join("")}}</tr>`;
+        const bodyRows = rows.map((r, ri) => {{
+          const tds = Array.from({{ length: maxCols }}, (_, ci) => {{
+            const c = (r.cells || [])[ci] || {{}};
+            const stCls = c.style ? `cell-${{esc(c.style)}}` : "";
+            const txt = (art.showFormulas && c.formula) ? c.formula : (c.display ?? c.value ?? c.formula ?? "");
+            return `<td class="${{stCls}}" title="${{esc(c.formula || "")}}">${{esc(txt)}}</td>`;
+          }}).join("");
+          return `<tr><td class="xlsx-row-num">${{ri + 1}}</td>${{tds}}</tr>`;
+        }}).join("");
+        bodyHtml = `
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
+            <div class="xlsx-tabs">${{tabsHtml}}</div>
+            <button class="btn-small" onclick="toggleArtifactFormulas()">${{art.showFormulas ? "Showing Live Formulas (Switch to Values)" : "Showing Values (Inspect Live Formulas)"}}</button>
+          </div>
+          <div class="xlsx-grid-wrap"><table class="xlsx-grid"><thead>${{colHdrs}}</thead><tbody>${{bodyRows}}</tbody></table></div>
+        `;
+      }} else if (art.type === "pptx") {{
+        const slides = Array.isArray(spec.slides) ? spec.slides : [];
+        const idx = Math.min(art.activeSlideIdx, Math.max(0, slides.length - 1));
+        const sl = slides[idx] || {{}};
+        const kpiHtml = Array.isArray(sl.kpis) && sl.kpis.length
+          ? `<div class="pptx-kpi-grid">${{sl.kpis.slice(0, 4).map(k => `<div class="pptx-kpi-card"><div class="pptx-kpi-val">${{esc(k.value)}}</div><div class="pptx-kpi-lbl">${{esc(k.label)}}</div>${{k.delta ? `<div class="pptx-kpi-delta">${{esc(k.delta)}}</div>` : ""}}</div>`).join("")}}</div>`
+          : "";
+        let wfHtml = "";
+        if (Array.isArray(sl.waterfall) && sl.waterfall.length) {{
+          const maxAbs = Math.max(1, ...sl.waterfall.map(w => Math.abs(Number(w.value) || 0)));
+          wfHtml = `<div class="pptx-waterfall">${{sl.waterfall.map(w => {{
+            const val = Number(w.value) || 0;
+            const pct = Math.max(12, Math.round((Math.abs(val) / maxAbs) * 100));
+            const bg = w.kind === "total" ? "#104e8b" : (w.kind === "start" ? "#475569" : (val >= 0 ? "#d97706" : "#0f766e"));
+            return `<div class="pptx-wf-col"><div class="pptx-wf-val">${{esc(val)}}</div><div class="pptx-wf-bar" style="height:${{pct}}%; background:${{bg}};"></div><div class="pptx-wf-lbl">${{esc(w.label)}}</div></div>`;
+          }}).join("")}}</div>`;
+        }}
+        const tblHtml = (sl.table && Array.isArray(sl.table.headers) && sl.table.headers.length)
+          ? `<div class="table-scroll-wrap"><table class="xlsx-grid"><thead><tr>${{sl.table.headers.map(h => `<th class="cell-header">${{esc(h)}}</th>`).join("")}}</tr></thead><tbody>${{(sl.table.rows || []).map(r => `<tr>${{(r || []).map(c => `<td>${{esc(c)}}</td>`).join("")}}</tr>`).join("")}}</tbody></table></div>`
+          : "";
+        const bulHtml = Array.isArray(sl.bullets) && sl.bullets.length
+          ? `<ul style="margin:4px 0 0; padding-left:20px; font-size:13.5px; line-height:1.5;">${{sl.bullets.map(b => `<li style="margin-bottom:4px;">${{esc(b)}}</li>`).join("")}}</ul>`
+          : "";
+        const thumbs = slides.map((_, i) => `<button class="pptx-thumb-btn ${{i === idx ? "active" : ""}}" onclick="setArtifactSlide(${{i}})">Slide ${{i + 1}}</button>`).join("");
+        bodyHtml = `
+          <div class="pptx-stage">
+            <div class="pptx-slide-canvas">
+              <div class="pptx-top-bar"></div>
+              <div class="pptx-slide-inner">
+                <div class="pptx-kicker">${{esc(sl.kicker || `SLIDE ${{idx + 1}}`)}}</div>
+                <h3 class="pptx-title">${{esc(sl.actionTitle || spec.title || "")}}</h3>
+                ${{kpiHtml}}${{wfHtml}}${{tblHtml}}${{bulHtml}}
+              </div>
+              <div class="pptx-slide-footer"><span>${{esc(sl.footer || spec.subtitle || "Actuarial Skill-RAG Studio")}}</span><span>Slide ${{idx + 1}} / ${{slides.length}}</span></div>
+            </div>
+            <div class="pptx-nav-strip">
+              <button class="btn-small" onclick="setArtifactSlide(${{idx - 1}})" ${{idx <= 0 ? "disabled" : ""}}>← Prev</button>
+              ${{thumbs}}
+              <button class="btn-small" onclick="setArtifactSlide(${{idx + 1}})" ${{idx >= slides.length - 1 ? "disabled" : ""}}>Next →</button>
+            </div>
+          </div>
+        `;
+      }} else {{
+        const tab = art.dagViewTab || "dag";
+        const tabBtns = `
+          <div class="dag-tabs">
+            <button class="dag-tab ${{tab === "dag" ? "active" : ""}}" onclick="setDagTab('dag')">1. Interactive DAG &amp; Lineage</button>
+            <button class="dag-tab ${{tab === "sim" ? "active" : ""}}" onclick="setDagTab('sim')">2. Ceteris Paribus Simulator</button>
+            <button class="dag-tab ${{tab === "table" ? "active" : ""}}" onclick="setDagTab('table')">3. Factors &amp; Formulas</button>
+            <button class="dag-tab ${{tab === "flags" ? "active" : ""}}" onclick="setDagTab('flags')">4. Audit Flags (${{(spec.auditFlags || []).length}})</button>
+          </div>
+        `;
+        let tabBody = "";
+        if (tab === "dag") {{
+          const selNode = (spec.nodes || []).find(n => n.id === art.selectedNodeId);
+          tabBody = `
+            <div class="dag-svg-wrap">${{renderGraphSvg(spec, art.selectedNodeId)}}</div>
+            <div class="dag-inspector">
+              ${{selNode
+                ? `<strong>${{esc(selNode.label)}}</strong> (<code>${{esc(selNode.cell || selNode.role)}}</code>) • <strong>Formula:</strong> <code>${{esc(selNode.formula || "N/A")}}</code>${{selNode.auditFlag ? ` • <span class="dag-flag-badge">⚠ ${{esc(selNode.auditFlag)}}</span>` : ""}}`
+                : `Click any node in the graph above to highlight its upstream &amp; downstream lineage and inspect its formula.`}}
+            </div>
+          `;
+        }} else if (tab === "sim") {{
+          const baseOut = Number(spec.baselineOutput?.value) || 1000;
+          const unit = spec.baselineOutput?.unit || "$";
+          const inputs = (spec.nodes || []).filter(n => String(n.role || "").toLowerCase() === "input" && Number.isFinite(Number(n.baseValue)));
+          let totalDeltaPct = 0;
+          const sensMap = {{}};
+          (spec.sensitivities || []).forEach(s => {{ if (s.nodeId) sensMap[s.nodeId] = s; }});
+          const slidersHtml = inputs.map(n => {{
+            const base = Number(n.baseValue);
+            const cur = Number.isFinite(Number(art.sliderValues[n.id])) ? Number(art.sliderValues[n.id]) : base;
+            const min = Number.isFinite(Number(n.min)) ? Number(n.min) : base * 0.5;
+            const max = Number.isFinite(Number(n.max)) ? Number(n.max) : base * 1.5;
+            const step = Number.isFinite(Number(n.step)) && Number(n.step) > 0 ? Number(n.step) : Math.max(0.01, (max - min) / 40);
+            const pctChg = base !== 0 ? ((cur - base) / base) : 0;
+            const elast = Number.isFinite(Number(sensMap[n.id]?.elasticity)) ? Number(sensMap[n.id].elasticity) : 1.0;
+            const contribPct = pctChg * elast * 100;
+            totalDeltaPct += contribPct;
+            return `<div class="dag-slider-row">
+              <div style="display:flex; justify-content:space-between; font-size:12px;"><strong>${{esc(n.label)}}</strong><span class="mono">${{esc(n.unit || "")}}${{cur.toFixed(step < 1 ? 2 : 0)}} (base ${{base}})</span></div>
+              <input type="range" min="${{min}}" max="${{max}}" step="${{step}}" value="${{cur}}" oninput="onDagSliderChange('${{xmlEsc(n.id).replace(/'/g, "\\\\'")}}', this.value)"/>
+              <div style="font-size:11px; color:var(--ink-500);">Elasticity ε=${{elast.toFixed(2)}} • Est. Impact: <strong>${{contribPct >= 0 ? "+" : ""}}${{contribPct.toFixed(2)}}%</strong></div>
+            </div>`;
+          }}).join("");
+          const simOut = baseOut * (1 + totalDeltaPct / 100);
+          tabBody = `
+            <div class="dag-impact-banner">
+              <div>
+                <div style="font-size:11px; font-weight:700; color:#065f46; text-transform:uppercase;">Live Ceteris Paribus Output (${{esc(spec.baselineOutput?.label || "Final Premium")}})</div>
+                <div style="font-size:20px; font-weight:800; color:#065f46;">${{esc(unit)}}${{simOut.toFixed(2)}} <span style="font-size:13px; font-weight:600;">(${{totalDeltaPct >= 0 ? "+" : ""}}${{totalDeltaPct.toFixed(2)}}% vs baseline ${{esc(unit)}}${{baseOut.toFixed(2)}})</span></div>
+              </div>
+              <button class="btn-small" onclick="resetDagSliders()">Reset Baseline ↺</button>
+            </div>
+            <div class="dag-sliders-grid">${{slidersHtml || "<div>No numeric input nodes found.</div>"}}</div>
+          `;
+        }} else if (tab === "table") {{
+          tabBody = `<div class="table-scroll-wrap"><table class="xlsx-grid"><thead><tr><th class="cell-header">Node</th><th class="cell-header">Cell</th><th class="cell-header">Role</th><th class="cell-header">Formula</th><th class="cell-header">Audit Flag</th></tr></thead><tbody>${{(spec.nodes || []).map(n => `<tr><td><strong>${{esc(n.label)}}</strong></td><td class="mono">${{esc(n.cell || "")}}</td><td>${{esc(n.role || "")}}</td><td class="mono">${{esc(n.formula || "")}}</td><td>${{n.auditFlag ? `<span class="dag-flag-badge">${{esc(n.auditFlag)}}</span>` : "OK"}}</td></tr>`).join("")}}</tbody></table></div>`;
+        }} else {{
+          const flags = Array.isArray(spec.auditFlags) ? spec.auditFlags : [];
+          tabBody = flags.length
+            ? `<div class="table-scroll-wrap"><table class="xlsx-grid"><thead><tr><th class="cell-header">Severity</th><th class="cell-header">Cell</th><th class="cell-header">Governance Issue</th></tr></thead><tbody>${{flags.map(f => `<tr><td><span class="dag-flag-badge">${{esc(f.severity || "warn")}}</span></td><td class="mono">${{esc(f.cell || "")}}</td><td>${{esc(f.issue || "")}}</td></tr>`).join("")}}</tbody></table></div>`
+            : `<div style="padding:10px; color:var(--pass-ink); font-weight:600;">✓ Zero hardcoded magic constants or governance flags reported.</div>`;
+        }}
+        bodyHtml = `${{tabBtns}}${{tabBody}}`;
+      }}
+
+      el.innerHTML = `
+        <div class="artifact-wb-header">
+          <div>
+            <div class="panel-kicker">Generated ${{esc(typeLabel)}} • ${{esc(art.model)}} (${{art.latencyMs}} ms)</div>
+            <h2 class="panel-heading" style="margin-bottom:2px;">${{esc(spec.title || art.filename)}}</h2>
+            ${{spec.summary ? `<div style="font-size:12px; color:var(--ink-500);">${{esc(spec.summary)}}</div>` : ""}}
+          </div>
+          <div class="artifact-wb-actions">
+            <button class="btn-primary" style="padding:7px 14px; font-size:12.5px;" onclick="downloadCurrentArtifact()">⬇ Download ${{esc(art.filename)}}</button>
+            <button class="btn-small" onclick="closeArtifactWorkbench()">Close ✕</button>
+          </div>
+        </div>
+        ${{bodyHtml}}
+        <details class="prompt-details">
+          <summary>Inspect Generated Artifact JSON Specification</summary>
+          <pre class="prompt-pre">${{esc(art.rawJson)}}</pre>
+        </details>
+      `;
     }}
 
     function xmlEsc(s) {{
@@ -3209,11 +4337,41 @@ Return ONLY valid JSON:
       const badgeCls = r.router_decision === "ENFORCE_SKILL"
         ? "badge-rag"
         : (r.router_decision === "REFERENCE_ONLY" ? "badge-ref" : "badge-neutral");
+      const tr = r.router_trace;
+      let traceHtml = "";
+      if (tr) {{
+        const rf = tr.regexFlags || {{}};
+        const pills = [
+          `<span class="router-flag-pill ${{rf.onboardOrGov ? "on" : ""}}">ONBOARD_OR_GOV: ${{rf.onboardOrGov ? "TRUE" : "false"}}</span>`,
+          `<span class="router-flag-pill ${{rf.pureTheory ? "on" : ""}}">PURE_THEORY_QA: ${{rf.pureTheory ? "TRUE" : "false"}}</span>`,
+          `<span class="router-flag-pill ${{rf.explicitDeliverable ? "on" : ""}}">EXPLICIT_DELIVERABLE: ${{rf.explicitDeliverable ? "TRUE" : "false"}}</span>`,
+          tr.vetoApplied ? `<span class="router-flag-pill veto">REGEX VETO OVERRODE LLM</span>` : "",
+          tr.fallbackReason ? `<span class="router-flag-pill warn">FALLBACK: ${{esc(trunc(tr.fallbackReason, 60))}}</span>` : ""
+        ].filter(Boolean).join("");
+        traceHtml = `
+          <details class="router-trace-details">
+            <summary>🔍 Inspect Exact Router Prompt, LLM Verdict &amp; Regex Guards</summary>
+            <div class="router-trace-grid">${{pills}}</div>
+            ${{tr.vetoNote ? `<div style="color:#b91c1c; font-weight:600; margin-bottom:4px;">${{esc(tr.vetoNote)}}</div>` : ""}}
+            ${{tr.fallbackReason ? `<div style="color:#b45309; font-weight:600; margin-bottom:4px;">Fallback Reason: ${{esc(tr.fallbackReason)}}</div>` : ""}}
+            <div style="font-size:11px; color:var(--ink-700); margin-bottom:4px;">
+              <strong>Scope:</strong> ${{esc(tr.candidateScope || "Local")}} •
+              <strong>Model:</strong> <code>${{esc(tr.modelUsed || tr.modelRequested || "Local")}}</code>
+              ${{tr.latencyMs ? ` (${{tr.latencyMs}} ms)` : ""}} •
+              <strong>LLM Raw Verdict:</strong> <code>${{esc(tr.llmDecision ? `${{tr.llmDecision}} / ${{tr.llmSkillId}}` : "N/A")}}</code>
+            </div>
+            ${{tr.rawResponse ? `<div style="font-size:10.5px; font-weight:700; color:var(--ink-500); margin-top:4px;">Router LLM Raw Output:</div><pre class="prompt-pre">${{esc(tr.rawResponse)}}</pre>` : ""}}
+            <div style="font-size:10.5px; font-weight:700; color:var(--ink-500); margin-top:6px;">Exact Prompt Sent to Router LLM:</div>
+            <pre class="prompt-pre">${{esc(tr.prompt || "")}}</pre>
+          </details>
+        `;
+      }}
       return `
         <div class="router-verdict-banner ${{cls}}">
           <span class="badge ${{badgeCls}}">ROUTER: ${{esc(r.router_decision)}}</span>
           <span><strong>${{esc(r.routed_skill_id)}}:</strong> ${{esc(r.router_reason)}} <em style="opacity:0.8;">[${{esc(r.router_source)}}]</em></span>
         </div>
+        ${{traceHtml}}
       `;
     }}
 
@@ -3315,6 +4473,21 @@ Return ONLY valid JSON:
 
       const failoverTag = side.failoverNote ? ` • <span style="color:var(--pass-ink);">${{esc(side.failoverNote)}}</span>` : "";
 
+      let artifactBar = "";
+      if (isRight && !blindHidden && side.status === "done" && !side.awaitingStage2) {{
+        const sid = appState.routing?.routed_skill_id || "";
+        const primaryType = (sid in SKILL_PRIMARY_ARTIFACT) ? SKILL_PRIMARY_ARTIFACT[sid] : "xlsx";
+        const busy = appState.artifact.status === "loading";
+        artifactBar = `
+          <div class="artifact-action-bar">
+            <span class="artifact-action-label">Build Deliverable in UI:</span>
+            <button class="btn-artifact ${{primaryType === "xlsx" ? "primary" : ""}}" ${{busy ? "disabled" : ""}} onclick="generateDeliverableArtifact('xlsx')">📊 Excel (.xlsx)</button>
+            <button class="btn-artifact ${{primaryType === "pptx" ? "primary" : ""}}" ${{busy ? "disabled" : ""}} onclick="generateDeliverableArtifact('pptx')">📽️ PPT (.pptx)</button>
+            <button class="btn-artifact ${{primaryType === "graph" ? "primary" : ""}}" ${{busy ? "disabled" : ""}} onclick="generateDeliverableArtifact('graph')">🕸️ Dependency Graph</button>
+          </div>
+        `;
+      }}
+
       return `
         <div class="api-meta-strip">
           <span>● ${{esc(side.model)}} @ ${{esc(side.timestamp)}}${{failoverTag}}</span>
@@ -3322,6 +4495,7 @@ Return ONLY valid JSON:
         </div>
         <div class="llm-output-body">${{renderMarkdown(side.text)}}</div>
         ${{stage2Box}}
+        ${{artifactBar}}
         <details class="prompt-details">
           <summary>Inspect Exact Prompt Sent</summary>
           <pre class="prompt-pre">${{esc(side.promptSent)}}</pre>
@@ -3577,6 +4751,7 @@ Return ONLY valid JSON:
       if (appState.mode !== "blind" || appState.blind.revealed) renderLeftRail();
       renderWorkbench();
       renderBlindVotePanel();
+      renderArtifactWorkbench();
       if (appState.mode !== "blind" || appState.blind.revealed) renderReactiveSvg();
       renderBenchmarkTable();
       renderHumanDbDrawer();

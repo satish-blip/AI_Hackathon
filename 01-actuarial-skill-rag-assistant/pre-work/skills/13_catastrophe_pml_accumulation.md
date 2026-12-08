@@ -49,13 +49,24 @@ Deliver a governed **Catastrophe `OEP/AEP` & Gross-to-Net `PML` Workbook Bluepri
 
 ### 2. Required Catastrophe Exceedance, `PML` & `TVaR` Statistical Formulas
 - **Annual Occurrence Max (`OEP`) & Annual Aggregate (`AEP`) from $N_{\text{sim}}$-Year `YLT` (Year $y \in \{1..N_{\text{sim}}\}$, Events $k \in y$):**
-  $$M_y = \max_{k \in y} L_{y,k} \;\;(0 \text{ if zero-event year}), \qquad S_y = \sum_{k \in y} L_{y,k}, \qquad \text{AAL} = \frac{1}{N_{\text{sim}}} \sum_{y=1}^{N_{\text{sim}}} S_y$$
-  *(From an `ELT` with Poisson event rates $\lambda_e$ and means $\mu_e$: $\text{AAL} = \sum_e \lambda_e \mu_e$, and under Poisson assumption $\text{OEP}(x) = 1 - \exp\!\big(-\sum_e \lambda_e P(L_e > x)\big)$.)*
+
+$$
+M_y = \max_{k \in y} L_{y,k} (0 \text{ if zero-event year}), \qquad S_y = \sum_{k \in y} L_{y,k}, \qquad \text{AAL} = \frac{1}{N_{\text{sim}}} \sum_{y=1}^{N_{\text{sim}}} S_y
+$$
+
+  *(From an `ELT` with Poisson event rates $\lambda_e$ and means $\mu_e$: $\text{AAL} = \sum_e \lambda_e \mu_e$, and under Poisson assumption $\text{OEP}(x) = 1 - \exp(-\sum_e \lambda_e P(L_e > x))$.)*
 - **Return-Period $T$ (`p = 1/T`, Non-Exceedance $q = 1 - 1/T$) Ordered Rank, `VaR` (`PML`) & `TVaR` (`TCE`):**
   Sort annual losses descending $Y_{(1)} \ge Y_{(2)} \ge \dots \ge Y_{(N_{\text{sim}})}$; rank index $r_T = \lfloor N_{\text{sim}} / T \rfloor$ (e.g., for $N_{\text{sim}} = 10{,}000$ and $T = 250$, $r_{250} = 40$-th largest year):
-  $$\text{PML}_T \;(\text{VaR}_{1-1/T}) = Y_{(r_T)}, \qquad \text{TVaR}_T \;(\text{TCE}_T) = \frac{1}{r_T} \sum_{j=1}^{r_T} Y_{(j)}$$
+
+$$
+\text{PML}_T (\text{VaR}_{1-1/T}) = Y_{(r_T)}, \qquad \text{TVaR}_T (\text{TCE}_T) = \frac{1}{r_T} \sum_{j=1}^{r_T} Y_{(j)}
+$$
+
 - **Diversification Benefit Across Perils $p$ & Net Cat Retention Identity:**
-  $$\text{Diversification Benefit}_T = 1 - \frac{\text{PML}_{T}^{\text{All-Perils}}}{\sum_p \text{PML}_{T}^{(p)}}, \qquad L_{y,k}^{\text{net}} = L_{y,k}^{\text{gross}} - \sum_m s_m \cdot \text{LayerRecovery}_m(L_{y,k}^{\text{gross}}) + \text{ReinstPrem}_{y,k}$$
+
+$$
+\text{Diversification Benefit}_T = 1 - \frac{\text{PML}_{T}^{\text{All-Perils}}}{\sum_p \text{PML}_{T}^{(p)}}, \qquad L_{y,k}^{\text{net}} = L_{y,k}^{\text{gross}} - \sum_m s_m \cdot \text{LayerRecovery}_m(L_{y,k}^{\text{gross}}) + \text{ReinstPrem}_{y,k}
+$$
 
 ### 3. Mandatory Catastrophe Identity & Reconciliation Checks (`05_Control_Checks`)
 - Enforce hard `PASS/FAIL` invariants at **every** return period $T$: (a) `AEP_T >= OEP_T` (annual sum always $\ge$ annual max), (b) `TVaR_T >= PML_T`, (c) `All-Perils PML_T <= SUM(Standalone Peril PML_T)` (sub-additivity check on `TVaR`), and (d) `ABS(Gross_AAL - Ceded_AAL - Net_Loss_AAL) < 0.01`.

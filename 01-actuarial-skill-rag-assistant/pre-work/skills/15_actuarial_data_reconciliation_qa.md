@@ -48,16 +48,27 @@ Deliver an **ASOP 23 Actuarial Data Quality & Policy-to-Claims Reconciliation Bl
 ### 2. Required Earned Exposure, Relational Join & Hygiene Formulas
 - **Exact Day-Count Pro-Rata Earned Exposure & Earned Premium in Window $[W_0, W_1]$:**
   Let policy effective-expiry interval be $[E_{\text{eff}}, E_{\text{exp}})$ with written exposure $X_{\text{writ}}$ and written premium $P_{\text{writ}}$:
-  $$f_{\text{earn}}(W_0, W_1) = \frac{\max\!\big(0,\; \min(W_1, E_{\text{exp}}) - \max(W_0, E_{\text{eff}})\big)}{\max(1,\; E_{\text{exp}} - E_{\text{eff}})}, \qquad X_{\text{earn}} = X_{\text{writ}} \cdot f_{\text{earn}}(W_0, W_1)$$
+
+$$
+f_{\text{earn}}(W_0, W_1) = \frac{\max(0, \min(W_1, E_{\text{exp}}) - \max(W_0, E_{\text{eff}}))}{\max(1, E_{\text{exp}} - E_{\text{eff}})}, \qquad X_{\text{earn}} = X_{\text{writ}} \cdot f_{\text{earn}}(W_0, W_1)
+$$
+
   Excel: `=Written_Exp * MAX(0, MIN(Win_End, Pol_Exp) - MAX(Win_Start, Pol_Eff)) / MAX(1, Pol_Exp - Pol_Eff)`
   *(Verify `0 <= f_earn <= 1` on non-cancelled policies and exact reversal on flat cancellations `X_writ_cancel = -X_writ_orig`.)*
 - **Relational Integrity & Date-Sequence Checks (Per Claim $c$ Linked to Policy $p(c)$):**
   - **Orphan Claim Flag:** `=IF(COUNTIF(Policy_Table!Policy_ID, Claim_Policy_ID)=0, "FAIL: ORPHAN_CLAIM", "PASS")`
   - **Coverage-Window Breach Flag (Occurrence Basis):**
-    $$\text{Date\_Valid}_c = \mathbb{I}\!\big(E_{\text{eff}, p(c)} \le \text{DOL}_c \le E_{\text{exp}, p(c)}\big) \cdot \mathbb{I}\!\big(\text{DOL}_c \le \text{ReportDate}_c \le \text{ValDate}\big)$$
-    *(For Claims-Made policies, replace $E_{\text{eff}} \le \text{DOL}$ with $\text{RetroDate} \le \text{DOL}$ AND $E_{\text{eff}} \le \text{ReportDate} \le \text{Extended\_Reporting\_End}$.)*
+
+$$
+\text{Date\_Valid}_c = \mathbb{I}(E_{\text{eff}, p(c)} \le \text{DOL}_c \le E_{\text{exp}, p(c)}) \cdot \mathbb{I}(\text{DOL}_c \le \text{ReportDate}_c \le \text{ValDate})
+$$
+
+  *(For Claims-Made policies, replace $E_{\text{eff}} \le \text{DOL}$ with $\text{RetroDate} \le \text{DOL}$ AND $E_{\text{eff}} \le \text{ReportDate} \le \text{Extended\_Reporting\_End}$.)*
 - **Transaction-to-Snapshot Reserve Identity & GL Reconciliation Variance:**
-  $$\text{Ending Case}_{c, T} = \text{Opening Case}_{c, 0} + \sum_{t=1}^T \Delta \text{Case}_{c,t}, \qquad \text{GL Variance \%} = \frac{\sum \text{Actuarial Extract} - \text{GL Control}}{\text{GL Control}}$$
+
+$$
+\text{Ending Case}_{c, T} = \text{Opening Case}_{c, 0} + \sum_{t=1}^T \Delta \text{Case}_{c,t}, \qquad \text{GL Variance \%} = \frac{\sum \text{Actuarial Extract} - \text{GL Control}}{\text{GL Control}}
+$$
 
 ### 3. Mandatory ASOP 23 Governance Rules
 - **Never Silently Drop Defective Rows:** Every excluded or adjusted record MUST remain traceable via an `Audit_Disposition` column so `Raw_Extract_Sum - Excluded_Sum + Adjusted_Delta == Modeling_Ready_Sum` reconciles to `0.00` variance.

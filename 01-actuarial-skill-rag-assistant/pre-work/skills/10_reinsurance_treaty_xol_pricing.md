@@ -47,17 +47,29 @@ Deliver a governed **Reinsurance Treaty Pricing Blueprint** with tab architectur
 
 ### 2. Required Reinsurance Pricing & Statistical Formulas
 - **Leveraged Ground-Up Claim Trend & ALAE Allocation (NEVER trend layer losses directly!):**
-  $$X_{i}^{\text{trend}} = X_{i}^{\text{GU}} \cdot (1 + \tau)^{t_i}, \qquad Y_i^{\text{ind}} = \min\!\big(L,\, \max(0,\, X_i^{\text{trend}} - A)\big)$$
-  - *ALAE Included in Limit:* $Y_i = \min\!\big(L,\, \max(0,\, X_i^{\text{trend}} + \text{ALAE}_i^{\text{trend}} - A)\big)$.
+
+$$
+X_{i}^{\text{trend}} = X_{i}^{\text{GU}} \cdot (1 + \tau)^{t_i}, \qquad Y_i^{\text{ind}} = \min(L, \max(0, X_i^{\text{trend}} - A))
+$$
+
+  - *ALAE Included in Limit:* $Y_i = \min(L, \max(0, X_i^{\text{trend}} + \text{ALAE}_i^{\text{trend}} - A))$.
   - *ALAE Pro-Rata in Addition:* $Y_i = Y_i^{\text{ind}} \cdot \left(1 + \frac{\text{ALAE}_i^{\text{trend}}}{X_i^{\text{trend}}}\right)$.
-  - **Experience Burn Cost (`% of Subject EPI`):** $\text{Burn}_{\text{exp}} = \frac{\sum_y \big(\sum_{i \in y} Y_i\big) \cdot \text{CDF}_{y}^{\text{xs}}}{\sum_y \text{OL\_Subject\_EPI}_y}$.
+  - **Experience Burn Cost (`% of Subject EPI`):** $\text{Burn}_{\text{exp}} = \frac{\sum_y (\sum_{i \in y} Y_i) \cdot \text{CDF}_{y}^{\text{xs}}}{\sum_y \text{OL\_Subject\_EPI}_y}$.
 - **ILF Exposure Rating Across Policy Limit Profile ($P_b$ at Policy Limit $M_b$ above Underlying $d_b$):**
-  $$\text{Layer Exposure Factor}_b = \frac{\text{ILF}\!\big(\min(d_b + M_b,\, A + L)\big) - \text{ILF}\!\big(\min(d_b + M_b,\, A)\big)}{\text{ILF}(d_b + M_b) - \text{ILF}(d_b)}, \qquad E[\text{Loss}_{\text{exp}}] = \sum_b P_b \cdot \text{ELR}_b \cdot \text{Layer Exposure Factor}_b$$
+
+$$
+\text{Layer Exposure Factor}_b = \frac{\text{ILF}(\min(d_b + M_b, A + L)) - \text{ILF}(\min(d_b + M_b, A))}{\text{ILF}(d_b + M_b) - \text{ILF}(d_b)}, \qquad E[\text{Loss}_{\text{exp}}] = \sum_b P_b \cdot \text{ELR}_b \cdot \text{Layer Exposure Factor}_b
+$$
+
   *(Riebesell ILF option: $\text{ILF}(x) = (x / B)^{\log_2(1 + z)}$ where $z$ is the doubling charge.)*
 - **Paid Reinstatement Adjustment (`1` or multiple reinstatements at factor $c$, Pure Loss ROL $r_0 = E[\text{Layer Loss}] / L$):**
-  $$\text{Gross Pure ROL (before loading)} = \frac{r_0}{1 + c \cdot r_0} \quad (\text{1 unlimited/single-reinst approx with } E[\text{Reinst Prem}] = c \cdot r_0 \cdot P_{\text{layer}}), \qquad \text{Tech ROL} = \frac{r_0 + \lambda \cdot \text{SD}(Y/L)}{(1 - e_{\text{brok}}) \cdot (1 + c \cdot r_0)}$$
-- **Quota-Share Sliding-Scale Commission (when applicable):** $C_{\text{slide}}(\text{LR}) = \text{clip}\!\big(C_{\max} - s \cdot \max(0, \text{LR} - \text{LR}_{\min}),\; C_{\min},\; C_{\max}\big)$.
+
+$$
+\text{Gross Pure ROL (before loading)} = \frac{r_0}{1 + c \cdot r_0} \quad (\text{1 unlimited/single-reinst approx with } E[\text{Reinst Prem}] = c \cdot r_0 \cdot P_{\text{layer}}), \qquad \text{Tech ROL} = \frac{r_0 + \lambda \cdot \text{SD}(Y/L)}{(1 - e_{\text{brok}}) \cdot (1 + c \cdot r_0)}
+$$
+
+- **Quota-Share Sliding-Scale Commission (when applicable):** $C_{\text{slide}}(\text{LR}) = \text{clip}(C_{\max} - s \cdot \max(0, \text{LR} - \text{LR}_{\min}), C_{\min}, C_{\max})$.
 
 ### 3. Mandatory Worked Spot-Check & Reconciliation Controls
-- Show a **2-line numerical check**: e.g., \$6.5M claim trended $15\% \to \$7.475\text{M}$ into `5M xs 5M` $\implies$ Layer Loss = \$2.475M (+49.5% leveraged increase vs. \$1.5M un-trended!); plus pure `ROL = 8.0%` with `1 @ 100%` paid reinstatement ($c=1.0$) reducing base `ROL` by $1 / 1.08 = 0.9259$.
+- Show a **2-line numerical check**: e.g., `$6.5M` claim trended $15\%$ $\to$ `$7.475M` into `5M xs 5M` $\implies$ Layer Loss = `$2.475M` (`+49.5%` leveraged increase vs. `$1.5M` un-trended!); plus pure `ROL = 8.0%` with `1 @ 100%` paid reinstatement ($c=1.0$) reducing base `ROL` by $1 / 1.08 = 0.9259$.
 - Verify `Layer_Loss <= Layer_Limit` on every claim row and `Exposure_Factor in [0%, 100%]` on every profile band.

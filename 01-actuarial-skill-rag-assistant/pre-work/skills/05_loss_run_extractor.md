@@ -48,7 +48,11 @@ Deliver an **Actuarial Loss Experience Digest** plus the **6-Tab Formula-Driven 
 Every row and summary tab (`03_Summary_By_Year`, `04_By_Peril`, `05_By_Location`, `06_Largest_Losses`) MUST use **100% live Excel formulas** (zero PivotTables or static sums):
 - **Row Incurred & Capping:** `Formula_Total_Incurred = Paid_Indemnity + Paid_ALAE + Case_Reserve - Recoveries`; `Capped_Incurred = MIN(Large_Loss_Cap, Formula_Total_Incurred)`; `Excess_Incurred = MAX(0, Formula_Total_Incurred - Large_Loss_Cap)`.
 - **Non-Zero Claim Count & Ex-CWOP Severity (Prevents Zero-Pay Dilution):**
-  $$N_{\text{paid/open}} = N_{\text{total}} - N_{\text{CWOP}}, \qquad \text{Non-Zero Severity} = \frac{\text{Total Incurred}}{N_{\text{paid/open}}}, \qquad \text{CWOP Ratio} = \frac{N_{\text{CWOP}}}{N_{\text{total}}}$$
+
+$$
+N_{\text{paid/open}} = N_{\text{total}} - N_{\text{CWOP}}, \qquad \text{Non-Zero Severity} = \frac{\text{Total Incurred}}{N_{\text{paid/open}}}, \qquad \text{CWOP Ratio} = \frac{N_{\text{CWOP}}}{N_{\text{total}}}
+$$
+
   Excel: `=IF((Total_Count - CWOP_Count)=0, 0, Total_Incurred / (Total_Count - CWOP_Count))`
 - **Frequency (when Exposure provided) & Excess Ratio:** `Claim_Freq = Total_Count / Earned_Exposure`; `Capped_Burn = Capped_Incurred / Earned_Exposure`; `Excess_Share_% = IF(Total_Incurred=0, 0, Excess_Incurred / Total_Incurred)`.
 - **Dynamic Top-10 Ranking (`06_Largest_Losses`):** Rank via `LARGE(Incurred_Col, k)` + deterministic row tie-breaker `+ ROW()*1E-9` + `INDEX`/`MATCH`.
