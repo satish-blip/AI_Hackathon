@@ -1,15 +1,17 @@
 ---
 skill_id: portfolio_monitoring_ave_pack
 title: Portfolio KPI, Renewal Rate Change (RARC) & AvE Monitoring Pack
-version: "2.2"
-domain: P&C Monthly/Quarterly Portfolio Monitoring, RARC Walk & Actual-vs-Expected Tracking
+version: "2.3"
+owner: "TBD"
+last_peer_review: "TBD"
+sources: ["Lloyd's Performance Management Standards", "Werner & Modlin"]
+domain: P&C Portfolio Monitoring, RARC Walk & AvE Tracking
 output_artifacts: ["portfolio_monitoring_pack.xlsx", "ave_executive_brief.md"]
 intent_summary: >
-  Build monthly or quarterly P&C portfolio monitoring workbooks tracking Risk-Adjusted Rate
-  Change (RARC / RPI), two-way business mix-shift vs. pure loss-ratio attribution, new vs.
-  renewal adequacy, and Actual-vs-Expected (AvE) emerged loss early-warning variances.
+  Build monthly/quarterly P&C portfolio monitoring workbooks tracking Risk-Adjusted Rate
+  Change (RARC/RPI), business mix-shift vs. pure LR attribution, new vs. renewal adequacy, and AvE variances.
 when_not_to_use: >
-  Do NOT enforce for PowerPoint slide formatting alone (use consulting_ppt_builder) or formal
+  Not for PowerPoint slide formatting alone (use consulting_ppt_builder) or formal
   multi-year rate-filing indications (use rate_indication_onlevel_trending).
 trigger_queries:
   - "Build a monthly P&C portfolio monitoring workbook tracking Risk-Adjusted Rate Change (RARC), retention, and Actual vs Expected losses"
@@ -60,7 +62,7 @@ $$
 \Delta \text{LR}_{\text{total}} = \underbrace{\sum_s w_{s,0}(\text{LR}_{s,1} - \text{LR}_{s,0})}_{\text{Pure Within-Segment LR Change}} + \underbrace{\sum_s (w_{s,1} - w_{s,0})(\text{LR}_{s,0} - \overline{\text{LR}}_0)}_{\text{Portfolio Mix-Shift Effect}} + \underbrace{\sum_s (w_{s,1} - w_{s,0})(\text{LR}_{s,1} - \text{LR}_{s,0})}_{\text{Cross-Interaction Term}}
 $$
 
-  *(Centering mix-shift around portfolio mean $\overline{\text{LR}}_0$ ensures growing a better-than-average segment shows a negative/favorable mix effect, and all 3 components sum **identically** to $\overline{\text{LR}}_1 - \overline{\text{LR}}_0$!)*
+  *(Centering mix-shift around portfolio mean $\overline{\text{LR}}_0$ ensures growing a better-than-average segment shows a negative/favorable mix effect, and all 3 components sum identically to $\overline{\text{LR}}_1 - \overline{\text{LR}}_0$.)*
 - **Actual-vs-Expected (`AvE`) Emerged Loss Check at Maturity $d$:**
 
 $$

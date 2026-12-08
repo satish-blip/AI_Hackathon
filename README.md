@@ -35,11 +35,11 @@ AI_Hackathon/
 ├── LICENSE                                                                   # MIT License
 ├── 01-actuarial-skill-rag-assistant/
 │   ├── README.md                                                             # Project 1 architecture, GI skill specs & 4.5-hr build plan
-│   ├── pre-work/                                                             # 7-skill RAG library, Pipeline PDF & Zero-API View B Studio
+│   ├── pre-work/                                                             # 16-skill RAG library, Pipeline PDF & Zero-API View B Studio
 │   │   ├── README.md
 │   │   ├── SKILL_SCHEMA_SPEC.md
 │   │   ├── prompts/00_common_orchestrator.md
-│   │   ├── skills/ (01..07_*.md)
+│   │   ├── skills/ (01..16_*.md)
 │   │   ├── docs/Actuarial-Skill-RAG-Pipeline-Architecture.pdf
 │   │   ├── app/ (server.py, rag_engine.py, ingest.py, static/)
 │   │   └── scripts/verify_skills_and_tokens.py
@@ -58,7 +58,7 @@ AI_Hackathon/
 - **Project 1 — Actuarial Skill-Augmented RAG Assistant**
   - **[Launch Live Actuarial Skill-RAG Studio (Web App) ↗](https://satish-blip.github.io/AI_Hackathon/01-actuarial-skill-rag-assistant/pre-work/app/standalone_studio.html)**
   - [Project Overview & Build Specification (`README.md`)](./01-actuarial-skill-rag-assistant/README.md)
-  - [Pre-Work: 7 Governed RAG Skills & Studio Docs (`pre-work/`)](./01-actuarial-skill-rag-assistant/pre-work/README.md)
+  - [Pre-Work: 16 Governed RAG Skills & Studio Docs (`pre-work/`)](./01-actuarial-skill-rag-assistant/pre-work/README.md)
   - [Pre-Work Pipeline Architecture & Cost Engineering Deck (PDF)](./01-actuarial-skill-rag-assistant/pre-work/docs/Actuarial-Skill-RAG-Pipeline-Architecture.pdf)
   - [Original Pitch Brief (PDF)](./01-actuarial-skill-rag-assistant/docs/Actuarial-Skill-Augmented-RAG-Assistant-Deck.pdf)
 - **Project 2 — Governance-Led Actuarial Pricing Tool**

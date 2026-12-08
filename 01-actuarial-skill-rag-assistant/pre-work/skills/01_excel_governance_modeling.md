@@ -1,16 +1,17 @@
 ---
 skill_id: excel_governance_modeling
 title: Governance-Driven Actuarial Account Pricing & Excel Modeling
-version: "2.2"
-domain: P&C Account Experience Pricing, Commercial Spreadsheets & Formula Governance
+version: "2.3"
+owner: "TBD"
+last_peer_review: "TBD"
+sources: ["Werner & Modlin", "ASOP 12", "ASOP 56"]
+domain: P&C Account Pricing & Excel Formula Governance
 output_artifacts: [".xlsx", "excel_model_blueprint.md"]
 intent_summary: >
-  Design or build audit-ready P&C account pricing models, fleet/property experience rating
-  calculators, and governed actuarial Excel workbooks with strict left-to-right Inputs-Calculations-Outputs
-  separation, 100% live Excel formulas, standard color coding, and automated PASS/FAIL checks.
+  Design audit-ready P&C account pricing models, fleet/property experience calculators, and
+  governed Excel workbooks with Inputs-Calculations-Outputs separation, live formulas, and PASS/FAIL checks.
 when_not_to_use: >
-  Do NOT enforce for conceptual formula questions, high-level governance reviews without
-  an Excel build, or loss development triangles / IBNR reserving (use loss_reserving_triangle_ibnr).
+  Not for conceptual formula Q&A, governance reviews without an Excel build, or loss triangles/IBNR (use loss_reserving_triangle_ibnr).
 trigger_queries:
   - "Make a plan to build an Excel pricing model for a large account or commercial fleet"
   - "Build a clean Excel pricing sheet with Inputs, Calculations, and Outputs tabs and no PivotTables"
@@ -49,7 +50,7 @@ Present an actuary-ready **Excel Workbook Blueprint** with sheet architecture, e
 
 ### 2. Required Actuarial & Statistical Calculation Formulas
 Every pricing sheet MUST implement and document these exact formulas:
-- **On-Level Exposure (`OL_Exp`):** `= Raw_Exposure * (1 + Exposure_Inflation)^(Proj_MidDate - Hist_MidDate)/365.25`
+- **On-Level Exposure (`OL_Exp`):** `= Raw_Exposure * (1 + Exposure_Inflation)^((Proj_MidDate - Hist_MidDate)/365.25)`
 - **Mid-Point Loss Trend Factor:** $T_y = (1 + \tau)^{(t_{\text{proj}} - t_y)}$, Excel `=(1 + Loss_Trend)^((Proj_Midpoint - AY_Midpoint)/365.25)`
 - **Trended Basic-Limit Capped Loss:** Apply trend *before* capping to capture leveraged trend: `=MIN(Basic_Limit_Cap, Raw_GroundUp_Loss * Trend_Factor)`
 - **Capped Burning Cost & Excess / Cat Loading:**

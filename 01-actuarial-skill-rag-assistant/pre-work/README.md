@@ -1,6 +1,6 @@
-# Project 01 (`pre-work` `v2.2`) — 16-Skill Hybrid Lexical + Semantic RRF, Blind Human Arena & Pre-Flight Router
+# Project 01 (`pre-work` `v2.3`) — 16-Skill Hybrid Lexical + Semantic RRF, Blind Human Arena & Pre-Flight Router
 
-This `pre-work/` directory contains our **15 Actuary-First `v2.2` RAG Skills**, **Optional Hybrid Retrieval (`Lexical + Dense Semantic RRF Fusion`)**, **Anti-Hijacking Pre-Flight Skill-Need Router**, **Common Actuarial Orchestrator (`496 tok`)**, **Zero-Leak Blind Human Scoring Mode & Human Preference Database (`🗂️ Human Database`)**, **Technical Architecture Deep-Dive Docs (`.md` + 5-Page `.pdf`)**, **15-Query Side-by-Side Actuary Test Pack (`Actuary_SideBySide_Human_Test_Pack.xlsx`)**, and the **Live Multi-Provider Comparison Studio**.
+This `pre-work/` directory contains our **16 Actuary-First `v2.3` RAG Skills**, **Optional Hybrid Retrieval (`Lexical + Dense Semantic RRF Fusion`)**, **Anti-Hijacking Pre-Flight Skill-Need Router**, **Common Actuarial Orchestrator**, **Zero-Leak Blind Human Scoring Mode & Human Preference Database (`🗂️ Human Database`)**, **Technical Architecture Deep-Dive Docs (`.md` + 5-Page `.pdf`)**, **15-Query Side-by-Side Actuary Test Pack (`Actuary_SideBySide_Human_Test_Pack.xlsx`)**, and the **Live Multi-Provider Comparison Studio**.
 
 ---
 
@@ -8,14 +8,14 @@ This `pre-work/` directory contains our **15 Actuary-First `v2.2` RAG Skills**, 
 
 - **Open Live Web App (GitHub Pages):** **[Launch Actuarial Skill-RAG Live Proof Studio ↗](https://satish-blip.github.io/AI_Hackathon/01-actuarial-skill-rag-assistant/pre-work/app/standalone_studio.html?v=v2.3-blind-arena)** *(source at [`app/standalone_studio.html`](./app/standalone_studio.html))*.
 
-### Key Capabilities in `v2.2`
-1. **15 Specialized P&C Actuarial Skills (`01`–`15`) with Explicit Statistical Equations:** Refined original `01`–`07` (fixing edge cases on loss triangles & Bühlmann-Straub estimators, raising generation cap to `2,800`) and added **8 core P&C workflows (`08`–`15`)**: *Loss Triangles & IBNR, Portfolio Rate Indication, Reinsurance XoL Treaty Pricing, GLM Relativity & Retention Optimization, Portfolio `RARC` & `AvE` Monitoring, Nat Cat `OEP`/`AEP` `PML`, IFRS 17 `LRC`/`LIC`/`RA`, and `ASOP 23` Policy-Claims Data Audit*.
+### Key Capabilities in `v2.3`
+1. **16 Specialized P&C Actuarial Skills (`01`–`16`) with Explicit Statistical Equations:** Refined original `01`–`07` (fixing edge cases on loss triangles & Bühlmann-Straub estimators, raising generation cap to `2,800`) and added **9 core P&C workflows (`08`–`16`)**: *Loss Triangles & IBNR, Portfolio Rate Indication, Reinsurance XoL Treaty Pricing, GLM Relativity & Retention Optimization, Portfolio `RARC` & `AvE` Monitoring, Nat Cat `OEP`/`AEP` `PML`, IFRS 17 `LRC`/`LIC`/`RA`, `ASOP 23` Policy-Claims Data Audit, and Non-Technical Stakeholder Communication*.
 2. **Selectable 4-Mode Retrieval Pipeline (`Retrieval` Dropdown):**
-   - **`hybrid_rrf` (Default):** Combines `$0` Sparse Lexical (`IDF + asym + -0.30·neg + AnchorBoost`) with calibrated **Dense Embeddings** via **Weighted Reciprocal Rank Fusion (`k=60`, `S_hybrid = 0.40·S_lex + 0.40·S_sem + 0.20·RRF_norm`)** and renders `Lex / Sem / RRF` sub-tags in a scrollable 15-skill rail.
+   - **`hybrid_rrf` (Default):** Combines `$0` Sparse Lexical (`IDF + asym + -0.30·neg + AnchorBoost`) with calibrated **Dense Embeddings** via **Weighted Reciprocal Rank Fusion (`k=60`, `S_hybrid = 0.40·S_lex + 0.40·S_sem + 0.20·RRF_norm`)** and renders `Lex / Sem / RRF` sub-tags in a scrollable 16-skill rail.
    - **`lexical_only`:** Strict `$0` deterministic TF-IDF + Anchor routing (`< 2 ms`).
    - **`semantic_only`:** Dense cosine calibrated via `clamp((cos - 0.35) / 0.55, 0, 0.98)`.
-   - **`llm_full_catalog`:** Passes **all 15 skills** directly to the Pre-Flight Router LLM.
-   - **Graceful Auto-Fallback:** Providers without browser embeddings (`Anthropic`, `Groq`, `DeepSeek`, or blocked custom gateways) automatically fall back to **Lexical + Full-Catalog (All 15) Pre-Flight LLM Router**.
+   - **`llm_full_catalog`:** Passes **all 16 skills** directly to the Pre-Flight Router LLM.
+   - **Graceful Auto-Fallback:** Providers without browser embeddings (`Anthropic`, `Groq`, `DeepSeek`, or blocked custom gateways) automatically fall back to **Lexical + Full-Catalog (All 16) Pre-Flight LLM Router**.
 3. **Zero-Leak Blind Human Scoring Mode (`🙈 Blind Scoring Mode`) & Preference Database (`🗂️ Human Database`):** Actuaries can type any query, inspect two randomized neutral panels (**Response A** vs. **Response B**) with hidden styling, routing badges, timing, and prompt details until voting, choose the winner (`Response A`, `Response B`, `Tie`, or `Both Weak`), reveal true identities post-vote, persist `{question, output_without_rag, output_with_rag, winner, notes}` to browser `localStorage` (and local `human_evaluations.jsonl` via `server.py`), merge team files, and export to `.xlsx`, `.csv`, or `.jsonl`.
 4. **Dual-Guard Pre-Flight Router:** Separates **`ENFORCE_SKILL`**, **`REFERENCE_ONLY`** (onboarding/governance sign-off via `ONBOARD_OR_GOVERNANCE`), and **`NO_SKILL_NEEDED`** (theory/formulas via `PURE_THEORY_QA`).
 5. **Multi-Provider LLM Support (8 Providers + Locked `50% / 50%` `620px` UI):** Google Gemini, OpenAI, Anthropic Claude, OpenRouter, Groq, Mistral AI, DeepSeek, and Azure/Custom Gateways (`sessionStorage` key isolation).
@@ -26,9 +26,9 @@ This `pre-work/` directory contains our **15 Actuary-First `v2.2` RAG Skills**, 
 ## 2. Technical Architecture Docs, Pipeline Deck & Sample Outputs
 
 - **Plain-English Guide (Non-Technical Overview + Decision Math):**
-  - **6-Page PDF Guide:** **[`docs/How-Actuarial-Skill-RAG-Works-Plain-English-Guide.pdf`](./docs/How-Actuarial-Skill-RAG-Works-Plain-English-Guide.pdf)** ([Open Direct PDF in Browser ↗](https://satish-blip.github.io/AI_Hackathon/01-actuarial-skill-rag-assistant/pre-work/docs/How-Actuarial-Skill-RAG-Works-Plain-English-Guide.pdf)) — *Background on AI/RAG/Skills, 6-term glossary, plain-English decision table + math, worked rank/floor examples, verbatim Router prompt, 15-skill map, and one-click Excel/PPT/Graph guide.*
-- **Deep Technical Architecture Specification (`v2.2`):**
-  - **Markdown Spec:** **[`docs/TECHNICAL_ARCHITECTURE.md`](./docs/TECHNICAL_ARCHITECTURE.md)** *(15-skill registry, lexical/dense/RRF math, Pre-Flight Router dual guards, and Section 9 human evaluation methodology vs. AI screening background)*
+  - **6-Page PDF Guide:** **[`docs/How-Actuarial-Skill-RAG-Works-Plain-English-Guide.pdf`](./docs/How-Actuarial-Skill-RAG-Works-Plain-English-Guide.pdf)** ([Open Direct PDF in Browser ↗](https://satish-blip.github.io/AI_Hackathon/01-actuarial-skill-rag-assistant/pre-work/docs/How-Actuarial-Skill-RAG-Works-Plain-English-Guide.pdf)) — *Background on AI/RAG/Skills, 6-term glossary, plain-English decision table + math, worked rank/floor examples, verbatim Router prompt, 16-skill map, and one-click Excel/PPT/Graph guide.*
+- **Deep Technical Architecture Specification (`v2.3`):**
+  - **Markdown Spec:** **[`docs/TECHNICAL_ARCHITECTURE.md`](./docs/TECHNICAL_ARCHITECTURE.md)** *(16-skill registry, lexical/dense/RRF math, Pre-Flight Router dual guards, and Section 9 human evaluation methodology vs. AI screening background)*
   - **Executive 5-Page PDF Deep-Dive:** **[`docs/Technical-Architecture-Deep-Dive.pdf`](./docs/Technical-Architecture-Deep-Dive.pdf)** ([Open Direct PDF in Browser ↗](https://satish-blip.github.io/AI_Hackathon/01-actuarial-skill-rag-assistant/pre-work/docs/Technical-Architecture-Deep-Dive.pdf?v=v2.2-human-eval))
 - **Overview Pipeline Deck:** **[`docs/Actuarial-Skill-RAG-Pipeline-Architecture.pdf`](./docs/Actuarial-Skill-RAG-Pipeline-Architecture.pdf)** ([Open Direct PDF in Browser ↗](https://satish-blip.github.io/AI_Hackathon/01-actuarial-skill-rag-assistant/pre-work/docs/Actuarial-Skill-RAG-Pipeline-Architecture.pdf))
 - **Reference Comparison Workbook:** [`benchmark/RAG_vs_Raw_Benchmark.xlsx`](./benchmark/RAG_vs_Raw_Benchmark.xlsx) *(prior automated screening dataset — not used as project KPIs)*
@@ -41,7 +41,7 @@ This `pre-work/` directory contains our **15 Actuary-First `v2.2` RAG Skills**, 
 
 ---
 
-## 3. Complete `v2.2` Actuary-First 15-Skill Registry (`skills/`)
+## 3. Complete `v2.3` Actuary-First 16-Skill Registry (`skills/`)
 
 | # | Skill File | `skill_id` | Target Output(s) | Core Actuarial Scope & Encoded Statistical Math |
 | :- | :--- | :--- | :--- | :--- |
@@ -67,7 +67,7 @@ This `pre-work/` directory contains our **15 Actuary-First `v2.2` RAG Skills**, 
 ## 4. Verification & Live 15-Query Benchmark Commands
 
 ```bash
-# 1. Verify all 15 v2.2 schemas, hygiene, budgets, 73 disambiguation queries, 24 router gates & 5 Hybrid RRF unit tests ($0 API cost)
+# 1. Verify all 16 v2.3 schemas, hygiene, budgets, 77 disambiguation queries, 25 router gates, 5 Hybrid RRF unit tests & 19 worked-example math checks ($0 API cost)
 python3 01-actuarial-skill-rag-assistant/pre-work/scripts/verify_skills_and_tokens.py
 
 # 2. Rebuild v2.2 index payload (14,075 tok full catalog) and zero-backend standalone_studio.html

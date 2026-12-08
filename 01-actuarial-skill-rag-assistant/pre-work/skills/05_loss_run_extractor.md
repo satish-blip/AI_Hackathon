@@ -1,7 +1,10 @@
 ---
 skill_id: loss_run_extractor
 title: Actuarial Loss Run Standardization & Experience Tie-Out
-version: "2.2"
+version: "2.3"
+owner: "TBD"
+last_peer_review: "TBD"
+sources: ["ASOP 23", "Werner & Modlin"]
 domain: P&C Claims Bordereau Standardization, Tie-Out & Experience Summaries
 output_artifacts: ["loss_run_analysis.xlsx", "loss_experience_digest.md"]
 intent_summary: >

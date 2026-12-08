@@ -1,7 +1,10 @@
 ---
 skill_id: excel_rater_dependency_graph
 title: Actuarial Excel Rater Lineage & One-Way Sensitivity Auditor
-version: "2.2"
+version: "2.3"
+owner: "TBD"
+last_peer_review: "TBD"
+sources: ["ASOP 56", "ASOP 41"]
 domain: P&C Rater & Rating Model Lineage, Factor Mapping & One-Way Rate Sensitivity
 output_artifacts: ["rater_audit_blueprint.md", "rater_lineage_register.xlsx"]
 intent_summary: >
@@ -61,5 +64,5 @@ $$
 - **Capping Leakage & Off-Balance Verification:**
 
 $$
-\text{Net Capping Leakage} = \sum_q \left(P_{\text{charged}, q} - P_{\text{tech}, q}\right), \qquad \text{Collar Breach Rate} = \frac{\#\{q : P_{\text{charged}, q} \neq P_{\text{uncapped}, q}\}}{N_{\text{quotes}}}
+\text{Net Capping Leakage} = \sum_q \left(P_{\text{charged}, q} - P_{\text{tech}, q}\right), \qquad \text{Collar Breach Rate} = \frac{\#\{q : P_{\text{charged}, q} \neq P_{\text{tech}, q}\}}{N_{\text{quotes}}}
 $$

@@ -1,7 +1,10 @@
 ---
 skill_id: consulting_ppt_builder
 title: Executive & Underwriter Actuarial Presentation Planner
-version: "2.2"
+version: "2.3"
+owner: "TBD"
+last_peer_review: "TBD"
+sources: ["Minto Pyramid Principle", "ASOP 41"]
 domain: Executive Actuarial Communication, Underwriter & Committee Decks
 output_artifacts: [".pptx", "slide_storyboard_plan.md"]
 intent_summary: >

@@ -1,7 +1,10 @@
 ---
 skill_id: ifrs17_paa_gmm_valuation
 title: IFRS 17 / Solvency II Valuation (LRC, LIC & Risk Adjustment)
-version: "2.2"
+version: "2.3"
+owner: "TBD"
+last_peer_review: "TBD"
+sources: ["IASB IFRS 17", "EIOPA Solvency II"]
 domain: P&C Financial Reporting, IFRS 17 PAA/GMM Liabilities, Discounting & Risk Adjustment
 output_artifacts: ["ifrs17_valuation_model.xlsx", "ifrs17_actuarial_memo.md"]
 intent_summary: >

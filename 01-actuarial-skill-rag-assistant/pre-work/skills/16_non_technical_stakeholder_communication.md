@@ -1,18 +1,18 @@
 ---
 skill_id: non_technical_stakeholder_communication
 title: Plain-English Actuarial Communication for Non-Technical Audiences
-version: "2.2"
-domain: Actuarial Communication to Boards, Executives, Underwriters & Non-Technical Stakeholders
+version: "2.3"
+owner: "TBD"
+last_peer_review: "TBD"
+sources: ["CAS Communication Skills for Actuaries (2023)", "ASOP 41"]
+domain: Actuarial Communication to Boards, Executives & Non-Technical Stakeholders
 output_artifacts: ["stakeholder_briefing_note.md", "talking_points.md"]
 intent_summary: >
-  Turn technical actuarial findings (reserve changes, rate needs, ranges, bad news) into a
-  short, jargon-free message for boards, executives, and underwriters: headline first,
-  few key messages, uncertainty explained by analogy, and prepared answers to challenges.
+  Turn technical actuarial findings (reserves, rate needs, ranges, bad news) into a short,
+  jargon-free message for boards, executives, and underwriters: headline first, key messages, analogy, and Q&A.
 when_not_to_use: >
-  Do NOT enforce when the user wants a slide deck, PowerPoint storyboard, or rate-change
-  waterfall (use the presentation planner), asks a pure technical methodology question for
-  actuaries, or wants a calculation workbook built. Use REFERENCE_ONLY for general career
-  advice on public speaking with no specific message.
+  Not for slide decks/waterfalls (use consulting_ppt_builder), technical Q&A for actuaries,
+  or calculation workbooks. Use REFERENCE_ONLY for general public-speaking advice.
 trigger_queries:
   - "Explain our reserve deterioration to the board in plain English without actuarial jargon"
   - "Help me communicate bad news about a reserve increase to the CFO and non-technical executives"
@@ -61,7 +61,7 @@ Deliver a **Plain-English Stakeholder Briefing** (no code, no slide build). Prin
 ### 4. Required Range & Impact Arithmetic (Spot-Check)
 - **Range statement:** central estimate $C$ with low/high $[L, H]$; state $C$ confidently first, then the range.
 - **Booking trade-off:** booking at $L$ instead of $C$ lowers this year's hit by $C-L$ but risks a further hit of up to $H-L$ next year (credibility risk with rating agencies/investors).
-- **After-tax earnings effect:** $\Delta \text{Earnings} = -\Delta \text{Reserve} \times (1 - t)$. Check: `$12M` × `(1 − 21%)` = `−$9.5M`.
+- **After-tax earnings effect:** $\Delta \text{Earnings} = -\Delta \text{Reserve} \times (1 - t)$, where $t$ is the applicable corporate tax rate (example at 21%: `$12M` × `(1 − 21%)` = `−$9.5M`).
 - **Analogy for uncertainty:** "Our best estimate is like a team winning 8 games; 6 to 10 is a reasonable range; fewer or more is possible but unlikely." Tailor to the audience's interests; explain *why* uncertain (e.g., payments 30–40 years out).
 
 ### 5. Bad-News & Challenge Protocol

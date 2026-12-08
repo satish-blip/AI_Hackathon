@@ -1,7 +1,10 @@
 ---
 skill_id: governed_web_app_builder
 title: Governance-Led Interactive Actuarial Tool Planner & Builder
-version: "2.2"
+version: "2.3"
+owner: "TBD"
+last_peer_review: "TBD"
+sources: ["Klugman, Panjer & Willmot", "McNeil, Frey & Embrechts", "ASOP 56"]
 domain: Interactive Actuarial Pricing, Curve Fitting & Simulation Tools
 output_artifacts: ["actuarial_tool_spec.md", "AUDIT_TRAIL.md", "excel_audit_mirror.xlsx"]
 intent_summary: >
@@ -52,11 +55,11 @@ Always cross-check primary fits against an independent closed-form estimator to 
 - **Pareto Tail / Hill Estimator ($X_i > u$, $n_u$ excess claims):**
 
 $$
-\hat{\alpha}_{\text{Hill}} = \frac{n_u}{\sum_{X_i > u} \ln(X_i / u)}, \qquad \text{SE}(\hat{\alpha}) = \frac{\hat{\alpha}_{\text{Hill}}}{\sqrt{n_u}}, \qquad S_{\text{spliced}}(x) = (1 - p_u) + p_u \left(\frac{u}{x}\right)^{\hat{\alpha}} (x \ge u)
+\hat{\alpha}_{\text{Hill}} = \frac{n_u}{\sum_{X_i > u} \ln(X_i / u)}, \qquad \text{SE}(\hat{\alpha}) = \frac{\hat{\alpha}_{\text{Hill}}}{\sqrt{n_u}}, \qquad S_{\text{spliced}}(x) = p_u \left(\frac{u}{x}\right)^{\hat{\alpha}} \; (x \ge u)
 $$
 
-  where empirical tail weight $p_u = n_u / n$ (or body survival $1 - F_{\text{body}}(u)$).
-- **Risk Metrics (`VaR` & `TVaR`) & Layer Capping:** Empirical/simulated $\text{VaR}_q = X_{(\lceil qN \rceil)}$, $\text{TVaR}_q = \frac{1}{N - \lceil qN \rceil + 1}\sum_{j=\lceil qN \rceil}^N X_{(j)}$, and Layer Loss $Y_i = \min(L, \max(0, X_i - A))$.
+  where empirical tail weight $p_u = n_u / n$ (or body survival $1 - F_{\text{body}}(u)$). The Hill estimator measures tail heaviness above threshold $u$, and the spliced survival function scales the Pareto tail by $p_u$ so survival is continuous at $x = u$.
+- **Risk Metrics (`VaR` & `TVaR`) & Layer Capping:** Empirical/simulated $\text{VaR}_q = X_{(\lceil qN \rceil)}$, $\text{TVaR}_q = \frac{1}{N - \lceil qN \rceil + 1}\sum_{j=\lceil qN \rceil}^N X_{(j)}$, and Layer Loss $Y_i = \min(L, \max(0, X_i - A))$. VaR marks the $q$-th percentile loss while TVaR averages all losses at or above VaR to capture extreme tail severity.
 
 ### 3. `ⓘ` Diagnostic Guides, `AUDIT_TRAIL.md` & Excel Mirror Parity
 - Include `ⓘ` reading rules on every plot (e.g., upward linear Mean Excess $e(u) = \mathbb{E}[X - u \mid X > u]$ confirms heavy Pareto tail; Hill stability plateau guides $u$).

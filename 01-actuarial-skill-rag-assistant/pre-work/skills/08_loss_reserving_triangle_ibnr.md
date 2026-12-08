@@ -1,16 +1,17 @@
 ---
 skill_id: loss_reserving_triangle_ibnr
 title: Loss Triangulation, LDF Selection & IBNR Reserving Workbook
-version: "2.2"
-domain: P&C Loss Development Triangles, Link Ratios, Trending & Ultimate IBNR Reserving
+version: "2.3"
+owner: "TBD"
+last_peer_review: "TBD"
+sources: ["Friedland (Estimating Unpaid Claims)", "ASOP 43"]
+domain: P&C Loss Triangles, LDFs & IBNR Reserving
 output_artifacts: ["reserving_triangle_ibnr.xlsx", "reserving_methodology_note.md"]
 intent_summary: >
-  Structure and build formula-driven P&C loss development triangles (Accident Year x Development
-  Age), age-to-age link ratio (LDF) and tail selections, loss trending to ultimate, and Chain-Ladder,
-  Bornhuetter-Ferguson, and Cape Cod IBNR projections in governed Excel tabs.
+  Build formula-driven P&C loss triangles (AY x Dev Age), LDF/tail selections, loss trending,
+  and Chain-Ladder, Bornhuetter-Ferguson, and Cape Cod IBNR projections in Excel.
 when_not_to_use: >
-  Do NOT enforce for purely conceptual questions comparing Chain-Ladder vs. Bornhuetter-Ferguson
-  in theory without requesting a triangle, LDF table, ultimate projection, or reserving workbook.
+  Not for purely conceptual Chain-Ladder vs. Bornhuetter-Ferguson questions without a triangle or reserving workbook.
 trigger_queries:
   - "Build a clean Excel sheet to trend and develop 5 years of historical losses to ultimate"
   - "Create a formula-driven actuarial reserving workbook with color-coded inputs and reconciliation checks"
@@ -37,15 +38,15 @@ Confirm 4 concise reserving & triangulation choices before laying out the workbo
 
 ## STAGE 2: EXECUTION, GOVERNANCE & SELF-REVIEW BLUEPRINT
 
-Deliver a crisp **Actuarial Reserving & Ultimate Loss Workbook Blueprint** with exact triangle layouts, Excel formulas, worked numerical check, and `PASS/FAIL` reconciliations (no Python/VBA code unless requested):
+Deliver an **Actuarial Reserving & Ultimate Loss Workbook Blueprint** with triangle layouts, Excel formulas, worked check, and `PASS/FAIL` reconciliations (no code unless requested):
 
-### 1. Six-Tab Left-to-Right Reserving Architecture (Zero PivotTables)
-1. **`00_Notes_&_SignOff`:** Valuation date, triangle diagonal date, Cat/large-loss treatment, color standard (Blue inputs, Black formulas, Green links), and method selection log.
-2. **`01_Triangle_Inputs`:** Cumulative Paid & Incurred `AY × Dev_Age` matrices, Earned Premium (`EP_i`), *a priori* `ELR_0`, and loss trend $\tau$.
-3. **`02_Age_to_Age_&_LDFs`:** Individual link-ratio triangle $f_{i,d} = C_{i,d+1}/C_{i,d}$, multi-period LDF averages, selected $f_d$, Tail Factor $f_{\text{tail}}$, and cumulative `CDF_d`.
-4. **`03_CL_BF_CapeCod_Ultimates`:** Cohort-by-cohort Ultimate Loss, Total IBNR, Pure IBNR (if Case split), and Selected Ultimate weightings (`w_CL`, `w_BF`, `w_CC`).
-5. **`04_Trended_Ultimate_Summary`:** Ultimate Loss Ratio (`Ult / EP`), Trended Ultimate Loss Cost (for pricing), and Paid-to-Incurred (`P/I`) diagnostic ratios.
-6. **`05_Control_&_AvE_Checks`:** Diagonal tie-outs, monotonicity/negative-IBNR flags, and Actual-vs-Expected emergence check.
+### 1. Six-Tab Reserving Architecture (Zero PivotTables)
+1. **`00_Notes_&_SignOff`:** Valuation/diagonal dates, Cat/large-loss rules, color legend (Blue inputs, Black formulas, Green links), method log.
+2. **`01_Triangle_Inputs`:** Cumulative Paid & Incurred `AY × Dev_Age` matrices, Earned Premium (`EP_i`), *a priori* `ELR_0`, loss trend $\tau$.
+3. **`02_Age_to_Age_&_LDFs`:** Link-ratio triangle $f_{i,d} = C_{i,d+1}/C_{i,d}$, multi-period LDF averages, selected $f_d$, Tail $f_{\text{tail}}$, cumulative `CDF_d`.
+4. **`03_CL_BF_CapeCod_Ultimates`:** Ultimate Loss, Total/Pure IBNR, and Selected Ultimate weights (`w_CL`, `w_BF`, `w_CC`).
+5. **`04_Trended_Ultimate_Summary`:** Ultimate LR (`Ult / EP`), Trended Ultimate Loss Cost, Paid-to-Incurred (`P/I`) ratios.
+6. **`05_Control_&_AvE_Checks`:** Diagonal tie-outs, negative-IBNR flags, and Actual-vs-Expected emergence check.
 
 ### 2. Required Triangulation, LDF & IBNR Statistical Formulas
 - **Individual Link Ratio & $k$-Year Volume-Weighted LDF (Age $d \to d+1$):**
@@ -54,7 +55,7 @@ $$
 f_{i,d} = \frac{C_{i, d+1}}{C_{i, d}}, \qquad \bar{f}_d^{\text{VW}(k)} = \frac{\sum_{i=n-d-k+1}^{n-d} C_{i, d+1}}{\sum_{i=n-d-k+1}^{n-d} C_{i, d}}, \qquad \text{CDF}_d = f_{\text{tail}} \prod_{j \ge d} f_j^{\text{sel}}
 $$
 
-  Excel Volume-Weighted LDF: `=SUM(OFFSET_OR_INDEX_SLICE_NextCol) / SUM(CurrCol_MatchedRows)` (prefer explicit `INDEX` range `C2:INDEX(C:C, LastMatureRow)` over volatile `OFFSET`!).
+  Excel Volume-Weighted LDF: `=SUM(INDEX(Next_Age_Col, First_Row):INDEX(Next_Age_Col, Last_Row)) / SUM(INDEX(Curr_Age_Col, First_Row):INDEX(Curr_Age_Col, Last_Row))` (latest $k$ accident years having both ages; non-volatile).
   Excel Medial Avg (Ex-Min/Max): `=(SUM(Range) - MAX(Range) - MIN(Range)) / (COUNT(Range) - 2)`.
 - **Chain-Ladder, Bornhuetter-Ferguson & Cape Cod (`Stanard-Bühlmann`) Ultimates (at latest age $d_i$ with `% Unreported` $q_i = 1 - 1/\text{CDF}_{d_i}$):**
 
