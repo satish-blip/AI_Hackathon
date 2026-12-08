@@ -77,10 +77,10 @@ def build_standalone() -> None:
     <!-- Top Masthead -->
     <header class="masthead">
       <div>
-        <div class="masthead-kicker">Project 01 • Multi-Provider LLM Studio • Hybrid RRF + Pre-Flight Router + 15 Actuary-First v2.2 Skills</div>
+        <div class="masthead-kicker">Project 01 • Multi-Provider LLM Studio • Hybrid RRF + Pre-Flight Router + 16 Actuary-First v2.2 Skills</div>
         <h1>Actuarial Skill-Augmented RAG Assistant — Live Proof Studio</h1>
         <p class="masthead-sub">
-          Works with <strong>Google Gemini, OpenAI, Anthropic Claude, OpenRouter, Groq, Mistral, DeepSeek &amp; Azure/Custom</strong> APIs across <strong>15 P&amp;C Actuarial Skills</strong>. Both boxes stay locked at 50/50 620px, and the <strong>Pre-Flight Router</strong> decides beforehand whether a skill is needed.
+          Works with <strong>Google Gemini, OpenAI, Anthropic Claude, OpenRouter, Groq, Mistral, DeepSeek &amp; Azure/Custom</strong> APIs across <strong>16 P&amp;C Actuarial Skills</strong>. Both boxes stay locked at 50/50 620px, and the <strong>Pre-Flight Router</strong> decides beforehand whether a skill is needed.
         </p>
       </div>
       <div class="masthead-actions">
@@ -183,7 +183,7 @@ def build_standalone() -> None:
             <option value="hybrid_rrf" selected>Hybrid: Lexical + Semantic (RRF Fusion)</option>
             <option value="lexical_only">Lexical Only ($0 Local TF-IDF + Anchor)</option>
             <option value="semantic_only">Semantic Embeddings Only (Dense Cosine)</option>
-            <option value="llm_full_catalog">Full-Catalog LLM Router (All 15 Skills)</option>
+            <option value="llm_full_catalog">Full-Catalog LLM Router (All 16 Skills)</option>
           </select>
         </span>
 
@@ -214,6 +214,7 @@ def build_standalone() -> None:
             <option value="catastrophe_pml_accumulation">Force 13 • Nat Cat OEP/AEP &amp; PML</option>
             <option value="ifrs17_paa_gmm_valuation">Force 14 • IFRS 17 LRC/LIC &amp; RA</option>
             <option value="actuarial_data_reconciliation_qa">Force 15 • ASOP 23 Data Audit</option>
+            <option value="non_technical_stakeholder_communication">Force 16 • Non-Tech Stakeholder Comm</option>
           </select>
         </span>
         <span id="blind-mode-pill" class="badge badge-ref" style="display:none;">🙈 Blind A/B Active • Randomized Slots • 1-Click Compare</span>
@@ -342,7 +343,7 @@ def build_standalone() -> None:
       <!-- Left Rail: Live Retrieval Scores & Runtime Trace -->
       <aside class="panel-card" id="left-rail-panel">
         <div class="panel-kicker">Step 1 (Retrieval / Fusion) + Step 2 (Router)</div>
-        <h2 class="panel-heading">15-Skill Scores &amp; Router Gate</h2>
+        <h2 class="panel-heading">16-Skill Scores &amp; Router Gate</h2>
 
         <div id="score-bars" class="score-list"></div>
         <div id="retrieval-note-box" class="retrieval-note"></div>
@@ -403,6 +404,7 @@ def build_standalone() -> None:
     const INDEX = {index_json_str};
 
     const STARTER_PRESETS = [
+      {{ label: "16 • Non-Tech Stakeholder Comm", query: "Explain our reserve deterioration to the board in plain English without actuarial jargon." }},
       {{ label: "Rater Onboarding (REFERENCE_ONLY)", blindLabel: "Rater Model Onboarding", query: "Give me a plan on how I can go about understanding the new rater model before quoting my first risk." }},
       {{ label: "08 • Loss Triangle & IBNR", blindLabel: "Loss Triangle & IBNR", query: "Build an incurred claims triangle with volume-weighted LDFs, tail factor, and Bornhuetter-Ferguson IBNR." }},
       {{ label: "09 • Portfolio Rate Indication", blindLabel: "Portfolio Rate Indication", query: "Build a portfolio rate indication workbook with parallelogram CRLF on-leveling, trend, credibility, and permissible loss ratio." }},
@@ -595,6 +597,7 @@ def build_standalone() -> None:
       "catastrophe_pml_accumulation",
       "ifrs17_paa_gmm_valuation",
       "actuarial_data_reconciliation_qa",
+      "non_technical_stakeholder_communication",
       "governed_web_app_builder",
       "consulting_ppt_builder"
     ];
@@ -613,6 +616,7 @@ def build_standalone() -> None:
       catastrophe_pml_accumulation: /\\b(oep|aep|ylt|elt\\b|probable\\s+maximum\\s+loss|1[- ]in[- ]100|1[- ]in[- ]200|1[- ]in[- ]250|cat\\s+accumulation|all[- ]perils\\s+oep)\\b/gi,
       ifrs17_paa_gmm_valuation: /\\b(ifrs\\s*17\\s+paa|loss\\s+component|liability\\s+for\\s+incurred\\s+claims|liability\\s+for\\s+remaining\\s+coverage|\\blrc\\b|\\blic\\b|best\\s+estimate\\s+liabilities|\\bbel\\b|cost[- ]of[- ]capital\\s+risk\\s+adjustment|ifie\\s+roll[- ]forward)\\b/gi,
       actuarial_data_reconciliation_qa: /\\b(asop\\s*23|orphan\\s+claims|policy[- ]to[- ]claims|general\\s+ledger|day[- ]count\\s+earned|pre[- ]modeling\\s+data|pre[- ]glm\\s+data)\\b/gi,
+      non_technical_stakeholder_communication: /\\b(non[- ]technical|non[- ]actuar\\w*|plain[- ]english|plain[- ]language|without\\s+(actuarial\\s+)?jargon|talking\\s+points|objection\\s+handling|executive\\s+(email|memo|brief)|stakeholder\\s+communication|to\\s+the\\s+board|to\\s+board\\s+members|bad\\s+news|rewrite\\s+this\\s+actuarial\\s+summary)\\b/gi,
       excel_governance_modeling: /\\b(excel\\s+model|excel\\s+pricing|excel\\s+sheet|excel\\s+template|excel\\s+calculator|excel\\s+workbook|excel\\s+commercial|exposure\\s+rating\\s+calculator|no\\s+pivottables|no\\s+vba)\\b/gi
     }};
 
@@ -622,7 +626,7 @@ def build_standalone() -> None:
 
     const ADVISORY_OR_UNDERSTAND_RX = new RegExp(`(${{ONBOARD_OR_GOVERNANCE_RX.source}}|${{PURE_THEORY_QA_RX.source}})`, "i");
 
-    const EXPLICIT_DELIVERABLE_RX = /(\\b(make|create|build|prepare|design|draft|turn\\s+.*into)\\b.*\\b(ppt|pptx|powerpoint|slides|slide\\s+deck|deck|presentation|storyboard)\\b|\\b(build|create|set\\s+up|structure|design|construct|make\\s+a\\s+plan\\s+to\\s+build|turn\\s+.*into|convert\\s+.*into|project|calculate|model|price|decompose|roll\\s+up|audit|reconcile|verify)\\b.*\\b(excel|workbook|spreadsheet|calculator|pricing\\s+model|pricing\\s+sheet|template|triangle|triangles|ibnr|rate\\s+indication|indication\\s+exhibit|rate\\s+filing|rate\\s+adequacy|crlf|xol|treaty|sliding[- ]scale|glm|off[- ]balance|dislocation|retention|rarc|monitoring|ave\\s+tracker|ave\\s+emergence|oep|aep|pml|ylt|ifrs\\s*17|lrc|lic|bel|asop\\s*23|orphan\\s+claims|general\\s+ledger|earned\\s+vehicle[- ]years)\\b|\\b(build|create|develop|make|plan)\\b.*\\b(interactive\\s+(web|browser|pricing)?\\s*(app|application|tool|ui|simulator|dashboard)|web\\s+(app|application|pricing\\s+tool|tool|calculator|ui)|streamlit)\\b|\\b(extract|pull|tabulate|analyze\\s+(this|a|our)|read\\s+(this|a)|review\\s+(this|our)|summarize\\s+(coverages|deductibles))\\b.*\\b(slip|slips|policy|wording|binder|contract|tower)\\b|\\b(extract|pull|convert|reconcile|standardize|summarize\\s+historical\\s+loss|check\\s+if\\s+our\\s+bordereau)\\b.*\\b(loss\\s+run|loss\\s+runs|bordereau|bordereaux|claims)\\b|\\b(map|parse|reverse[- ]engineer|trace|visualize|catalog|show\\s+(rating\\s+factors|how\\s+changing)|audit\\s+our\\s+excel)\\b.*\\b(rater|relativity|factor)\\b)/i;
+    const EXPLICIT_DELIVERABLE_RX = /(\\b(make|create|build|prepare|design|draft|turn\\s+.*into)\\b.*\\b(ppt|pptx|powerpoint|slides|slide\\s+deck|deck|presentation|storyboard)\\b|\\b(build|create|set\\s+up|structure|design|construct|make\\s+a\\s+plan\\s+to\\s+build|turn\\s+.*into|convert\\s+.*into|project|calculate|model|price|decompose|roll\\s+up|audit|reconcile|verify)\\b.*\\b(excel|workbook|spreadsheet|calculator|pricing\\s+model|pricing\\s+sheet|template|triangle|triangles|ibnr|rate\\s+indication|indication\\s+exhibit|rate\\s+filing|rate\\s+adequacy|crlf|xol|treaty|sliding[- ]scale|glm|off[- ]balance|dislocation|retention|rarc|monitoring|ave\\s+tracker|ave\\s+emergence|oep|aep|pml|ylt|ifrs\\s*17|lrc|lic|bel|asop\\s*23|orphan\\s+claims|general\\s+ledger|earned\\s+vehicle[- ]years)\\b|\\b(build|create|develop|make|plan)\\b.*\\b(interactive\\s+(web|browser|pricing)?\\s*(app|application|tool|ui|simulator|dashboard)|web\\s+(app|application|pricing\\s+tool|tool|calculator|ui)|streamlit)\\b|\\b(extract|pull|tabulate|analyze\\s+(this|a|our)|read\\s+(this|a)|review\\s+(this|our)|summarize\\s+(coverages|deductibles))\\b.*\\b(slip|slips|policy|wording|binder|contract|tower)\\b|\\b(extract|pull|convert|reconcile|standardize|summarize\\s+historical\\s+loss|check\\s+if\\s+our\\s+bordereau)\\b.*\\b(loss\\s+run|loss\\s+runs|bordereau|bordereaux|claims)\\b|\\b(map|parse|reverse[- ]engineer|trace|visualize|catalog|show\\s+(rating\\s+factors|how\\s+changing)|audit\\s+our\\s+excel)\\b.*\\b(rater|relativity|factor)\\b|\\b(explain|communicate|translate|draft|rewrite|write|prepare|frame|simplify)\\b.*\\b(to\\s+(the\\s+board|board\\s+members|cfo|underwriters|brokers|finance|executives|leadership|product|management|non[- ]actuar\\w*|non[- ]technical)|non[- ]technical|non[- ]actuar\\w*|plain[- ]english|plain[- ]language|without\\s+(actuarial\\s+)?jargon|talking\\s+points|objection\\s+handling|executive\\s+(email|memo|brief)|stakeholder\\s+communication)\\b)/i;
 
     const discoveredModelsByProvider = {{}};
     const lastWorkingModelByProvider = {{}};
@@ -710,6 +714,12 @@ def build_standalone() -> None:
       rx.lastIndex = 0;
       const matches = qStr.match(rx);
       if (!matches || !matches.length) return 0;
+      if (sid === "non_technical_stakeholder_communication") {{
+        for (const deferSid of ["consulting_ppt_builder", "policy_document_analyzer"]) {{
+          const drx = SKILL_ANCHOR_REGEX[deferSid];
+          if (drx) {{ drx.lastIndex = 0; if (drx.test(qStr)) return 0; }}
+        }}
+      }}
       if (sid === "excel_governance_modeling") {{
         for (const spec of SPECIALIZED_BUILDER_SKILLS) {{
           const srx = SKILL_ANCHOR_REGEX[spec];
@@ -731,6 +741,7 @@ def build_standalone() -> None:
 
     const SKILL_PRIMARY_ARTIFACT = {{
       consulting_ppt_builder: "pptx",
+      non_technical_stakeholder_communication: "pptx",
       excel_rater_dependency_graph: "graph",
       actuarial_domain_qa: ""
     }};

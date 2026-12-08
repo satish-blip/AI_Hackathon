@@ -66,6 +66,7 @@ In **`v2.2` (`schema_version: "2.2"`)**, `build_index()` in [`app/ingest.py`](..
 | **13** | `catastrophe_pml_accumulation` | `YLT`/`ELT` `OEP` vs `AEP`, 1-in-250 `PML` & `TVaR`, `AAL`, Gross-to-Net | `436` | `242` | `739` | `981` |
 | **14** | `ifrs17_paa_gmm_valuation` | `PAA` `LRC`, Onerous `LC`, discounted `LIC` (`BEL`), Quantile & `CoC` `RA` | `416` | `201` | `655` | `856` |
 | **15** | `actuarial_data_reconciliation_qa` | ASOP 23 GL tie-out, pro-rata day-count earned exposure, orphan/window checks | `431` | `223` | `806` | `1029` |
+| **16** | `non_technical_stakeholder_communication` | Plain-English board/executive briefing, jargon translation, range/after-tax & bad-news protocol | `412` | `191` | `676` | `867` |
 
 ---
 
