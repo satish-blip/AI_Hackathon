@@ -6,7 +6,7 @@
 <style>
   @page {
     size: A4 portrait;
-    margin: 11mm 12mm;
+    margin: 9.5mm 11mm;
   }
   * { box-sizing: border-box; }
   html, body {
@@ -15,8 +15,8 @@
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     color: #0f233c;
     background: #ffffff;
-    font-size: 9.6pt;
-    line-height: 1.44;
+    font-size: 9.2pt;
+    line-height: 1.40;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
@@ -209,8 +209,8 @@
 
   <div class="callout">
     <h3>Start Here: The 60-Second Analogy</h3>
-    <p>Think of a standard AI chatbot (like ChatGPT or Gemini) as a <strong>bright new graduate on Day 1</strong>. They have read every actuarial textbook, but they do <em>not</em> know your company's Excel layout standards, audit checks, or sign-off checklists. If you ask them to build a pricing sheet, they often hardcode numbers or skip reconciliation tabs.</p>
-    <p style="margin-bottom:0;"><strong>Skill-RAG</strong> pairs that bright graduate with an <strong>instant company librarian</strong>. When you ask a short, plain-English question, the librarian quietly pulls <em>only the one relevant company playbook</em> (e.g., "How we build a governed loss triangle") and hands it to the AI before it answers—so you get audit-ready work without writing long, complex prompts.</p>
+    <p>Think of a standard AI chatbot (like ChatGPT or Gemini) as a <strong>generalist analyst who knows actuarial textbooks well</strong>, but has not been given your team's internal Excel layout standards, audit checks, or sign-off checklists. If you ask them to build a pricing sheet, they often hardcode numbers or skip reconciliation tabs.</p>
+    <p style="margin-bottom:0;"><strong>Skill-RAG</strong> pairs that analyst with an <strong>instant company librarian</strong>. When you ask a short, plain-English question, the librarian quietly pulls <em>only the one relevant company playbook</em> (e.g., "How we build a governed loss triangle") and hands it to the AI before it answers—so you get audit-ready work without writing long, complex prompts.</p>
   </div>
 
   <h3>Why Standard AI Falls Short in Insurance (3 Everyday Problems)</h3>
@@ -266,7 +266,7 @@
       </tr>
       <tr>
         <td><strong>Blind Scoring Mode</strong></td>
-        <td>The "Pepsi Challenge"</td>
+        <td>Double-Blind A/B Comparison</td>
         <td>Shows <strong>Response A</strong> vs. <strong>Response B</strong> with colors and labels hidden so practicing actuaries can vote fairly on which answer is actually better.</td>
       </tr>
     </tbody>
@@ -274,7 +274,7 @@
 
   <div class="footer-note">
     <span>Actuarial Skill-Augmented RAG Assistant • Plain-English Guide</span>
-    <span>Page 1 of 5</span>
+    <span>Page 1 of 6</span>
   </div>
 </section>
 
@@ -282,7 +282,7 @@
 <section class="page">
   <div class="page-hdr">
     <h2>The 4-Step Journey of Your Question (Visual Map &amp; Decision Math)</h2>
-    <span class="page-num">Page 2 of 5</span>
+    <span class="page-num">Page 2 of 6</span>
   </div>
 
   <p>Every time you type a question into the Studio, it travels through four transparent steps—combining fast, predictable math (which costs $0) with targeted AI judgment:</p>
@@ -400,13 +400,98 @@
   </table>
 
   <div class="callout teal">
-    <h3>What the Math Actually Means (No PhD Required)</h3>
-    <p style="margin-bottom:0;"><strong>Why blend 40% Words + 40% Meaning + 20% Rank Consensus?</strong> Word matching is unbeatable for exact actuarial terms like <code>IFRS 17 LIC</code> or <code>SUMIFS</code>, while Meaning matching understands everyday phrasing like <em>"check our contract exclusions"</em>. The 20% Rank Consensus (RRF) rewards playbooks that rank near the top on <em>both</em> lists, while the <code>0.32</code> confidence floor prevents forcing an irrelevant playbook onto a general question.</p>
+    <h3>How the Blended Score Works in Practice</h3>
+    <p style="margin-bottom:0;"><strong>Why blend 40% Words + 40% Meaning + 20% Rank Consensus?</strong> Word matching is strong on exact actuarial terms like <code>IFRS 17 LIC</code> or <code>SUMIFS</code>, while Meaning matching handles everyday phrasing like <em>"check our contract exclusions"</em>. The 20% Rank Consensus (RRF) rewards playbooks that rank near the top on <em>both</em> lists, and the <code>0.32</code> confidence floor prevents forcing an irrelevant playbook onto a general question. You can also customize these weights live in the Studio UI.</p>
   </div>
 
   <div class="footer-note">
     <span>Actuarial Skill-Augmented RAG Assistant • Plain-English Guide</span>
-    <span>Page 2 of 5</span>
+    <span>Page 2 of 6</span>
+  </div>
+</section>
+
+<!-- ==================== PAGE 3 (WORKED EXAMPLES) ==================== -->
+<section class="page">
+  <div class="page-hdr">
+    <h2>Worked Examples: How Ranks, Fusion &amp; the Confidence Floor Work</h2>
+    <span class="page-num">Page 3 of 6</span>
+  </div>
+
+  <h3>Example 1 — Tracing Lexical Rank, Semantic Rank &amp; RRF Into Final Rank</h3>
+  <p>Suppose an actuary asks: <em>"Review underwriting terms, retention structure, and exclusion clauses in our commercial contract."</em> Notice the query does <strong>not</strong> contain the words <code>slip</code> or <code>wording</code>. Here is how the top candidates are scored and combined under the default <strong>40% Lexical / 40% Semantic / 20% RRF</strong> weights:</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width:10%;">Final Rank</th>
+        <th style="width:22%;">Playbook</th>
+        <th style="width:15%;">Lexical Score (Rank)</th>
+        <th style="width:15%;">Semantic Score (Rank)</th>
+        <th style="width:17%;">RRF Consensus (Rank)</th>
+        <th style="width:21%;">Weighted Fusion &rarr; Final</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="pill pill-teal">#1</span></td>
+        <td><strong>policy_document_analyzer</strong></td>
+        <td><code>0.410</code> (#2)</td>
+        <td><code>0.930</code> (#1)</td>
+        <td><code>0.993</code> (#1)</td>
+        <td><code>0.40(0.41) + 0.40(0.93) + 0.20(0.993) = <strong>0.735</strong></code></td>
+      </tr>
+      <tr>
+        <td><span class="pill pill-navy">#2</span></td>
+        <td><strong>loss_run_extractor</strong></td>
+        <td><code>0.480</code> (#1)</td>
+        <td><code>0.160</code> (#3)</td>
+        <td><code>0.983</code> (#2)</td>
+        <td><code>0.40(0.48) + 0.40(0.16) + 0.20(0.983) = <strong>0.453</strong></code></td>
+      </tr>
+      <tr>
+        <td><span class="pill pill-amber">#3</span></td>
+        <td><strong>actuarial_domain_qa</strong></td>
+        <td><code>0.120</code> (#5)</td>
+        <td><code>0.270</code> (#2)</td>
+        <td><code>0.967</code> (#3)</td>
+        <td><code>0.40(0.12) + 0.40(0.27) + 0.20(0.967) = <strong>0.349</strong></code></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <p style="margin-bottom:0;"><strong>How RRF is computed for #1:</strong> <code>RRF = 61 &times; [0.45 / (60 + 2) + 0.55 / (60 + 1)] = 61 &times; [0.00726 + 0.00902] = 0.993</code>. Even though exact word matching ranked <code>loss_run_extractor</code> #1, semantic meaning recognized the contract-review intent and lifted <code>policy_document_analyzer</code> cleanly to Final #1 (<code>0.735</code> vs. <code>0.453</code>). In the Studio UI, the <strong>Top-5 Fusion &amp; Rank Breakdown</strong> panel displays this exact table for every query and lets you test different weight presets live.</p>
+  </div>
+
+  <h3>Example 2 — How the 0.32 Confidence Floor &amp; 1.75&times; Dominance Rule Work</h3>
+  <p>After ranking all 15 playbooks, the system checks whether the top builder playbook is strong enough to pass to the Router, or whether the query should default safely to Direct Q&amp;A (<code>actuarial_domain_qa</code>):</p>
+
+  <div class="grid-2">
+    <div class="card amber">
+      <div class="card-title">Case A: Floor Triggers Q&amp;A Fallback</div>
+      <p><strong>Query:</strong> <em>"What drives commercial insurance underwriting cycles?"</em></p>
+      <ul>
+        <li>Top builder score: <code>0.210</code> (below <code>0.32</code> floor).</li>
+        <li>Runner-up score: <code>0.170</code>.</li>
+        <li>Dominance ratio: <code>0.210 / 0.170 = 1.24&times;</code> (below <code>1.75&times;</code>).</li>
+        <li><strong>Result:</strong> Neither the <code>0.32</code> floor nor the <code>1.75&times;</code> dominance check passes &rarr; safely routes to <strong>Direct Q&amp;A</strong> without forcing any template.</li>
+      </ul>
+    </div>
+    <div class="card teal">
+      <div class="card-title">Case B: Dominance Rule Rescues a Short Query</div>
+      <p><strong>Query:</strong> <em>"map rater factors"</em> (only 3 words)</p>
+      <ul>
+        <li>Top builder (<code>excel_rater_dependency_graph</code>): <code>0.260</code> (below <code>0.32</code>, but <code>&ge; 0.18</code>).</li>
+        <li>Runner-up score: <code>0.090</code>.</li>
+        <li>Dominance ratio: <code>0.260 / 0.090 = 2.89&times;</code> (<code>&ge; 1.75&times;</code>).</li>
+        <li><strong>Result:</strong> Because #1 beats #2 by nearly 3&times;, the dominance rule rescues <strong>excel_rater_dependency_graph</strong> instead of falling back to Q&amp;A.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="footer-note">
+    <span>Actuarial Skill-Augmented RAG Assistant • Plain-English Guide</span>
+    <span>Page 3 of 6</span>
   </div>
 </section>
 
@@ -414,7 +499,7 @@
 <section class="page">
   <div class="page-hdr">
     <h2>Inside the "Traffic Controller": Exact Router Prompt &amp; Decision Rules</h2>
-    <span class="page-num">Page 3 of 5</span>
+    <span class="page-num">Page 4 of 6</span>
   </div>
 
   <p>The most important design feature of this system is knowing <strong>when NOT to force a template</strong>. Before generating an answer, the Pre-Flight Router classifies every question into one of three lanes:</p>
@@ -438,7 +523,7 @@
   </div>
 
   <h3>The Exact Verbatim Instructions Sent to the Router AI</h3>
-  <p>Nothing is hidden in a black box. Below is the exact prompt sent to the fast Router model on every live query:</p>
+  <p>Below is the exact prompt sent to the fast Router model on each live query:</p>
 
 <pre>You are a strict Pre-Flight Skill-Need Router for a P&amp;C Actuarial AI Assistant.
 Decide BEFORE generation whether the user's question needs a deliverable-building skill template.
@@ -472,7 +557,7 @@ Return ONLY valid JSON: {"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEEDE
 
   <div class="footer-note">
     <span>Actuarial Skill-Augmented RAG Assistant • Plain-English Guide</span>
-    <span>Page 3 of 5</span>
+    <span>Page 4 of 6</span>
   </div>
 </section>
 
@@ -480,7 +565,7 @@ Return ONLY valid JSON: {"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEEDE
 <section class="page">
   <div class="page-hdr">
     <h2>The 15 Actuarial Playbooks &amp; One-Click Files Right in the UI</h2>
-    <span class="page-num">Page 4 of 5</span>
+    <span class="page-num">Page 5 of 6</span>
   </div>
 
   <p>The library covers <strong>15 core General Insurance (P&amp;C) workflows</strong>, each authored with explicit statistical formulas, worked numerical spot-checks, and governance controls:</p>
@@ -543,7 +628,7 @@ Return ONLY valid JSON: {"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEEDE
 
   <div class="footer-note">
     <span>Actuarial Skill-Augmented RAG Assistant • Plain-English Guide</span>
-    <span>Page 4 of 5</span>
+    <span>Page 5 of 6</span>
   </div>
 </section>
 
@@ -551,12 +636,12 @@ Return ONLY valid JSON: {"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEEDE
 <section class="page">
   <div class="page-hdr">
     <h2>How Actuaries Test, Trust &amp; Use the Studio Safely</h2>
-    <span class="page-num">Page 5 of 5</span>
+    <span class="page-num">Page 6 of 6</span>
   </div>
 
   <div class="callout teal">
     <h3>Why Human Actuaries Judge Quality (Not AI Self-Scores)</h3>
-    <p style="margin-bottom:0;">Automated AI judges often suffer from self-preference bias (rewarding long, polished-looking text even if an actuarial formula or assumption is flawed). That is why this Studio centers on <strong>Zero-Leak Blind Human Scoring Mode</strong>—a true "Pepsi Challenge" where practicing actuaries decide what actually saves rework.</p>
+    <p style="margin-bottom:0;">Automated AI judges often suffer from self-preference bias (rewarding long, polished-looking text even if an actuarial formula or assumption is flawed). That is why this Studio centers on <strong>Zero-Leak Blind Human Scoring Mode</strong>—a double-blind A/B comparison where practicing actuaries decide what actually saves rework.</p>
   </div>
 
   <div class="grid-2">
@@ -566,7 +651,7 @@ Return ONLY valid JSON: {"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEEDE
         <li>Switch the top toggle to <strong>Blind Scoring Mode</strong>.</li>
         <li>The Studio runs <strong>Raw AI</strong> and <strong>Skill-RAG</strong> simultaneously and randomly places them into neutral <strong>Response A</strong> and <strong>Response B</strong> cards.</li>
         <li>Colors, routing badges, timing, and prompt details stay <strong>100% hidden</strong> until you cast your vote (<em>Response A</em>, <em>Response B</em>, <em>Tie</em>, or <em>Both Weak</em>).</li>
-        <li>After voting, true identities are revealed and your verdict + notes are saved to the <strong>Human Database</strong>, exportable to Excel (<code>.xlsx</code>), CSV, or JSONL for team calibration.</li>
+        <li>After voting, true identities are revealed and your verdict + notes are saved to the <strong>Human Database</strong> (stored in browser <code>localStorage</code> so votes persist across restarts in the same browser, plus <code>app/logs/human_evaluations.jsonl</code> when using local <code>server.py</code>). Votes are <em>not</em> auto-pushed to GitHub—use <strong>Export Excel / CSV / JSONL</strong> to archive or share with your team.</li>
       </ul>
     </div>
     <div class="card teal">
@@ -595,7 +680,7 @@ Return ONLY valid JSON: {"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEEDE
 
   <div class="footer-note">
     <span>Actuarial Skill-Augmented RAG Assistant • Plain-English Guide</span>
-    <span>Page 5 of 5</span>
+    <span>Page 6 of 6</span>
   </div>
 </section>
 
