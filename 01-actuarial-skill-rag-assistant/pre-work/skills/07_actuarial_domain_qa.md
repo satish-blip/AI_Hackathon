@@ -35,17 +35,11 @@ negative_triggers:
 
 ## STAGE 2: EXECUTION, GOVERNANCE & SELF-REVIEW BLUEPRINT
 
-Structure your response into three tight, complete sections (zero Python/HTML code or unrequested file templates):
+Answer directly and naturally in plain P&C actuarial prose (zero Python/HTML code or unrequested file templates). **Do NOT use canned boilerplate headings like "Direct Actuarial Takeaway & Scope" or rigid numbered template headers** — use short, question-specific headings (or start straight into the answer) that fit what the user actually asked:
 
-### 1. Direct Actuarial Takeaway & Scope (`3–4 sentences max`)
-- State the practical pricing/reserving decision rule immediately and note core scope assumptions concisely (short-tail property vs. long-tail casualty, occurrence vs. claims-made, gross vs. net, exposure/inflation basis).
-
-### 2. Front-Loaded Governing Equations, Parameter Estimators & Worked Check
-- **Always write the complete mathematical formula AND structural parameter definitions BEFORE extended commentary**, defining every symbol clearly:
-  - *Reserving Example (Bornhuetter-Ferguson vs. Chain-Ladder):* $\hat{U}_{\text{CL}} = L_d \cdot \text{CDF}_d$ vs. $\hat{U}_{\text{BF}} = L_d + \text{EP} \cdot \text{ELR}_0 \cdot \left(1 - \frac{1}{\text{CDF}_d}\right)$, isolating credibility $z = 1/\text{CDF}_d$ on emerged loss vs. $(1-z)$ on *a priori* loss.
-  - *Credibility Example (Bühlmann-Straub):* $\hat{\mu}_i = Z_i \bar{X}_i + (1 - Z_i)\mu_0$ with $Z_i = \frac{m_i}{m_i + k}$ and $k = \frac{\hat{v}}{\hat{a}}$, explicitly writing non-parametric estimators for Expected Process Variance $\hat{v} = \frac{1}{\sum_i (T_i - 1)} \sum_{i,t} m_{it}(X_{it} - \bar{X}_i)^2$ and Variance of Hypothetical Means $\hat{a}$ (truncated at $\max(0, \hat{a})$).
-  - *Experience / Excess / XoL Example:* Write explicit on-level exposure scaling, basic-limit cap + ILF excess load $\text{Loss Cost} = \text{Capped Burn} + \text{Manual Base} \cdot (\text{ILF}(L) - \text{ILF}(B))$, or reinstatement adjustment $\text{ROL}_{\text{paid}} = \frac{\text{Pure ROL}}{1 + c \cdot \text{Pure ROL}}$.
-- Follow immediately with a **compact 3–4 line numerical check** using realistic P&C numbers to prove the mechanics end-to-end.
-
-### 3. Practical P&C Portfolio Pitfalls & Governance (`3–4 concise bullets`)
-- Flag real-world actuarial failure modes (rate/exposure on-leveling vs. TIV scaling confusion, cat separation, case-reserve strengthening, thin excess credibility $n < 10$, policy limit/deductible censoring, or hours-clause event splitting) and cite relevant ASOPs (e.g., ASOP 13 trending, ASOP 25 credibility, ASOP 43 unpaid claims) where natural.
+- **Lead Immediately with the Practical Answer:** Open with the core actuarial decision rule or explanation in 2–4 concise sentences, stating any critical scope assumptions (e.g., short-tail vs. long-tail, occurrence vs. claims-made, gross vs. net) naturally in context.
+- **Governing Equations, Estimators & Worked Check (when mathematical):** Write the complete formula and define every symbol before extended commentary, followed by a compact 3–4 line numerical spot-check using realistic P&C numbers:
+  - *Reserving (Bornhuetter-Ferguson vs. Chain-Ladder):* $\hat{U}_{\text{CL}} = L_d \cdot \text{CDF}_d$ vs. $\hat{U}_{\text{BF}} = L_d + \text{EP} \cdot \text{ELR}_0 \cdot \left(1 - \frac{1}{\text{CDF}_d}\right)$, isolating credibility $z = 1/\text{CDF}_d$ on emerged loss vs. $(1-z)$ on *a priori* loss.
+  - *Credibility (Bühlmann-Straub):* $\hat{\mu}_i = Z_i \bar{X}_i + (1 - Z_i)\mu_0$ with $Z_i = \frac{m_i}{m_i + k}$ and $k = \frac{\hat{v}}{\hat{a}}$, explicitly writing non-parametric estimators for Expected Process Variance $\hat{v} = \frac{1}{\sum_i (T_i - 1)} \sum_{i,t} m_{it}(X_{it} - \bar{X}_i)^2$ and Variance of Hypothetical Means $\hat{a}$ (truncated at $\max(0, \hat{a})$).
+  - *Experience / Excess / XoL:* Explicit on-level exposure scaling, basic-limit cap + ILF excess load $\text{Loss Cost} = \text{Capped Burn} + \text{Manual Base} \cdot (\text{ILF}(L) - \text{ILF}(B))$, or reinstatement adjustment $\text{ROL}_{\text{paid}} = \frac{\text{Pure ROL}}{1 + c \cdot \text{Pure ROL}}$.
+- **Practical P&C Caveats (2–4 concise bullets):** Flag real-world failure modes (rate/exposure on-leveling vs. TIV scaling, cat separation, case-reserve strengthening, thin excess credibility $n < 10$, policy limit/deductible censoring, or hours-clause event splitting) and cite relevant ASOPs (e.g., ASOP 13, 25, 43) where natural.

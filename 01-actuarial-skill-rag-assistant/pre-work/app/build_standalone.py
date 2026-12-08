@@ -377,6 +377,9 @@ def build_standalone() -> None:
     <!-- Zone 2C: Full-Width Generated Deliverable Workbench (.xlsx / .pptx / Dependency Graph) -->
     <section id="artifact-workbench" class="artifact-workbench" style="display:none;" aria-label="Generated Deliverable Workbench"></section>
 
+    <!-- Zone 2D: Top-5 Document Fusion & Rank Breakdown + Configurable Weights -->
+    <section id="fusion-breakdown-panel" class="fusion-breakdown-card" style="display:none;" aria-label="Top-5 Fusion and Rank Breakdown"></section>
+
     <!-- Zone 3: Live Reactive 3-Lane Pipeline SVG View -->
     <section class="svg-pipeline-card" id="pipeline-svg-section" aria-labelledby="svg-heading">
       <div class="svg-header">
@@ -752,12 +755,83 @@ def build_standalone() -> None:
       }};
     }}
 
+    const FUSION_PRESETS = {{
+      balanced: {{ label: "Balanced (40% Lex / 40% Sem / 20% RRF)", wLex: 40, wSem: 40, wRrf: 20 }},
+      lexical_heavy: {{ label: "Lexical-Heavy (60% Lex / 25% Sem / 15% RRF)", wLex: 60, wSem: 25, wRrf: 15 }},
+      semantic_heavy: {{ label: "Semantic-Heavy (25% Lex / 60% Sem / 15% RRF)", wLex: 25, wSem: 60, wRrf: 15 }},
+      pure_rrf: {{ label: "Pure RRF Consensus (0% Lex / 0% Sem / 100% RRF)", wLex: 0, wSem: 0, wRrf: 100 }},
+      custom: {{ label: "Custom Weights…", wLex: 40, wSem: 40, wRrf: 20 }}
+    }};
+
+    function getNormalizedFusionWeights(wObj = null) {{
+      const src = wObj || appState.fusionWeights || {{ wLex: 40, wSem: 40, wRrf: 20 }};
+      const rl = Math.max(0, Number(src.wLex) || 0);
+      const rs = Math.max(0, Number(src.wSem) || 0);
+      const rr = Math.max(0, Number(src.wRrf) || 0);
+      const sum = rl + rs + rr;
+      if (sum <= 0) return {{ wLex: 0.40, wSem: 0.40, wRrf: 0.20 }};
+      return {{ wLex: rl / sum, wSem: rs / sum, wRrf: rr / sum }};
+    }}
+
+    function saveFusionWeights() {{
+      try {{ sessionStorage.setItem("llm_fusion_weights_v1", JSON.stringify(appState.fusionWeights)); }} catch (_) {{}}
+    }}
+
+    function onFusionPresetChange(presetKey) {{
+      const p = FUSION_PRESETS[presetKey] || FUSION_PRESETS.balanced;
+      if (presetKey === "custom") {{
+        appState.fusionWeights = {{ ...appState.fusionWeights, preset: "custom" }};
+      }} else {{
+        appState.fusionWeights = {{ preset: presetKey, wLex: p.wLex, wSem: p.wSem, wRrf: p.wRrf }};
+      }}
+      saveFusionWeights();
+      reapplyFusionWeightsLive();
+    }}
+
+    function onCustomFusionWeightChange() {{
+      const lEl = document.getElementById("w-lex-input");
+      const sEl = document.getElementById("w-sem-input");
+      const rEl = document.getElementById("w-rrf-input");
+      appState.fusionWeights = {{
+        preset: "custom",
+        wLex: Math.max(0, Number(lEl?.value) || 0),
+        wSem: Math.max(0, Number(sEl?.value) || 0),
+        wRrf: Math.max(0, Number(rEl?.value) || 0)
+      }};
+      saveFusionWeights();
+      reapplyFusionWeightsLive();
+    }}
+
+    function reapplyFusionWeightsLive() {{
+      if (appState.routing && appState.lastLexBaseRouting && appState.lastSemanticCosines) {{
+        const mode = appState.routing.retrieval_mode || "hybrid_rrf";
+        const updated = applyHybridFusion(
+          appState.query,
+          appState.lastLexBaseRouting,
+          appState.lastSemanticCosines,
+          mode,
+          appState.lastEmbedModel || appState.routing.embedding_model || "",
+          appState.fusionWeights
+        );
+        appState.routing = {{ ...updated, router_trace: appState.routing.router_trace }};
+        renderLeftRail();
+        renderFusionBreakdownPanel();
+        if (appState.mode !== "blind" || appState.blind.revealed) renderReactiveSvg();
+      }} else {{
+        renderFusionBreakdownPanel();
+      }}
+    }}
+
     let appState = {{
       phase: "idle",
       mode: "open",
       query: "",
       activePresetIdx: -1,
       routing: null,
+      lastLexBaseRouting: null,
+      lastSemanticCosines: null,
+      lastEmbedModel: "",
+      fusionWeights: {{ preset: "balanced", wLex: 40, wSem: 40, wRrf: 20 }},
       selectedSvgNode: "router",
       blind: {{ ragIsLeft: false, voted: false, revealed: false, choice: "", savedRecordId: "", inspectedDbId: "" }},
       left: {{ status: "blank", text: "", promptSent: "", latencyMs: 0, inTok: 0, outTok: 0, model: "", failoverNote: "", timestamp: "", error: "" }},
@@ -1080,13 +1154,21 @@ def build_standalone() -> None:
         : classifySkillNeedLocally(query, scores, routedSid);
 
       const finalSid = SKILLS_BY_ID[localNeed.skill_id] ? localNeed.skill_id : routedSid;
+      scores.forEach((sc, idx) => {{
+        sc.rank_lex = idx + 1;
+        sc.rank_sem = null;
+        sc.rank_rrf = null;
+        sc.rank_final = idx + 1;
+      }});
       const fusionFormula = rMode === "llm_full_catalog"
-        ? "Full-Catalog Pre-Flight LLM Router (all 7 skills evaluated directly)"
+        ? `Full-Catalog Pre-Flight LLM Router (all ${{INDEX.skills.length}} skills evaluated directly)`
         : "AsymmetricContrastiveTFIDF(pos - 0.30 * neg) * 0.72 + AnchorBoost";
 
       return {{
         retrieval_mode: rMode,
         fusion_formula: fusionFormula,
+        fusion_weights: getNormalizedFusionWeights(),
+        dominance_ratio: Number((top.confidence / Math.max(0.01, runnerUp.confidence)).toFixed(2)),
         embedding_model: "",
         semantic_fallback: false,
         fallback_note: "",
@@ -1105,9 +1187,10 @@ def build_standalone() -> None:
       }};
     }}
 
-    function applyHybridFusion(query, baseRouting, semanticCosines, retrievalMode, embedModelUsed) {{
+    function applyHybridFusion(query, baseRouting, semanticCosines, retrievalMode, embedModelUsed, weights = null) {{
       if (baseRouting.manual_locked) return baseRouting;
-      const rrfK = 60, wLex = 0.45, wSem = 0.55;
+      const rrfK = 60, wLexRrf = 0.45, wSemRrf = 0.55;
+      const fw = getNormalizedFusionWeights(weights);
       const enriched = baseRouting.scores.map(row => {{
         const rawCos = typeof semanticCosines[row.skill_id] === "number" ? semanticCosines[row.skill_id] : null;
         const semScore = rawCos !== null ? calibrateSemanticCosine(rawCos) : null;
@@ -1115,7 +1198,11 @@ def build_standalone() -> None:
           ...row,
           raw_semantic_cosine: rawCos !== null ? Number(rawCos.toFixed(4)) : null,
           semantic_score: semScore,
-          rrf_score: null
+          rrf_score: null,
+          rank_lex: null,
+          rank_sem: null,
+          rank_rrf: null,
+          rank_final: null
         }};
       }});
 
@@ -1126,7 +1213,9 @@ def build_standalone() -> None:
       semRanked.forEach((r, idx) => {{ rankSem[r.skill_id] = idx + 1; }});
 
       enriched.forEach(r => {{
-        const rrfRaw = (wLex / (rrfK + rankLex[r.skill_id])) + (wSem / (rrfK + rankSem[r.skill_id]));
+        r.rank_lex = rankLex[r.skill_id];
+        r.rank_sem = rankSem[r.skill_id];
+        const rrfRaw = (wLexRrf / (rrfK + r.rank_lex)) + (wSemRrf / (rrfK + r.rank_sem));
         const rrfNorm = Number(Math.min(1.0, rrfRaw * (rrfK + 1.0)).toFixed(3));
         r.rrf_score = rrfNorm;
         if (retrievalMode === "semantic_only") {{
@@ -1134,16 +1223,23 @@ def build_standalone() -> None:
         }} else {{
           const sLex = r.lexical_score;
           const sSem = r.semantic_score ?? 0;
-          r.confidence = Number(Math.max(0, Math.min(0.98, 0.40 * sLex + 0.40 * sSem + 0.20 * rrfNorm)).toFixed(3));
+          r.confidence = Number(Math.max(0, Math.min(0.98, fw.wLex * sLex + fw.wSem * sSem + fw.wRrf * rrfNorm)).toFixed(3));
         }}
       }});
 
+      const rrfRanked = [...enriched].sort((a, b) => (b.rrf_score ?? 0) - (a.rrf_score ?? 0));
+      const rankRrf = {{}};
+      rrfRanked.forEach((r, idx) => {{ rankRrf[r.skill_id] = idx + 1; }});
+      enriched.forEach(r => {{ r.rank_rrf = rankRrf[r.skill_id]; }});
+
       enriched.sort((a, b) => (b.confidence - a.confidence) || ((b.rrf_score ?? 0) - (a.rrf_score ?? 0)) || (b.lexical_score - a.lexical_score));
+      enriched.forEach((r, idx) => {{ r.rank_final = idx + 1; }});
 
       const top = enriched[0];
       const runnerUp = enriched[1];
       let routedSid = top.skill_id;
       let triggeredFallback = false;
+      const domRatio = Number((top.confidence / Math.max(0.01, runnerUp.confidence)).toFixed(2));
       const dominates = top.confidence >= 0.18 && top.confidence >= 1.75 * Math.max(0.01, runnerUp.confidence);
       if (routedSid !== INDEX.qa_fallback_skill_id && top.confidence < INDEX.builder_threshold && !dominates) {{
         routedSid = INDEX.qa_fallback_skill_id;
@@ -1154,12 +1250,14 @@ def build_standalone() -> None:
       const finalSid = SKILLS_BY_ID[localNeed.skill_id] ? localNeed.skill_id : routedSid;
       const formula = retrievalMode === "semantic_only"
         ? `Dense Cosine Calibrated((cos - 0.35) / 0.55) [${{embedModelUsed}}]`
-        : `0.40*S_lex + 0.40*S_sem + 0.20*RRF_norm(k=60, w_lex=0.45, w_sem=0.55) [${{embedModelUsed}}]`;
+        : `${{fw.wLex.toFixed(2)}}*S_lex + ${{fw.wSem.toFixed(2)}}*S_sem + ${{fw.wRrf.toFixed(2)}}*RRF_norm(k=60) [${{embedModelUsed}}]`;
 
       return {{
         ...baseRouting,
         retrieval_mode: retrievalMode,
         fusion_formula: formula,
+        fusion_weights: fw,
+        dominance_ratio: domRatio,
         embedding_model: embedModelUsed,
         semantic_fallback: false,
         fallback_note: "",
@@ -1318,7 +1416,10 @@ def build_standalone() -> None:
       INDEX.skills.forEach(s => {{
         cosMap[s.skill_id] = denseCosine(qVec, skillEmbRes.vectorsBySkill[s.skill_id]);
       }});
-      return applyHybridFusion(query, baseRouting, cosMap, mode, skillEmbRes.modelUsed);
+      appState.lastLexBaseRouting = baseRouting;
+      appState.lastSemanticCosines = cosMap;
+      appState.lastEmbedModel = skillEmbRes.modelUsed;
+      return applyHybridFusion(query, baseRouting, cosMap, mode, skillEmbRes.modelUsed, appState.fusionWeights);
     }}
 
     async function runPreFlightRouterLLM(providerId, apiKey, query, baseRouting, parentSignal) {{
@@ -4304,9 +4405,9 @@ function selectDagNode(id) {{
               <div class="threshold-marker" title="τ = 0.32"></div>
             </div>
             <div class="score-subtags">
-              <span class="subtag-lex">Lex ${{lexStr}}</span>
-              ${{semStr !== null ? `<span class="subtag-sem">Sem ${{semStr}}</span>` : ""}}
-              ${{rrfStr !== null ? `<span class="subtag-rrf">RRF ${{rrfStr}}</span>` : ""}}
+              <span class="subtag-lex">Lex ${{lexStr}}${{s.rank_lex ? ` (#${{s.rank_lex}})` : ""}}</span>
+              ${{semStr !== null ? `<span class="subtag-sem">Sem ${{semStr}}${{s.rank_sem ? ` (#${{s.rank_sem}})` : ""}}</span>` : ""}}
+              ${{rrfStr !== null ? `<span class="subtag-rrf">RRF ${{rrfStr}}${{s.rank_rrf ? ` (#${{s.rank_rrf}})` : ""}}</span>` : ""}}
             </div>
           </div>
         `;
@@ -4745,6 +4846,104 @@ function selectDagNode(id) {{
       `;
     }}
 
+    function renderFusionBreakdownPanel() {{
+      const el = document.getElementById("fusion-breakdown-panel");
+      if (!el) return;
+      if (appState.mode === "blind" && !appState.blind.revealed) {{
+        el.style.display = "none";
+        return;
+      }}
+      el.style.display = "flex";
+      const fw = getNormalizedFusionWeights();
+      const rawW = appState.fusionWeights || {{ preset: "balanced", wLex: 40, wSem: 40, wRrf: 20 }};
+      const presetOpts = Object.entries(FUSION_PRESETS)
+        .map(([k, v]) => `<option value="${{k}}" ${{rawW.preset === k ? "selected" : ""}}>${{esc(v.label)}}</option>`)
+        .join("");
+
+      const r = appState.routing;
+      let tableHtml = `<div style="font-size:12px; color:var(--ink-500);">Run any query above to inspect the Top-5 Lexical Rank, Semantic Rank, RRF Consensus Rank, and exact weighted fusion calculation. Changing weights recalculates ranks instantly.</div>`;
+      let floorHtml = "";
+
+      if (r && Array.isArray(r.scores) && r.scores.length) {{
+        const top5 = r.scores.slice(0, 5);
+        const hasSem = top5.some(s => s.semantic_score !== null && s.semantic_score !== undefined);
+        const rowsHtml = top5.map((s, idx) => {{
+          const rCls = idx === 0 ? "r1" : (idx === 1 ? "r2" : (idx === 2 ? "r3" : ""));
+          const lexVal = Number(s.lexical_score ?? s.confidence).toFixed(3);
+          const semVal = hasSem && s.semantic_score != null ? Number(s.semantic_score).toFixed(3) : null;
+          const rrfVal = hasSem && s.rrf_score != null ? Number(s.rrf_score).toFixed(3) : null;
+          let mathExpr = `${{lexVal}} (Lexical Only)`;
+          if (hasSem && r.retrieval_mode === "semantic_only") {{
+            mathExpr = `${{semVal}} (Semantic Only)`;
+          }} else if (hasSem) {{
+            mathExpr = `${{fw.wLex.toFixed(2)}}(${{lexVal}}) + ${{fw.wSem.toFixed(2)}}(${{semVal}}) + ${{fw.wRrf.toFixed(2)}}(${{rrfVal}}) = <strong>${{s.confidence.toFixed(3)}}</strong>`;
+          }}
+          return `<tr>
+            <td><span class="rank-pill ${{rCls}}">#${{s.rank_final || (idx + 1)}}</span></td>
+            <td><strong>${{esc(s.skill_id)}}</strong><div style="font-size:11px; color:var(--ink-500);">${{esc(trunc(s.title, 44))}}</div></td>
+            <td class="mono">${{lexVal}} <span class="rank-pill">#${{s.rank_lex || (idx + 1)}}</span></td>
+            <td class="mono">${{semVal !== null ? `${{semVal}} <span class="rank-pill">#${{s.rank_sem}}</span>` : "—"}}</td>
+            <td class="mono">${{rrfVal !== null ? `${{rrfVal}} <span class="rank-pill">#${{s.rank_rrf}}</span>` : "—"}}</td>
+            <td class="fusion-math-cell">${{mathExpr}}</td>
+          </tr>`;
+        }}).join("");
+
+        tableHtml = `
+          <div class="table-scroll-wrap">
+            <table class="fusion-table">
+              <thead>
+                <tr>
+                  <th style="width:72px;">Final Rank</th>
+                  <th>Skill Document</th>
+                  <th style="width:135px;">Lexical (Rank)</th>
+                  <th style="width:135px;">Semantic (Rank)</th>
+                  <th style="width:135px;">RRF (Rank)</th>
+                  <th>Weighted Translation → Final Score</th>
+                </tr>
+              </thead>
+              <tbody>${{rowsHtml}}</tbody>
+            </table>
+          </div>
+        `;
+
+        const top = r.scores[0];
+        const ru = r.scores[1] || {{ confidence: 0.01 }};
+        const ratio = (top.confidence / Math.max(0.01, ru.confidence)).toFixed(2);
+        const passedFloor = top.confidence >= INDEX.builder_threshold;
+        const verdict = r.triggered_fallback
+          ? `<span class="router-flag-pill warn">Below 0.32 Floor &amp; &lt;1.75&times; Dominance → Q&amp;A Fallback</span>`
+          : (passedFloor
+            ? `<span class="router-flag-pill on">Passed 0.32 Floor → Kept Builder Shortlist</span>`
+            : `<span class="router-flag-pill on">Rescued by 1.75&times; Dominance Rule (${{ratio}}&times;)</span>`);
+        floorHtml = `
+          <div class="floor-check-strip">
+            <span><strong>Floor &amp; Dominance Check:</strong> Top <code>${{top.confidence.toFixed(3)}}</code> vs. <code>${{INDEX.builder_threshold}}</code> floor • #1/#2 Ratio <code>${{ratio}}&times;</code> vs. <code>1.75&times;</code> dominance</span>
+            <span>${{verdict}}</span>
+          </div>
+        `;
+      }}
+
+      el.innerHTML = `
+        <div class="fusion-header">
+          <div>
+            <div class="panel-kicker">Step 1C — Transparent Hybrid Fusion &amp; Top-5 Rank Breakdown</div>
+            <h2 class="panel-heading" style="margin-bottom:0;">Top-5 Document Ranks (Lexical, Semantic, RRF → Final)</h2>
+          </div>
+          <span class="badge badge-neutral">Active Weights: ${{Math.round(fw.wLex * 100)}}% Lex / ${{Math.round(fw.wSem * 100)}}% Sem / ${{Math.round(fw.wRrf * 100)}}% RRF</span>
+        </div>
+        <div class="fusion-weights-bar">
+          <label for="fusion-preset-select" style="font-weight:700; color:var(--ink-700);">Fusion Weights:</label>
+          <select id="fusion-preset-select" class="select-control" onchange="onFusionPresetChange(this.value)">${{presetOpts}}</select>
+          <span style="display:inline-flex; align-items:center; gap:4px;">Lex % <input id="w-lex-input" type="number" min="0" max="100" step="5" class="fusion-weight-input" value="${{rawW.wLex}}" onchange="onCustomFusionWeightChange()"/></span>
+          <span style="display:inline-flex; align-items:center; gap:4px;">Sem % <input id="w-sem-input" type="number" min="0" max="100" step="5" class="fusion-weight-input" value="${{rawW.wSem}}" onchange="onCustomFusionWeightChange()"/></span>
+          <span style="display:inline-flex; align-items:center; gap:4px;">RRF % <input id="w-rrf-input" type="number" min="0" max="100" step="5" class="fusion-weight-input" value="${{rawW.wRrf}}" onchange="onCustomFusionWeightChange()"/></span>
+          <span style="font-size:11px; color:var(--ink-500);">(auto-normalized to 100%)</span>
+        </div>
+        ${{tableHtml}}
+        ${{floorHtml}}
+      `;
+    }}
+
     function renderAll() {{
       applyModeUiState();
       renderStarterStrip();
@@ -4752,6 +4951,7 @@ function selectDagNode(id) {{
       renderWorkbench();
       renderBlindVotePanel();
       renderArtifactWorkbench();
+      renderFusionBreakdownPanel();
       if (appState.mode !== "blind" || appState.blind.revealed) renderReactiveSvg();
       renderBenchmarkTable();
       renderHumanDbDrawer();
@@ -4759,6 +4959,10 @@ function selectDagNode(id) {{
 
     window.addEventListener("DOMContentLoaded", () => {{
       loadHumanDb();
+      try {{
+        const savedFw = JSON.parse(sessionStorage.getItem("llm_fusion_weights_v1") || "null");
+        if (savedFw && typeof savedFw.wLex === "number") appState.fusionWeights = savedFw;
+      }} catch (_) {{}}
       const savedStudioMode = sessionStorage.getItem("studio_mode");
       if (savedStudioMode === "blind") appState.mode = "blind";
 
