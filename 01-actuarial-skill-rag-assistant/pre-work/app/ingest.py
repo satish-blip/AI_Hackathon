@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Offline $0 Local Skill Indexer (ingest.py — v2.0).
 
-Parses prompts/00_common_orchestrator.md and skills/01..07_*.md, extracts YAML Block 0
+Parses prompts/00_common_orchestrator.md and skills/01..16_*.md, extracts YAML Block 0
 (including when_not_to_use boundaries for the Pre-Flight Skill-Need Router), Stage 1,
 Stage 2, selectable Stage-1 intake options, token counts, and contrastive Block-0 vectors.
 Persists everything cleanly to app/index/skill_index.json.
@@ -105,6 +105,11 @@ SKILL_UI_OPTIONS: Dict[str, List[str]] = {
         "Orphan Claim, Coverage-Date Window & Duplicate Transaction Hygiene Audit",
         "Pre-GLM / Pre-Reserving Exception Disposition & Materiality Sign-Off Log",
     ],
+    "non_technical_stakeholder_communication": [
+        "[2] Bad News / Adverse Change (Headline + Range + Booking Trade-Off + After-Tax Impact)",
+        "[1] Results Update (Headline First + <= 3 Key Messages + Plain-English Jargon Table)",
+        "[3] Decision Request + 3-5 Anticipated Challenges (3-5 min Spoken Talking Points)",
+    ],
 }
 
 SAMPLE_ARTIFACT_MAP: Dict[str, Dict[str, str]] = {
@@ -167,6 +172,10 @@ SAMPLE_ARTIFACT_MAP: Dict[str, Dict[str, str]] = {
     "actuarial_data_reconciliation_qa": {
         "filename": "loss_run_reconciled_demo.xlsx",
         "label": "5-Tab ASOP 23 Policy-Claims Join, Pro-Rata Exposure & GL Tie-Out Spec",
+    },
+    "non_technical_stakeholder_communication": {
+        "filename": "",
+        "label": "Plain-English Board & Executive Briefing Note / Talking Points",
     },
 }
 

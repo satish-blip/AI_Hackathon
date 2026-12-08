@@ -111,6 +111,11 @@ UNGOVERNED_RISKS_BY_SKILL: Dict[str, List[str]] = {
         "Uses full annual exposure on mid-term cancellations instead of exact pro-rata day-count earned exposure.",
         "Drops orphan claims or out-of-coverage-window losses silently instead of logging ASOP 23 dispositions.",
     ],
+    "non_technical_stakeholder_communication": [
+        "Buries the headline conclusion behind methodology instead of leading Bottom Line Up Front for boards and executives.",
+        "Uses untranslated actuarial jargon (LDFs, IBNR, link ratios) instead of plain-English business impact and analogies.",
+        "Omits central estimate vs. range booking trade-offs, after-tax earnings impact, and prepared answers to stakeholder challenges.",
+    ],
 }
 
 SPECIALIZED_BUILDER_SKILLS = (
@@ -125,6 +130,7 @@ SPECIALIZED_BUILDER_SKILLS = (
     "catastrophe_pml_accumulation",
     "ifrs17_paa_gmm_valuation",
     "actuarial_data_reconciliation_qa",
+    "non_technical_stakeholder_communication",
     "governed_web_app_builder",
     "consulting_ppt_builder",
 )
@@ -143,6 +149,7 @@ SKILL_ANCHOR_PATTERNS: Dict[str, str] = {
     "catastrophe_pml_accumulation": r"\b(oep|aep|ylt|elt\b|probable\s+maximum\s+loss|1[- ]in[- ]100|1[- ]in[- ]200|1[- ]in[- ]250|cat\s+accumulation|all[- ]perils\s+oep)\b",
     "ifrs17_paa_gmm_valuation": r"\b(ifrs\s*17\s+paa|loss\s+component|liability\s+for\s+incurred\s+claims|liability\s+for\s+remaining\s+coverage|\blrc\b|\blic\b|best\s+estimate\s+liabilities|\bbel\b|cost[- ]of[- ]capital\s+risk\s+adjustment|ifie\s+roll[- ]forward)\b",
     "actuarial_data_reconciliation_qa": r"\b(asop\s*23|orphan\s+claims|policy[- ]to[- ]claims|general\s+ledger|day[- ]count\s+earned|pre[- ]modeling\s+data|pre[- ]glm\s+data)\b",
+    "non_technical_stakeholder_communication": r"\b(non[- ]technical|non[- ]actuar\w*|plain[- ]english|plain[- ]language|without\s+(actuarial\s+)?jargon|talking\s+points|objection\s+handling|executive\s+(email|memo|brief)|stakeholder\s+communication|to\s+the\s+board|to\s+board\s+members|bad\s+news|rewrite\s+this\s+actuarial\s+summary)\b",
     "excel_governance_modeling": r"\b(excel\s+model|excel\s+pricing|excel\s+sheet|excel\s+template|excel\s+calculator|excel\s+workbook|excel\s+commercial|exposure\s+rating\s+calculator|no\s+pivottables|no\s+vba)\b",
 }
 
@@ -179,6 +186,7 @@ EXPLICIT_DELIVERABLE_REGEX = re.compile(
     r"|\b(extract|pull|tabulate|analyze\s+(this|a|our)|read\s+(this|a)|review\s+(this|our)|summarize\s+(coverages|deductibles))\b.*\b(slip|slips|policy|wording|binder|contract|tower)\b"
     r"|\b(extract|pull|convert|reconcile|standardize|summarize\s+historical\s+loss|check\s+if\s+our\s+bordereau)\b.*\b(loss\s+run|loss\s+runs|bordereau|bordereaux|claims)\b"
     r"|\b(map|parse|reverse[- ]engineer|trace|visualize|catalog|show\s+(rating\s+factors|how\s+changing)|audit\s+our\s+excel)\b.*\b(rater|relativity|factor)\b"
+    r"|\b(explain|communicate|translate|draft|rewrite|write|prepare|frame|simplify)\b.*\b(to\s+(the\s+board|board\s+members|cfo|underwriters|brokers|finance|executives|leadership|product|management|non[- ]actuar\w*|non[- ]technical)|non[- ]technical|non[- ]actuar\w*|plain[- ]english|plain[- ]language|without\s+(actuarial\s+)?jargon|talking\s+points|objection\s+handling|executive\s+(email|memo|brief)|stakeholder\s+communication)\b"
     r")",
     re.IGNORECASE,
 )
@@ -194,6 +202,11 @@ def anchor_boost_for_query(query: str, sid: str) -> float:
     matches = re.findall(pat, q_low)
     if not matches:
         return 0.0
+    if sid == "non_technical_stakeholder_communication":
+        for defer_sid in ("consulting_ppt_builder", "policy_document_analyzer"):
+            d_pat = SKILL_ANCHOR_PATTERNS.get(defer_sid)
+            if d_pat and re.search(d_pat, q_low):
+                return 0.0
     if sid == "excel_governance_modeling":
         for spec in SPECIALIZED_BUILDER_SKILLS:
             spec_pat = SKILL_ANCHOR_PATTERNS.get(spec)
@@ -475,7 +488,7 @@ class SkillRAGEngine:
         elif semantic_cosines and retrieval_mode == "semantic_only":
             fusion_formula = "calibrate((raw_cos - 0.35) / 0.55)"
         elif retrieval_mode == "llm_full_catalog":
-            fusion_formula = "Full-Catalog Pre-Flight LLM Router (all 7 skills passed; lexical telemetry)"
+            fusion_formula = f"Full-Catalog Pre-Flight LLM Router (all {len(self.index['skills'])} skills passed; lexical telemetry)"
         else:
             fusion_formula = "AsymmetricContrastiveTFIDF(pos - 0.30 * neg) * 0.72 + AnchorBoost"
 

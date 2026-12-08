@@ -1,4 +1,4 @@
-# Project 01 (`pre-work` `v2.2`) — 15-Skill Hybrid Lexical + Semantic RRF, Blind Human Arena & Pre-Flight Router
+# Project 01 (`pre-work` `v2.2`) — 16-Skill Hybrid Lexical + Semantic RRF, Blind Human Arena & Pre-Flight Router
 
 This `pre-work/` directory contains our **15 Actuary-First `v2.2` RAG Skills**, **Optional Hybrid Retrieval (`Lexical + Dense Semantic RRF Fusion`)**, **Anti-Hijacking Pre-Flight Skill-Need Router**, **Common Actuarial Orchestrator (`496 tok`)**, **Zero-Leak Blind Human Scoring Mode & Human Preference Database (`🗂️ Human Database`)**, **Technical Architecture Deep-Dive Docs (`.md` + 5-Page `.pdf`)**, **15-Query Side-by-Side Actuary Test Pack (`Actuary_SideBySide_Human_Test_Pack.xlsx`)**, and the **Live Multi-Provider Comparison Studio**.
 
