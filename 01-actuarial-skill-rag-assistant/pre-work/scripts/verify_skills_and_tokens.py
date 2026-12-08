@@ -122,6 +122,11 @@ BENCHMARK_QUERIES: List[Tuple[str, str]] = [
     ("Audit our policy and claims extracts in Excel for orphan claims, accidents outside effective dates, and earned exposure errors", "actuarial_data_reconciliation_qa"),
     ("Reconcile actuarial pricing dataset extracts against accounting General Ledger written/earned premium and paid/case reserves", "actuarial_data_reconciliation_qa"),
     ("Verify day-count earned vehicle-years and policy effective-expiry bounds before running our rate indication", "actuarial_data_reconciliation_qa"),
+    # 16: non_technical_stakeholder_communication
+    ("Explain our reserve deterioration to the board in plain English without actuarial jargon", "non_technical_stakeholder_communication"),
+    ("Help me communicate bad news about a reserve increase to the CFO and non-technical executives", "non_technical_stakeholder_communication"),
+    ("Rewrite this actuarial summary so a non-technical audience of senior executives can understand it", "non_technical_stakeholder_communication"),
+    ("How do I explain the range of reasonable reserve estimates and uncertainty to board members?", "non_technical_stakeholder_communication"),
 ]
 
 # 24 Pre-Flight Router Gate tests (15 Pricing Actuary Benchmark Queries + rater onboarding + 8 v2.2 domain checks)
@@ -151,6 +156,7 @@ ROUTER_GATE_TESTS: List[Tuple[str, str, str]] = [
     ("Build an IFRS 17 PAA valuation workbook in Excel for LRC, Loss Component, discounted LIC, and Risk Adjustment.", "ENFORCE_SKILL", "ifrs17_paa_gmm_valuation"),
     ("Build an ASOP 23 pre-modeling data quality and reconciliation workbook joining policy exposure and claims.", "ENFORCE_SKILL", "actuarial_data_reconciliation_qa"),
     ("How can I go about understanding our IFRS 17 PAA LRC and LIC roll-forward model before quarter-end sign-off?", "REFERENCE_ONLY", "ifrs17_paa_gmm_valuation"),
+    ("Draft plain-English talking points to explain a reserve increase to the board without actuarial jargon.", "ENFORCE_SKILL", "non_technical_stakeholder_communication"),
 ]
 
 

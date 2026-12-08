@@ -60,6 +60,7 @@ This `pre-work/` directory contains our **15 Actuary-First `v2.2` RAG Skills**, 
 | **13** | [`13_catastrophe_pml_accumulation.md`](./skills/13_catastrophe_pml_accumulation.md) | `catastrophe_pml_accumulation` | Nat Cat PML `.xlsx` | `YLT`/`ELT` `OEP` vs `AEP`, `1-in-100/250` `PML` (`VaR`) & `TVaR`, `AAL`, peril diversification & Net Cat tower check. |
 | **14** | [`14_ifrs17_paa_gmm_valuation.md`](./skills/14_ifrs17_paa_gmm_valuation.md) | `ifrs17_paa_gmm_valuation` | IFRS 17 Valuation `.xlsx` | `PAA` `LRC`, Onerous `LC`, discounted `LIC` (`BEL` & `IFIE`), Quantile vs. `CoC` Risk Adjustment (`RA`) & roll-forward. |
 | **15** | [`15_actuarial_data_reconciliation_qa.md`](./skills/15_actuarial_data_reconciliation_qa.md) | `actuarial_data_reconciliation_qa` | ASOP 23 Audit `.xlsx` | Policy-to-Claims relational join, pro-rata day-count earned exposure, orphan claims, window & `GL` tie-outs. |
+| **16** | [`16_non_technical_stakeholder_communication.md`](./skills/16_non_technical_stakeholder_communication.md) | `non_technical_stakeholder_communication` | Briefing Note / Talking Points | Plain-English board & executive messaging: headline-first, `<= 3` key messages, jargon translation, range/booking trade-off & after-tax impact, bad-news protocol (CAS *Communication Skills for Actuaries*, 2023). |
 
 ---
 
