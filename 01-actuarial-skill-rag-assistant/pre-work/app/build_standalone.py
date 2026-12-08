@@ -309,11 +309,14 @@ def build_standalone() -> None:
 
     <!-- Zone 1: Live Query Input + Stop Button -->
     <section class="query-sandbox" aria-labelledby="sandbox-heading">
-      <div class="sandbox-top">
+      <div class="sandbox-top" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
         <div>
           <span class="sandbox-title" id="sandbox-heading">Try It Yourself — Live Model Test</span>
           <span class="sandbox-hint" id="sandbox-hint"> — Type any pricing/reserving request, hit <strong>Run Live LLM Comparison</strong>, or click <strong>Stop</strong> anytime</span>
         </div>
+        <button id="btn-expand-compare" class="btn-small" style="display:none;" onclick="openExpandModal('both')" title="Open both responses side-by-side in clean fullscreen view">
+          ⤢ Fullscreen Compare
+        </button>
       </div>
 
       <div class="query-input-row">
@@ -399,6 +402,9 @@ def build_standalone() -> None:
     </section>
 
   </div>
+
+  <!-- Full-Screen Clean Reader Modal -->
+  <div id="expand-reader-modal" class="expand-modal-backdrop" style="display:none;" onclick="if(event.target===this) closeExpandModal()" role="dialog" aria-modal="true" aria-label="Expanded clean response reader"></div>
 
   <script>
     const INDEX = {index_json_str};
@@ -843,6 +849,7 @@ def build_standalone() -> None:
       lastSemanticCosines: null,
       lastEmbedModel: "",
       fusionWeights: {{ preset: "balanced", wLex: 40, wSem: 40, wRrf: 20 }},
+      expandModal: {{ open: false, view: "right", showDetails: false }},
       selectedSvgNode: "router",
       blind: {{ ragIsLeft: false, voted: false, revealed: false, choice: "", savedRecordId: "", inspectedDbId: "" }},
       left: {{ status: "blank", text: "", promptSent: "", latencyMs: 0, inTok: 0, outTok: 0, model: "", failoverNote: "", timestamp: "", error: "" }},
@@ -4535,29 +4542,37 @@ function selectDagNode(id) {{
       }}
 
       if (side.status === "stopped") {{
+        const stoppedDrawer = (isRight && !blindHidden && appState.routing)
+          ? `<details class="card-tools-drawer"><summary><span>⚙ Router (${{esc(appState.routing.router_decision)}}), Build Files &amp; Prompts</span><span class="drawer-caret" style="font-size:10px; opacity:0.7;">▾</span></summary><div class="card-tools-body">${{renderRouterVerdictBanner(appState.routing)}}</div></details>`
+          : "";
         return `
           <div class="blank-placeholder" style="border-color:var(--warn-border); background:var(--warn-bg); color:var(--warn-ink);">
             <div class="blank-title" style="color:var(--warn-ink);">⏹ Generation Stopped by User</div>
             <div style="font-size:12.5px;">In-flight LLM request cancelled cleanly.</div>
           </div>
+          ${{stoppedDrawer}}
         `;
       }}
 
       if (side.status === "error") {{
+        const errDrawer = (isRight && !blindHidden && appState.routing)
+          ? `<details class="card-tools-drawer"><summary><span>⚙ Router (${{esc(appState.routing.router_decision)}}), Build Files &amp; Prompts</span><span class="drawer-caret" style="font-size:10px; opacity:0.7;">▾</span></summary><div class="card-tools-body">${{renderRouterVerdictBanner(appState.routing)}}</div></details>`
+          : "";
         return `
           <div class="blank-placeholder" style="border-color:var(--risk-border); background:var(--risk-bg); color:var(--risk-ink);">
             <div class="blank-title" style="color:var(--risk-ink);">LLM API Error</div>
             <div class="mono" style="font-size:12px;">${{esc(side.error)}}</div>
             <button class="btn-small" style="margin-top:8px;" onclick="runLiveComparison()">Retry Live Run ↻</button>
           </div>
+          ${{errDrawer}}
         `;
       }}
 
       if (blindHidden) {{
         return `
           <div class="api-meta-strip">
-            <span>● ${{esc(slotLabel || "Blind Candidate")}} Ready</span>
-            <span>Anonymous A/B • Double-Blind</span>
+            <span class="api-meta-left">● ${{esc(slotLabel || "Blind Candidate")}} Ready</span>
+            <span class="api-meta-right">Anonymous A/B • Double-Blind</span>
           </div>
           <div class="llm-output-body">${{renderMarkdown(side.text)}}</div>
         `;
@@ -4584,6 +4599,7 @@ function selectDagNode(id) {{
       }}
 
       const failoverTag = side.failoverNote ? ` • <span style="color:var(--pass-ink);">${{esc(side.failoverNote)}}</span>` : "";
+      const metaLeftTitle = `${{side.model}} @ ${{side.timestamp}}${{side.failoverNote ? " • " + side.failoverNote : ""}}`;
 
       let artifactBar = "";
       if (isRight && !blindHidden && side.status === "done" && !side.awaitingStage2) {{
@@ -4600,14 +4616,38 @@ function selectDagNode(id) {{
         `;
       }}
 
+      if (isRight) {{
+        const rDec = appState.routing ? appState.routing.router_decision : "N/A";
+        return `
+          <div class="api-meta-strip">
+            <span class="api-meta-left" title="${{esc(metaLeftTitle)}}">● ${{esc(side.model)}} @ ${{esc(side.timestamp)}}${{failoverTag}}</span>
+            <span class="api-meta-right">${{side.latencyMs}} ms</span>
+          </div>
+          <div class="llm-output-body">${{renderMarkdown(side.text)}}</div>
+          ${{stage2Box}}
+          <details class="card-tools-drawer">
+            <summary>
+              <span>⚙ Router (${{esc(rDec)}}), Build Files &amp; Prompts</span>
+              <span class="drawer-caret" style="font-size:10px; opacity:0.7;">▾</span>
+            </summary>
+            <div class="card-tools-body">
+              ${{artifactBar}}
+              ${{renderRouterVerdictBanner(appState.routing)}}
+              <details class="prompt-details">
+                <summary>Inspect Exact Prompt Sent</summary>
+                <pre class="prompt-pre">${{esc(side.promptSent)}}</pre>
+              </details>
+            </div>
+          </details>
+        `;
+      }}
+
       return `
         <div class="api-meta-strip">
-          <span>● ${{esc(side.model)}} @ ${{esc(side.timestamp)}}${{failoverTag}}</span>
-          <span>${{side.latencyMs}} ms</span>
+          <span class="api-meta-left" title="${{esc(metaLeftTitle)}}">● ${{esc(side.model)}} @ ${{esc(side.timestamp)}}${{failoverTag}}</span>
+          <span class="api-meta-right">${{side.latencyMs}} ms</span>
         </div>
         <div class="llm-output-body">${{renderMarkdown(side.text)}}</div>
-        ${{stage2Box}}
-        ${{artifactBar}}
         <details class="prompt-details">
           <summary>Inspect Exact Prompt Sent</summary>
           <pre class="prompt-pre">${{esc(side.promptSent)}}</pre>
@@ -4619,6 +4659,11 @@ function selectDagNode(id) {{
       const r = appState.routing;
       const leftCardEl = document.getElementById("card-without-rag");
       const rightCardEl = document.getElementById("card-with-rag");
+      const expandCmpBtn = document.getElementById("btn-expand-compare");
+      if (expandCmpBtn) {{
+        const anyDone = appState.left.status === "done" || appState.right.status === "done";
+        expandCmpBtn.style.display = anyDone ? "inline-flex" : "none";
+      }}
 
       const ragBadgeCls = !r ? "badge-rag" : (r.router_decision === "REFERENCE_ONLY" ? "badge-ref" : "badge-rag");
       const ragBadgeTxt = !r
@@ -4642,7 +4687,10 @@ function selectDagNode(id) {{
                 <div class="panel-kicker">Blind Evaluation • Response A</div>
                 <h3 class="panel-heading" style="margin-bottom:0;">Candidate Response A</h3>
               </div>
-              <span class="badge badge-neutral">MODEL A</span>
+              <div class="method-header-actions">
+                <button class="btn-expand-card" ${{slotA.status !== "done" ? "disabled" : ""}} onclick="openExpandModal('slotA')" title="Expand Response A in fullscreen">⤢ Expand</button>
+                <span class="badge badge-neutral">MODEL A</span>
+              </div>
             </div>
             ${{renderCardBody(slotA, false, true, "Response A")}}
           `;
@@ -4652,7 +4700,10 @@ function selectDagNode(id) {{
                 <div class="panel-kicker">Blind Evaluation • Response B</div>
                 <h3 class="panel-heading" style="margin-bottom:0;">Candidate Response B</h3>
               </div>
-              <span class="badge badge-neutral">MODEL B</span>
+              <div class="method-header-actions">
+                <button class="btn-expand-card" ${{slotB.status !== "done" ? "disabled" : ""}} onclick="openExpandModal('slotB')" title="Expand Response B in fullscreen">⤢ Expand</button>
+                <span class="badge badge-neutral">MODEL B</span>
+              </div>
             </div>
             ${{renderCardBody(slotB, false, true, "Response B")}}
           `;
@@ -4670,9 +4721,11 @@ function selectDagNode(id) {{
                     ${{r ? esc(r.skill.title) : "Router-Governed Actuarial Output"}}
                   </h3>
                 </div>
-                <span class="badge ${{ragBadgeCls}}">${{ragBadgeTxt}}</span>
+                <div class="method-header-actions">
+                  <button class="btn-expand-card" ${{slot.status !== "done" ? "disabled" : ""}} onclick="openExpandModal('right')" title="Expand clean response in fullscreen">⤢ Expand</button>
+                  <span class="badge ${{ragBadgeCls}}">${{ragBadgeTxt}}</span>
+                </div>
               </div>
-              ${{renderRouterVerdictBanner(r)}}
               ${{renderCardBody(slot, true, false)}}
             `;
           }} else {{
@@ -4682,7 +4735,10 @@ function selectDagNode(id) {{
                   <div class="panel-kicker">Response ${{letter}} — Revealed: Without Skill-RAG (Raw)</div>
                   <h3 class="panel-heading" style="margin-bottom:0;">Unassisted Raw LLM Output</h3>
                 </div>
-                <span class="badge badge-raw">RAW PROMPT ONLY</span>
+                <div class="method-header-actions">
+                  <button class="btn-expand-card" ${{slot.status !== "done" ? "disabled" : ""}} onclick="openExpandModal('left')" title="Expand clean response in fullscreen">⤢ Expand</button>
+                  <span class="badge badge-raw">RAW PROMPT ONLY</span>
+                </div>
               </div>
               ${{renderCardBody(slot, false, false)}}
             `;
@@ -4703,7 +4759,10 @@ function selectDagNode(id) {{
             <div class="panel-kicker">Method 1 — Without Skill-RAG (Raw Prompt)</div>
             <h3 class="panel-heading" style="margin-bottom:0;">Unassisted Raw LLM Output</h3>
           </div>
-          <span class="badge badge-raw">RAW PROMPT ONLY</span>
+          <div class="method-header-actions">
+            <button class="btn-expand-card" ${{appState.left.status !== "done" ? "disabled" : ""}} onclick="openExpandModal('left')" title="Expand clean response in fullscreen">⤢ Expand</button>
+            <span class="badge badge-raw">RAW PROMPT ONLY</span>
+          </div>
         </div>
         ${{renderCardBody(appState.left, false, false)}}
       `;
@@ -4716,10 +4775,222 @@ function selectDagNode(id) {{
               ${{r ? esc(r.skill.title) : "Router-Governed Actuarial Output"}}
             </h3>
           </div>
-          <span class="badge ${{ragBadgeCls}}">${{ragBadgeTxt}}</span>
+          <div class="method-header-actions">
+            <button class="btn-expand-card" ${{appState.right.status !== "done" ? "disabled" : ""}} onclick="openExpandModal('right')" title="Expand clean response in fullscreen">⤢ Expand</button>
+            <span class="badge ${{ragBadgeCls}}">${{ragBadgeTxt}}</span>
+          </div>
         </div>
-        ${{renderRouterVerdictBanner(r)}}
         ${{renderCardBody(appState.right, true, false)}}
+      `;
+    }}
+
+    /* =========================================================================
+       FULL-SCREEN CLEAN READER MODAL (SINGLE CARD & SIDE-BY-SIDE COMPARE)
+       ========================================================================= */
+    function openExpandModal(view = "right") {{
+      const isBlindHidden = appState.mode === "blind" && !appState.blind.revealed;
+      let normalized = view;
+      if (isBlindHidden) {{
+        if (view === "left") normalized = "slotA";
+        else if (view === "right") normalized = "slotB";
+      }} else {{
+        if (view === "slotA") normalized = "left";
+        else if (view === "slotB") normalized = "right";
+      }}
+      appState.expandModal = {{ open: true, view: normalized, showDetails: false }};
+      document.body.style.overflow = "hidden";
+      renderExpandModal();
+    }}
+
+    function closeExpandModal() {{
+      appState.expandModal.open = false;
+      appState.expandModal.showDetails = false;
+      document.body.style.overflow = "";
+      const el = document.getElementById("expand-reader-modal");
+      if (el) {{
+        el.style.display = "none";
+        el.innerHTML = "";
+      }}
+    }}
+
+    function switchExpandView(view) {{
+      appState.expandModal.view = view;
+      appState.expandModal.showDetails = false;
+      renderExpandModal();
+    }}
+
+    function toggleExpandDetails() {{
+      appState.expandModal.showDetails = !appState.expandModal.showDetails;
+      renderExpandModal();
+    }}
+
+    function triggerArtifactFromModal(type) {{
+      closeExpandModal();
+      generateDeliverableArtifact(type);
+      const wb = document.getElementById("artifact-workbench");
+      if (wb) setTimeout(() => wb.scrollIntoView({{ behavior: "smooth", block: "start" }}), 120);
+    }}
+
+    function renderExpandModal() {{
+      const modalEl = document.getElementById("expand-reader-modal");
+      if (!modalEl) return;
+      if (!appState.expandModal || !appState.expandModal.open) {{
+        modalEl.style.display = "none";
+        modalEl.innerHTML = "";
+        return;
+      }}
+
+      const isBlindHidden = appState.mode === "blind" && !appState.blind.revealed;
+      const view = appState.expandModal.view || (isBlindHidden ? "slotA" : "right");
+      const r = appState.routing;
+      const queryText = appState.query || (document.getElementById("live-query-input")?.value || "").trim();
+
+      const renderSideCleanHtml = (side, emptyMsg) => {{
+        if (!side || side.status !== "done") {{
+          return `<div class="blank-placeholder" style="margin:24px auto; max-width:460px;"><div class="blank-title">${{esc(emptyMsg)}}</div></div>`;
+        }}
+        return `<div class="llm-output-body">${{renderMarkdown(side.text)}}</div>`;
+      }};
+
+      if (isBlindHidden) {{
+        const ragIsLeft = !!appState.blind.ragIsLeft;
+        const slotA = ragIsLeft ? appState.right : appState.left;
+        const slotB = ragIsLeft ? appState.left : appState.right;
+        const isWide = view === "both";
+        const headerTitle = view === "slotA"
+          ? "Candidate Response A"
+          : (view === "slotB" ? "Candidate Response B" : "Side-by-Side Blind Comparison");
+
+        const bodyHtml = isWide
+          ? `
+            <div class="expand-compare-grid">
+              <div class="expand-compare-col blind-col">
+                <div class="expand-compare-col-head"><span>Candidate Response A</span><span class="badge badge-neutral">MODEL A</span></div>
+                <div class="expand-compare-col-body">${{renderSideCleanHtml(slotA, "Response A not ready yet.")}}</div>
+              </div>
+              <div class="expand-compare-col blind-col">
+                <div class="expand-compare-col-head"><span>Candidate Response B</span><span class="badge badge-neutral">MODEL B</span></div>
+                <div class="expand-compare-col-body">${{renderSideCleanHtml(slotB, "Response B not ready yet.")}}</div>
+              </div>
+            </div>
+          `
+          : `
+            <div class="expand-single-scroll">
+              ${{renderSideCleanHtml(view === "slotA" ? slotA : slotB, "Response not ready yet.")}}
+            </div>
+          `;
+
+        modalEl.style.display = "flex";
+        modalEl.innerHTML = `
+          <div class="expand-modal-dialog ${{isWide ? "wide" : ""}}" onclick="event.stopPropagation()">
+            <div class="expand-modal-header">
+              <div style="min-width:0;">
+                <div class="panel-kicker">Blind Evaluation • Clean Fullscreen Reader</div>
+                <h3 class="panel-heading" style="margin-bottom:0;">${{esc(headerTitle)}}</h3>
+              </div>
+              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+                <div class="expand-modal-tabs">
+                  <button class="expand-tab-btn ${{view === "slotA" ? "active" : ""}}" onclick="switchExpandView('slotA')">Response A</button>
+                  <button class="expand-tab-btn ${{view === "slotB" ? "active" : ""}}" onclick="switchExpandView('slotB')">Response B</button>
+                  <button class="expand-tab-btn ${{view === "both" ? "active" : ""}}" onclick="switchExpandView('both')">Side-by-Side</button>
+                </div>
+                <button class="btn-small" onclick="closeExpandModal()">✕ Close (Esc)</button>
+              </div>
+            </div>
+            ${{queryText ? `<div class="expand-modal-query" title="${{esc(queryText)}}"><strong>Prompt:</strong> ${{esc(queryText)}}</div>` : ""}}
+            <div class="expand-modal-content">${{bodyHtml}}</div>
+          </div>
+        `;
+        return;
+      }}
+
+      const isWide = view === "both";
+      const headerTheme = view === "left" ? "theme-raw" : (view === "right" ? "theme-rag" : "");
+      const headerKicker = view === "left"
+        ? "Method 1 — Without Skill-RAG (Raw Prompt)"
+        : (view === "right" ? "Method 2 — With Actuarial Skill-RAG + Router" : "Clean Side-by-Side Fullscreen Comparison");
+      const headerTitle = view === "left"
+        ? "Unassisted Raw LLM Output"
+        : (view === "right" ? (r ? r.skill.title : "Router-Governed Actuarial Output") : "Without RAG vs. With Actuarial Skill-RAG");
+
+      const bodyHtml = isWide
+        ? `
+          <div class="expand-compare-grid">
+            <div class="expand-compare-col raw-col">
+              <div class="expand-compare-col-head">
+                <span>Without Skill-RAG (Raw Prompt)</span>
+                <span class="badge badge-raw">RAW • ${{appState.left.latencyMs || 0}} ms</span>
+              </div>
+              <div class="expand-compare-col-body">${{renderSideCleanHtml(appState.left, "Raw response not generated yet.")}}</div>
+            </div>
+            <div class="expand-compare-col rag-col">
+              <div class="expand-compare-col-head">
+                <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${{r ? esc(r.skill.title) : "With Actuarial Skill-RAG"}}</span>
+                <span class="badge badge-rag">SKILL-RAG • ${{appState.right.latencyMs || 0}} ms</span>
+              </div>
+              <div class="expand-compare-col-body">${{renderSideCleanHtml(appState.right, "Skill-RAG response not generated yet.")}}</div>
+            </div>
+          </div>
+        `
+        : `
+          <div class="expand-single-scroll">
+            ${{renderSideCleanHtml(view === "left" ? appState.left : appState.right, "Response not generated yet.")}}
+          </div>
+        `;
+
+      const showBuildBtns = (view === "right" || view === "both") && appState.right.status === "done" && !appState.right.awaitingStage2;
+      const sid = r?.routed_skill_id || "";
+      const primaryType = (sid in SKILL_PRIMARY_ARTIFACT) ? SKILL_PRIMARY_ARTIFACT[sid] : "xlsx";
+      const busy = appState.artifact.status === "loading";
+      const footerLeft = showBuildBtns
+        ? `
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+            <span style="font-size:11.5px; font-weight:700; color:var(--ink-700);">Build Deliverable:</span>
+            <button class="btn-artifact ${{primaryType === "xlsx" ? "primary" : ""}}" ${{busy ? "disabled" : ""}} onclick="triggerArtifactFromModal('xlsx')">📊 Excel (.xlsx)</button>
+            <button class="btn-artifact ${{primaryType === "pptx" ? "primary" : ""}}" ${{busy ? "disabled" : ""}} onclick="triggerArtifactFromModal('pptx')">📽️ PPT (.pptx)</button>
+            <button class="btn-artifact ${{primaryType === "graph" ? "primary" : ""}}" ${{busy ? "disabled" : ""}} onclick="triggerArtifactFromModal('graph')">🕸️ Dependency Graph</button>
+          </div>
+        `
+        : `<span style="font-size:11.5px; color:var(--ink-500);">Clean reader mode • Press <code>Esc</code> to return</span>`;
+
+      let detailsPaneHtml = "";
+      if (appState.expandModal.showDetails) {{
+        const promptTarget = view === "left" ? appState.left.promptSent : appState.right.promptSent;
+        detailsPaneHtml = `
+          <div class="expand-modal-details-pane">
+            ${{(view !== "left" && r) ? renderRouterVerdictBanner(r) : ""}}
+            ${{promptTarget ? `<details class="prompt-details"><summary>Inspect Exact Prompt Sent</summary><pre class="prompt-pre">${{esc(promptTarget)}}</pre></details>` : ""}}
+          </div>
+        `;
+      }}
+
+      modalEl.style.display = "flex";
+      modalEl.innerHTML = `
+        <div class="expand-modal-dialog ${{isWide ? "wide" : ""}}" onclick="event.stopPropagation()">
+          <div class="expand-modal-header ${{headerTheme}}">
+            <div style="min-width:0;">
+              <div class="panel-kicker">${{esc(headerKicker)}}</div>
+              <h3 class="panel-heading" style="margin-bottom:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${{esc(headerTitle)}}</h3>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+              <div class="expand-modal-tabs">
+                <button class="expand-tab-btn ${{view === "left" ? "active" : ""}}" onclick="switchExpandView('left')">Without RAG</button>
+                <button class="expand-tab-btn ${{view === "right" ? "active" : ""}}" onclick="switchExpandView('right')">With Skill-RAG</button>
+                <button class="expand-tab-btn ${{view === "both" ? "active" : ""}}" onclick="switchExpandView('both')">Side-by-Side</button>
+              </div>
+              <button class="btn-small" onclick="closeExpandModal()">✕ Close (Esc)</button>
+            </div>
+          </div>
+          ${{queryText ? `<div class="expand-modal-query" title="${{esc(queryText)}}"><strong>Prompt:</strong> ${{esc(queryText)}}</div>` : ""}}
+          <div class="expand-modal-content">${{bodyHtml}}</div>
+          ${{detailsPaneHtml}}
+          <div class="expand-modal-footer">
+            ${{footerLeft}}
+            <button class="btn-small" onclick="toggleExpandDetails()">
+              ⚙ ${{appState.expandModal.showDetails ? "Hide" : "Show"}} Router &amp; Prompt Details
+            </button>
+          </div>
+        </div>
       `;
     }}
 
@@ -4966,6 +5237,7 @@ function selectDagNode(id) {{
       if (appState.mode !== "blind" || appState.blind.revealed) renderReactiveSvg();
       renderBenchmarkTable();
       renderHumanDbDrawer();
+      if (appState.expandModal && appState.expandModal.open) renderExpandModal();
     }}
 
     window.addEventListener("DOMContentLoaded", () => {{
@@ -5023,6 +5295,11 @@ function selectDagNode(id) {{
       }});
       document.getElementById("live-query-input").addEventListener("keydown", ev => {{
         if (ev.key === "Enter") {{ ev.preventDefault(); runLiveComparison(); }}
+      }});
+      document.addEventListener("keydown", ev => {{
+        if (ev.key === "Escape" && appState.expandModal && appState.expandModal.open) {{
+          closeExpandModal();
+        }}
       }});
       applyModeUiState();
       renderAll();
