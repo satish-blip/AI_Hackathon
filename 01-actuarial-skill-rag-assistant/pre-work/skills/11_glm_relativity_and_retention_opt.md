@@ -47,14 +47,28 @@ Deliver a governed **GLM Relativity Selection, Dislocation & Retention Impact Bl
 
 ### 2. Required GLM, Off-Balance & Retention Statistical Formulas
 - **Multiplicative Log-Link Relativity & Base-Level Centering (Base Level $b$ set to $1.000$):**
-  $$\mu_i = E_i \exp\!\left(\beta_0 + \sum_{k} \beta_{k, x_{ik}} + \text{offset}_i\right), \qquad r_{k, l}^{\text{GLM}} = \exp(\hat{\beta}_{k, l} - \hat{\beta}_{k, b}), \qquad 95\%\text{ CI} = \exp\!\big((\hat{\beta}_{k,l} - \hat{\beta}_{k,b}) \pm 1.96\,\text{SE}_{\text{diff}}\big)$$
+
+$$
+\mu_i = E_i \exp\left(\beta_0 + \sum_{k} \beta_{k, x_{ik}} + \text{offset}_i\right), \qquad r_{k, l}^{\text{GLM}} = \exp(\hat{\beta}_{k, l} - \hat{\beta}_{k, b}), \qquad 95\%\text{ CI} = \exp((\hat{\beta}_{k,l} - \hat{\beta}_{k,b}) \pm 1.96 \text{SE}_{\text{diff}})
+$$
+
    Combined Freq × Sev relativity: $r_{k,l}^{\text{PP}} = r_{k,l}^{\text{freq}} \times r_{k,l}^{\text{sev}}$.
 - **Exact Book Off-Balance Factor (`OB`) to Hit Portfolio Rate Target $R_{\text{target}}$:**
-  $$P_{i}^{\text{unbal}} = E_i \cdot B_0 \cdot \prod_k r_{k, x_{ik}}^{\text{sel}}, \qquad \text{OB} = \frac{(1 + R_{\text{target}}) \sum_i P_i^{\text{current}}}{\sum_i P_i^{\text{unbal}}}, \qquad B_{\text{new}} = B_0 \cdot \text{OB}$$
+
+$$
+P_{i}^{\text{unbal}} = E_i \cdot B_0 \cdot \prod_k r_{k, x_{ik}}^{\text{sel}}, \qquad \text{OB} = \frac{(1 + R_{\text{target}}) \sum_i P_i^{\text{current}}}{\sum_i P_i^{\text{unbal}}}, \qquad B_{\text{new}} = B_0 \cdot \text{OB}
+$$
+
   *(Guarantees $\sum_i P_i^{\text{new, uncapped}} / \sum_i P_i^{\text{current}} - 1 = R_{\text{target}}$ to `0.00%` variance!)*
 - **Logistic Renewal Retention & Expected Retained Underwriting Profit (Policy $i$ with Rate Change $\Delta r_i = P_i^{\text{offered}}/P_i^{\text{exp}} - 1$):**
-  $$p_i^{\text{ren}}(\Delta r_i) = \frac{1}{1 + \exp\!\big(-(\alpha_0 + \gamma^{\top}\mathbf{z}_i + \eta \cdot \Delta r_i)\big)} \quad (\eta < 0 \text{ price sensitivity})$$
-  $$\mathbb{E}[\text{Retained Margin}] = \sum_i p_i^{\text{ren}}(\Delta r_i) \cdot \Big(P_i^{\text{offered}}(1 - V) - \widehat{\text{TechLoss}}_i - F_i\Big)$$
+
+$$
+p_i^{\text{ren}}(\Delta r_i) = \frac{1}{1 + \exp(-(\alpha_0 + \gamma^{\top}\mathbf{z}_i + \eta \cdot \Delta r_i))} \quad (\eta < 0 \text{ price sensitivity})
+$$
+
+$$
+\mathbb{E}[\text{Retained Margin}] = \sum_i p_i^{\text{ren}}(\Delta r_i) \cdot (P_i^{\text{offered}}(1 - V) - \widehat{\text{TechLoss}}_i - F_i)
+$$
 
 ### 3. Regulatory Governance, Anti-Selection & `PASS/FAIL` Checks
 - Flag **Adverse Selection Risk**: when capping a `+35%` technical increase at `+15%`, $p_i^{\text{ren}}$ stays high on underpriced risks while adequacy erodes—quantify `Expected Retained Loss Ratio` before vs. after caps!

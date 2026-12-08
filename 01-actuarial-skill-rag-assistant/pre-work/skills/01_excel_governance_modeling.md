@@ -53,12 +53,20 @@ Every pricing sheet MUST implement and document these exact formulas:
 - **Mid-Point Loss Trend Factor:** $T_y = (1 + \tau)^{(t_{\text{proj}} - t_y)}$, Excel `=(1 + Loss_Trend)^((Proj_Midpoint - AY_Midpoint)/365.25)`
 - **Trended Basic-Limit Capped Loss:** Apply trend *before* capping to capture leveraged trend: `=MIN(Basic_Limit_Cap, Raw_GroundUp_Loss * Trend_Factor)`
 - **Capped Burning Cost & Excess / Cat Loading:**
-  $$\text{Tech Loss Cost} = \frac{\sum_y \text{Capped Ult Loss}_y}{\sum_y \text{OL\_Exp}_y} \times \text{ILF}(L_{\text{pol}}, B_{\text{cap}}) + \text{Cat\_Load}$$
+
+$$
+\text{Tech Loss Cost} = \frac{\sum_y \text{Capped Ult Loss}_y}{\sum_y \text{OL\_Exp}_y} \times \text{ILF}(L_{\text{pol}}, B_{\text{cap}}) + \text{Cat\_Load}
+$$
+
   Guarded Excel division: `=IF(SUM(OL_Exp)=0, 0, (SUM(Capped_Ult_Loss)/SUM(OL_Exp)) * ILF_Factor + Cat_Load)`
 - **Gross Technical Premium (Variable Expense $V$ & Target Profit/Contingency $Q$):**
-  $$\text{Technical Premium} = \frac{\text{Expected Tech Loss} + \text{Fixed Expenses}}{1 - V - Q}$$
+
+$$
+\text{Technical Premium} = \frac{\text{Expected Tech Loss} + \text{Fixed Expenses}}{1 - V - Q}
+$$
+
   Excel: `=(Expected_Tech_Loss + Fixed_Expenses) / (1 - Var_Expense_Pct - Target_Profit_Pct)`
 
 ### 3. Mandatory Worked Spot-Check & `04_Control_Checks`
-- Show a **1-row hand-verifiable numerical check** (e.g., \$400k loss trended 3 yrs at $5\% \to \$463,050$, capped at \$250k basic limit, grossed up by `ILF = 1.28` and `1 - V - Q = 0.72`).
+- Show a **1-row hand-verifiable numerical check** (e.g., `$400k` loss trended 3 yrs at $5\%$ $\to$ `$463,050`, capped at `$250k` basic limit, grossed up by `ILF = 1.28` and `1 - V - Q = 0.72`).
 - Reconcile: (a) `SUM(01_Inputs)` matches `02_Calculations` raw totals, (b) `Capped_Loss <= Trended_Loss`, (c) `V + Q < 100%`, and (d) zero `#DIV/0!`, `#REF!`, or `#VALUE!` errors (`COUNTIF` error audit).

@@ -51,7 +51,15 @@ Deliver a concise **Actuarial Slip Highlights Summary** plus filter-ready **Exce
 ### 2. Required Policy & Tower Calculation Formulas
 - **Exhaustion & Continuity Gap Check (Row $k$ vs. $k-1$):** `Exhaustion = Attachment + Layer_Limit`; `Continuity_Status = IF(Attachment_k = Exhaustion_{k-1}, "CONTINUOUS", IF(Attachment_k > Exhaustion_{k-1}, "GAP FLAG", "OVERLAP FLAG"))`.
 - **Signed Net Premium & Implied Rate-on-Line (`ROL`):**
-  $$\text{Signed Net Prem} = P_{100\%} \times s_{\text{signed}} \times (1 - d_{\text{brok}}), \qquad \text{ROL} = \frac{P_{100\%}}{L}, \qquad \text{Max Aggregate Exhaustion} = L \times (1 + K_{\text{reinst}})$$
+
+$$
+\text{Signed Net Prem} = P_{100\%} \times s_{\text{signed}} \times (1 - d_{\text{brok}}), \qquad \text{ROL} = \frac{P_{100\%}}{L}, \qquad \text{Max Aggregate Exhaustion} = L \times (1 + K_{\text{reinst}})
+$$
+
 - **Pro-Rata Reinstatement Premium & Coinsurance Recovery Formulas:**
-  $$\text{Reinst Prem}(Y) = \frac{\min(L, Y)}{L} \times P_{100\%} \times c_{\text{reinst}}, \qquad \text{Coinsurance Factor} = \min\!\left(1,\, \frac{\text{Declared Value}}{\text{Coins}\% \times \text{Full Insurable Value}}\right)$$
+
+$$
+\text{Reinst Prem}(Y) = \frac{\min(L, Y)}{L} \times P_{100\%} \times c_{\text{reinst}}, \qquad \text{Coinsurance Factor} = \min\left(1, \frac{\text{Declared Value}}{\text{Coins}\% \times \text{Full Insurable Value}}\right)
+$$
+
   *(100% live Excel formulas; zero PivotTables or hardcoded tower metrics; every row cites exact slip page/clause.)*

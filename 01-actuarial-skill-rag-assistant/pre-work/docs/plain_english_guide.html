@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>How Actuarial Skill-RAG Works — Plain-English Guide</title>
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 11mm 12mm;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: #0f233c;
+    background: #ffffff;
+    font-size: 9.6pt;
+    line-height: 1.44;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .page {
+    page-break-after: always;
+    break-after: page;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .page:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+  .hero {
+    background: linear-gradient(120deg, #104e8b 0%, #0f766e 100%);
+    color: #ffffff;
+    border-radius: 10px;
+    padding: 16px 20px;
+  }
+  .hero-kicker {
+    font-size: 7.8pt;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    opacity: 0.9;
+    margin-bottom: 4px;
+  }
+  .hero h1 {
+    margin: 0 0 5px;
+    font-size: 18pt;
+    line-height: 1.18;
+    font-weight: 800;
+  }
+  .hero p {
+    margin: 0;
+    font-size: 9.5pt;
+    opacity: 0.95;
+  }
+  .page-hdr {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-bottom: 2px solid #104e8b;
+    padding-bottom: 4px;
+    margin-bottom: 2px;
+  }
+  .page-hdr h2 {
+    margin: 0;
+    font-size: 13.5pt;
+    color: #104e8b;
+    font-weight: 800;
+  }
+  .page-num {
+    font-size: 8pt;
+    font-weight: 700;
+    color: #64748b;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  h3 {
+    margin: 4px 0 4px;
+    font-size: 10.6pt;
+    color: #0f233c;
+    font-weight: 800;
+  }
+  p { margin: 0 0 6px; }
+  .callout {
+    background: #f0f7ff;
+    border-left: 4px solid #104e8b;
+    border-radius: 0 8px 8px 0;
+    padding: 10px 13px;
+  }
+  .callout.teal {
+    background: #ecfdf5;
+    border-left-color: #0f766e;
+  }
+  .callout.amber {
+    background: #fffbeb;
+    border-left-color: #d97706;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 9px;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 9px;
+  }
+  .card {
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 9px 11px;
+    background: #f8fafc;
+  }
+  .card.navy { border-top: 3px solid #104e8b; }
+  .card.teal { border-top: 3px solid #0f766e; }
+  .card.amber { border-top: 3px solid #d97706; }
+  .card-title {
+    font-weight: 800;
+    font-size: 9.4pt;
+    color: #0f233c;
+    margin-bottom: 4px;
+  }
+  .card p, .card li { font-size: 8.6pt; line-height: 1.38; margin: 0 0 3px; }
+  .card ul { margin: 3px 0 0; padding-left: 15px; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8.2pt;
+    line-height: 1.34;
+  }
+  th, td {
+    border: 1px solid #cbd5e1;
+    padding: 4px 6px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: #104e8b;
+    color: #ffffff;
+    font-weight: 700;
+  }
+  tbody tr:nth-child(even) { background: #f8fafc; }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 7.9pt;
+    background: #e2e8f0;
+    padding: 1px 4px;
+    border-radius: 3px;
+    color: #0f233c;
+  }
+  pre {
+    margin: 4px 0;
+    padding: 9px 11px;
+    background: #0f172a;
+    color: #e2e8f0;
+    border-radius: 7px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 7.4pt;
+    line-height: 1.38;
+    white-space: pre-wrap;
+  }
+  .pill {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 99px;
+    font-size: 7.4pt;
+    font-weight: 700;
+  }
+  .pill-teal { background: #ccfbf1; color: #0f766e; }
+  .pill-navy { background: #dbeafe; color: #104e8b; }
+  .pill-amber { background: #fef3c7; color: #b45309; }
+  .svg-box {
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #fbfcfe;
+    padding: 8px 6px;
+  }
+  .steps-list {
+    margin: 4px 0 0;
+    padding-left: 18px;
+  }
+  .steps-list li {
+    margin-bottom: 5px;
+    font-size: 9pt;
+  }
+  .footer-note {
+    margin-top: auto;
+    border-top: 1px solid #e2e8f0;
+    padding-top: 5px;
+    font-size: 7.6pt;
+    color: #64748b;
+    display: flex;
+    justify-content: space-between;
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== PAGE 1 ==================== -->
+<section class="page">
+  <div class="hero">
+    <div class="hero-kicker">Plain-English Guide • For Actuaries, Underwriters &amp; Business Leaders</div>
+    <h1>How the Actuarial Skill-RAG Assistant Works</h1>
+    <p>A jargon-free walkthrough of what AI, RAG, and "Actuarial Skills" mean, how the system makes routing decisions (with exact math), and how it builds real Excel, PowerPoint, and Rater Dependency Graphs directly in your browser.</p>
+  </div>
+
+  <div class="callout">
+    <h3>Start Here: The 60-Second Analogy</h3>
+    <p>Think of a standard AI chatbot (like ChatGPT or Gemini) as a <strong>bright new graduate on Day 1</strong>. They have read every actuarial textbook, but they do <em>not</em> know your company's Excel layout standards, audit checks, or sign-off checklists. If you ask them to build a pricing sheet, they often hardcode numbers or skip reconciliation tabs.</p>
+    <p style="margin-bottom:0;"><strong>Skill-RAG</strong> pairs that bright graduate with an <strong>instant company librarian</strong>. When you ask a short, plain-English question, the librarian quietly pulls <em>only the one relevant company playbook</em> (e.g., "How we build a governed loss triangle") and hands it to the AI before it answers—so you get audit-ready work without writing long, complex prompts.</p>
+  </div>
+
+  <h3>Why Standard AI Falls Short in Insurance (3 Everyday Problems)</h3>
+  <div class="grid-3">
+    <div class="card amber">
+      <div class="card-title">1. Hardcoded Spreadsheets</div>
+      <p>Generic AI often mixes raw inputs and calculated totals on one tab with static numbers. Change one trend assumption and the rest of the sheet silently breaks.</p>
+    </div>
+    <div class="card navy">
+      <div class="card-title">2. Prompt Fatigue</div>
+      <p>Getting consistent actuarial governance from raw AI requires typing 2 pages of defensive instructions every time—creating a major barrier for busy pricing and reserving teams.</p>
+    </div>
+    <div class="card teal">
+      <div class="card-title">3. "Template Hijacking"</div>
+      <p>If you simply ask <em>"How do I understand our new rater?"</em>, naive AI assistants dump an unrequested 5-tab workbook or code script instead of giving practical advice.</p>
+    </div>
+  </div>
+
+  <h3>Plain-English Glossary (6 Terms Translated)</h3>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:24%;">Term You'll See</th>
+        <th style="width:26%;">Plain-English Meaning</th>
+        <th style="width:50%;">What It Does in This Tool</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>LLM</strong><br/><em>(Large Language Model)</em></td>
+        <td>The AI Assistant</td>
+        <td>Reads your question and writes the actuarial explanation, formulas, or structured file blueprint (works with Gemini, OpenAI, Claude, and 5 other providers).</td>
+      </tr>
+      <tr>
+        <td><strong>RAG</strong><br/><em>(Retrieval-Augmented Generation)</em></td>
+        <td>Smart Company Librarian</td>
+        <td>Searches our library of 15 actuarial playbooks and attaches <em>only</em> the single best match to the AI's instructions—preventing information overload.</td>
+      </tr>
+      <tr>
+        <td><strong>Actuarial Skill</strong><br/><code>skills/01..15_*.md</code></td>
+        <td>A 1-Page Company Playbook</td>
+        <td>A senior-actuary-authored Markdown guide encoding exact formulas, tab structure, color coding, and <code>PASS/FAIL</code> checks for one P&amp;C workflow.</td>
+      </tr>
+      <tr>
+        <td><strong>Lexical vs. Semantic Search</strong></td>
+        <td>Exact Words vs. Meaning</td>
+        <td><strong>Lexical</strong> catches exact insurance acronyms (<code>IBNR</code>, <code>XoL</code>, <code>IFRS 17</code>). <strong>Semantic</strong> catches paraphrases (e.g., <em>"contract clauses"</em> → Policy Slip Analyzer).</td>
+      </tr>
+      <tr>
+        <td><strong>Pre-Flight Router</strong></td>
+        <td>The Traffic Controller</td>
+        <td>Decides <em>before</em> answering whether you want a <strong>file built</strong>, a <strong>concept explained</strong>, or a <strong>model reviewed</strong>—stopping unwanted templates.</td>
+      </tr>
+      <tr>
+        <td><strong>Blind Scoring Mode</strong></td>
+        <td>The "Pepsi Challenge"</td>
+        <td>Shows <strong>Response A</strong> vs. <strong>Response B</strong> with colors and labels hidden so practicing actuaries can vote fairly on which answer is actually better.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="footer-note">
+    <span>Actuarial Skill-Augmented RAG Assistant • Plain-English Guide</span>
+    <span>Page 1 of 5</span>
+  </div>
+</section>
+
+<!-- ==================== PAGE 2 ==================== -->
+<section class="page">
+  <div class="page-hdr">
+    <h2>The 4-Step Journey of Your Question (Visual Map &amp; Decision Math)</h2>
+    <span class="page-num">Page 2 of 5</span>
+  </div>
+
+  <p>Every time you type a question into the Studio, it travels through four transparent steps—combining fast, predictable math (which costs $0) with targeted AI judgment:</p>
+
+  <div class="svg-box">
+    <svg viewBox="0 0 760 155" style="width:100%; height:auto; display:block;">
+      <defs>
+        <marker id="a1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#104e8b"/>
+        </marker>
+      </defs>
+      <!-- Boxes -->
+      <rect x="8" y="48" width="108" height="58" rx="7" fill="#ebf4ff" stroke="#104e8b" stroke-width="1.6"/>
+      <text x="62" y="72" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f233c">Your Question</text>
+      <text x="62" y="88" text-anchor="middle" font-size="8.5" fill="#475569">Plain English</text>
+
+      <rect x="142" y="42" width="142" height="70" rx="7" fill="#f8fafc" stroke="#475569" stroke-width="1.5"/>
+      <text x="213" y="63" text-anchor="middle" font-size="10" font-weight="700" fill="#0f233c">Step 1: Shortlist</text>
+      <text x="213" y="78" text-anchor="middle" font-size="8.2" fill="#334155">Words (40%) + Meaning (40%)</text>
+      <text x="213" y="92" text-anchor="middle" font-size="8.2" fill="#334155">+ Rank Consensus (20%)</text>
+      <text x="213" y="105" text-anchor="middle" font-size="7.8" font-weight="700" fill="#104e8b">Top 3 of 15 Playbooks</text>
+
+      <rect x="310" y="42" width="136" height="70" rx="7" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.6"/>
+      <text x="378" y="63" text-anchor="middle" font-size="10" font-weight="700" fill="#312e81">Step 2: Router</text>
+      <text x="378" y="78" text-anchor="middle" font-size="8.2" fill="#3730a3">Traffic Controller AI</text>
+      <text x="378" y="92" text-anchor="middle" font-size="8.2" fill="#3730a3">+ Regex Safety Guard</text>
+      <text x="378" y="105" text-anchor="middle" font-size="7.8" font-weight="700" fill="#4f46e5">Picks 1 of 3 Lanes</text>
+
+      <!-- 3 Lanes -->
+      <rect x="476" y="10" width="132" height="36" rx="6" fill="#ecfdf5" stroke="#0f766e" stroke-width="1.5"/>
+      <text x="542" y="25" text-anchor="middle" font-size="8.8" font-weight="700" fill="#065f46">Lane 1: Build File</text>
+      <text x="542" y="38" text-anchor="middle" font-size="7.5" fill="#047857">ENFORCE_SKILL</text>
+
+      <rect x="476" y="59" width="132" height="36" rx="6" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+      <text x="542" y="74" text-anchor="middle" font-size="8.8" font-weight="700" fill="#92400e">Lane 2: Learn / Review</text>
+      <text x="542" y="87" text-anchor="middle" font-size="7.5" fill="#b45309">REFERENCE_ONLY</text>
+
+      <rect x="476" y="108" width="132" height="36" rx="6" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+      <text x="542" y="123" text-anchor="middle" font-size="8.8" font-weight="700" fill="#334155">Lane 3: Direct Q&amp;A</text>
+      <text x="542" y="136" text-anchor="middle" font-size="7.5" fill="#475569">NO_SKILL_NEEDED</text>
+
+      <rect x="634" y="40" width="118" height="74" rx="7" fill="#ecfdf5" stroke="#047857" stroke-width="1.7"/>
+      <text x="693" y="61" text-anchor="middle" font-size="10" font-weight="700" fill="#065f46">Step 3: Output</text>
+      <text x="693" y="76" text-anchor="middle" font-size="8.2" fill="#047857">Side-by-Side Answer</text>
+      <text x="693" y="90" text-anchor="middle" font-size="8.2" fill="#047857">+ 1-Click Excel, PPT</text>
+      <text x="693" y="103" text-anchor="middle" font-size="8.2" fill="#047857">or Dependency Graph</text>
+
+      <!-- Arrows -->
+      <line x1="116" y1="77" x2="140" y2="77" stroke="#104e8b" stroke-width="1.5" marker-end="url(#a1)"/>
+      <line x1="284" y1="77" x2="308" y2="77" stroke="#104e8b" stroke-width="1.5" marker-end="url(#a1)"/>
+      <line x1="446" y1="62" x2="474" y2="28" stroke="#0f766e" stroke-width="1.4" marker-end="url(#a1)"/>
+      <line x1="446" y1="77" x2="474" y2="77" stroke="#d97706" stroke-width="1.4" marker-end="url(#a1)"/>
+      <line x1="446" y1="92" x2="474" y2="126" stroke="#64748b" stroke-width="1.4" marker-end="url(#a1)"/>
+      <line x1="608" y1="28" x2="632" y2="62" stroke="#047857" stroke-width="1.4" marker-end="url(#a1)"/>
+      <line x1="608" y1="77" x2="632" y2="77" stroke="#047857" stroke-width="1.4" marker-end="url(#a1)"/>
+      <line x1="608" y1="126" x2="632" y2="92" stroke="#047857" stroke-width="1.4" marker-end="url(#a1)"/>
+    </svg>
+  </div>
+
+  <h3>Plain-English Pipeline Table (With Exact Math &amp; Decision Rules)</h3>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:18%;">Step &amp; Role</th>
+        <th style="width:15%;">Who Runs It</th>
+        <th style="width:30%;">How It Scores (Simple Math)</th>
+        <th style="width:26%;">Decision Rule &amp; Safety Guard</th>
+        <th style="width:11%;">Speed &amp; Cost</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Step 0: Prepare Playbooks</strong><br/><code>ingest.py</code></td>
+        <td>Deterministic Python <em>(offline)</em></td>
+        <td>Reads all 15 <code>.md</code> playbooks into one compact index. Computes word rarity weights <code>IDF = ln((1+15)/(1+df)) + 1</code>.</td>
+        <td>Enforces lean size caps (<code>Header &le; 440</code>, <code>Stage 1 &le; 320</code>, <code>Total &le; 1,100</code> tokens) so AI attention stays sharp.</td>
+        <td>&lt; 70 ms<br/><strong>$0</strong></td>
+      </tr>
+      <tr>
+        <td><strong>Step 1A: Exact Word &amp; Acronym Match</strong></td>
+        <td>Deterministic Math (Python / JS)</td>
+        <td>Matches your words against each playbook's positive triggers minus <code>0.30 &times;</code> negative triggers, scaled by <code>0.72</code>, plus an anchor bonus (<code>+0.38</code> to <code>+0.54</code>), capped at <code>0.98</code>.</td>
+        <td>Guarantees exact insurance acronyms (<code>IBNR</code>, <code>CRLF</code>, <code>XoL</code>, <code>GLM</code>, <code>RARC</code>, <code>OEP/AEP</code>, <code>IFRS 17</code>, <code>ASOP 23</code>) are never missed.</td>
+        <td>&lt; 2 ms<br/><strong>$0</strong></td>
+      </tr>
+      <tr>
+        <td><strong>Step 1B: Meaning Match</strong> <em>(Optional)</em></td>
+        <td>Embedding AI Model</td>
+        <td>Converts the 15 playbook summaries (cached once) and your question into meaning vectors; maps cosine similarity onto <code>[0, 0.98]</code> via <code>(cos - 0.35) / 0.55</code>.</td>
+        <td>Catches paraphrases with zero shared keywords. If a provider has no embedding API (Claude, Groq, DeepSeek), auto-switches to All-15 Router.</td>
+        <td>~150–400 ms</td>
+      </tr>
+      <tr>
+        <td><strong>Step 1C: Combine Rankings</strong></td>
+        <td>Deterministic Math</td>
+        <td>Weighted rank fusion <code>RRF = min(1, 61 &times; [0.45/(60+r_word) + 0.55/(60+r_meaning)])</code>; final score = <code>0.40&middot;Words + 0.40&middot;Meaning + 0.20&middot;RRF</code>.</td>
+        <td>If top playbook scores <code>&lt; 0.32</code> and does not clearly beat #2 (<code>&ge; 0.18</code> and <code>&ge; 1.75&times;</code> runner-up), defaults safely to general Q&amp;A.</td>
+        <td>&lt; 0.5 ms<br/><strong>$0</strong></td>
+      </tr>
+      <tr>
+        <td><strong>Step 2: Traffic Controller</strong><br/><em>(Pre-Flight Router)</em></td>
+        <td>Fast Router AI + Regex Safety Guard</td>
+        <td>Sends your question + Top-3 (or All-15) playbook summaries to a fast AI model to return JSON: <code>{decision, skill_id, reason}</code> (<code>350</code> tok, <code>10s</code> limit).</td>
+        <td>Separates <strong>Build</strong> (<code>ENFORCE_SKILL</code>), <strong>Learn/Govern</strong> (<code>REFERENCE_ONLY</code>), and <strong>Theory Q&amp;A</strong> (<code>NO_SKILL_NEEDED</code>). Regex guard vetoes unwanted templates.</td>
+        <td>~250–600 ms</td>
+      </tr>
+      <tr>
+        <td><strong>Step 3: Answer &amp; Build Files</strong></td>
+        <td>Selected AI + Browser File Builders</td>
+        <td>Runs <strong>Raw Prompt (Amber)</strong> vs. <strong>Skill-RAG (Teal)</strong> side by side (<code>&le; 2,800</code> tok). Clicking a file button runs a targeted JSON pass (<code>&le; 5,200</code> tok, <code>45s</code>).</td>
+        <td>Compiles real <code>.xlsx</code>, <code>.pptx</code>, and interactive <code>.html</code> dependency graphs right inside your browser—zero backend server needed.</td>
+        <td>Live stream</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout teal">
+    <h3>What the Math Actually Means (No PhD Required)</h3>
+    <p style="margin-bottom:0;"><strong>Why blend 40% Words + 40% Meaning + 20% Rank Consensus?</strong> Word matching is unbeatable for exact actuarial terms like <code>IFRS 17 LIC</code> or <code>SUMIFS</code>, while Meaning matching understands everyday phrasing like <em>"check our contract exclusions"</em>. The 20% Rank Consensus (RRF) rewards playbooks that rank near the top on <em>both</em> lists, while the <code>0.32</code> confidence floor prevents forcing an irrelevant playbook onto a general question.</p>
+  </div>
+
+  <div class="footer-note">
+    <span>Actuarial Skill-Augmented RAG Assistant • Plain-English Guide</span>
+    <span>Page 2 of 5</span>
+  </div>
+</section>
+
+<!-- ==================== PAGE 3 ==================== -->
+<section class="page">
+  <div class="page-hdr">
+    <h2>Inside the "Traffic Controller": Exact Router Prompt &amp; Decision Rules</h2>
+    <span class="page-num">Page 3 of 5</span>
+  </div>
+
+  <p>The most important design feature of this system is knowing <strong>when NOT to force a template</strong>. Before generating an answer, the Pre-Flight Router classifies every question into one of three lanes:</p>
+
+  <div class="grid-3">
+    <div class="card teal">
+      <div class="card-title"><span class="pill pill-teal">ENFORCE_SKILL</span><br/>Build a Governed Deliverable</div>
+      <p><strong>Example:</strong> <em>"Build an incurred claims triangle with volume-weighted LDFs and BF IBNR in Excel."</em></p>
+      <p><strong>Action:</strong> Applies the full playbook (tab flow, exact formulas, <code>PASS/FAIL</code> audit checks).</p>
+    </div>
+    <div class="card amber">
+      <div class="card-title"><span class="pill pill-amber">REFERENCE_ONLY</span><br/>Understand or Govern</div>
+      <p><strong>Example:</strong> <em>"How can I go about understanding our new rater model before quoting?"</em></p>
+      <p><strong>Action:</strong> Borrows P&amp;C domain concepts, but <strong>blocks</strong> unrequested HTML/PPT/Excel templates.</p>
+    </div>
+    <div class="card navy">
+      <div class="card-title"><span class="pill pill-navy">NO_SKILL_NEEDED</span><br/>Direct Actuarial Q&amp;A</div>
+      <p><strong>Example:</strong> <em>"When should I prefer Bornhuetter-Ferguson over Chain-Ladder?"</em></p>
+      <p><strong>Action:</strong> Gives a crisp, front-loaded P&amp;C answer with formula &amp; numerical check.</p>
+    </div>
+  </div>
+
+  <h3>The Exact Verbatim Instructions Sent to the Router AI</h3>
+  <p>Nothing is hidden in a black box. Below is the exact prompt sent to the fast Router model on every live query:</p>
+
+<pre>You are a strict Pre-Flight Skill-Need Router for a P&amp;C Actuarial AI Assistant.
+Decide BEFORE generation whether the user's question needs a deliverable-building skill template.
+
+CANDIDATE SKILLS [TOP-3 (HYBRID_RRF)  --or--  FULL 15-SKILL CATALOG]:
+- &lt;skill_id&gt; (Fused=&lt;score&gt;, Lex=&lt;score&gt;, Sem=&lt;score&gt;, RRF=&lt;score&gt;):
+  Deliverable=&lt;artifacts&gt; | Purpose=&lt;intent_summary&gt; | When NOT to enforce=&lt;when_not_to_use&gt;
+...
+
+DECISION RULES:
+1. "ENFORCE_SKILL": User explicitly wants to build, create, design, compute, reconcile, extract,
+   map, or plan the construction of that skill's deliverable (Excel workbook, PPT deck, web app,
+   reserving triangle/IBNR, rate indication, XoL treaty, GLM relativity, portfolio AvE, cat PML,
+   IFRS 17 roll-forward, GL reconciliation, policy slip extraction, or loss-run tie-out).
+2. "REFERENCE_ONLY": Question asks to understand, onboard onto, review, audit, or govern a
+   model/template covered by a skill, NOT asking to generate a file, table, or build.
+3. "NO_SKILL_NEEDED": Pure conceptual P&amp;C formula, mathematical derivation, methodology
+   comparison (e.g., BF vs Chain-Ladder, Bühlmann-Straub, OEP vs AEP), or market question.
+
+USER QUESTION: "&lt;your exact question&gt;"
+
+Return ONLY valid JSON: {"decision":"ENFORCE_SKILL|REFERENCE_ONLY|NO_SKILL_NEEDED","skill_id":"...","reason":"..."}</pre>
+
+  <h3>How the Final Decision Is Locked In (4-Step Resolution &amp; Safety Net)</h3>
+  <ol class="steps-list">
+    <li><strong>AI Router Verdict:</strong> The fast model reads the prompt above and returns JSON (up to <code>350</code> tokens, <code>10s</code> timeout so thinking models don't cut off mid-JSON).</li>
+    <li><strong>Deterministic Safety Veto:</strong> If the AI proposes <code>ENFORCE_SKILL</code>, a built-in rule checks whether your question contains exploratory phrases (<em>"understand"</em>, <em>"sign-off"</em>, <em>"explain the difference"</em>) <em>without</em> an explicit build request. If so, the safety guard overrides it to <code>REFERENCE_ONLY</code> or <code>NO_SKILL_NEEDED</code>.</li>
+    <li><strong>Playbook Alignment:</strong> <code>NO_SKILL_NEEDED</code> always routes to direct Q&amp;A; <code>REFERENCE_ONLY</code> ensures a relevant domain playbook is used as background context.</li>
+    <li><strong>Transparent Fallback &amp; Live Inspector:</strong> If the Router AI ever times out or returns invalid JSON, the system falls back to local deterministic rules—and you can click <strong><code>Inspect Exact Router Prompt, LLM Verdict &amp; Regex Guards</code></strong> inside the Studio UI to see the exact prompt, raw AI reply, and whether a veto or fallback fired!</li>
+  </ol>
+
+  <div class="footer-note">
+    <span>Actuarial Skill-Augmented RAG Assistant • Plain-English Guide</span>
+    <span>Page 3 of 5</span>
+  </div>
+</section>
+
+<!-- ==================== PAGE 4 ==================== -->
+<section class="page">
+  <div class="page-hdr">
+    <h2>The 15 Actuarial Playbooks &amp; One-Click Files Right in the UI</h2>
+    <span class="page-num">Page 4 of 5</span>
+  </div>
+
+  <p>The library covers <strong>15 core General Insurance (P&amp;C) workflows</strong>, each authored with explicit statistical formulas, worked numerical spot-checks, and governance controls:</p>
+
+  <div class="grid-2">
+    <div class="card navy">
+      <div class="card-title">Pricing &amp; Rating (4 Playbooks)</div>
+      <ul>
+        <li><strong>01 • Account Pricing Excel:</strong> 5-tab left-to-right model, on-level exposure, trend before cap, ILF &amp; <code>(1-V-Q)</code> gross-up.</li>
+        <li><strong>06 • Excel Rater Audit:</strong> Rating chain lineage, hardcoded magic-constant flags, arc elasticity &amp; renewal collar leakage.</li>
+        <li><strong>09 • Portfolio Rate Indication:</strong> Parallelogram <code>CRLF</code>, trend alignment, classical credibility (<code>N=1,082</code>), <code>PLR</code>.</li>
+        <li><strong>11 • GLM &amp; Retention Optimization:</strong> Log-link relativities, 95% Wald CI, Double-Lift, exact Off-Balance &amp; logistic retention.</li>
+      </ul>
+    </div>
+    <div class="card teal">
+      <div class="card-title">Reserving, Reinsurance &amp; Cat (3 Playbooks)</div>
+      <ul>
+        <li><strong>08 • Loss Triangles &amp; IBNR:</strong> Paid/Incurred triangles, Volume-Weighted LDFs, Tail, Chain-Ladder, BF &amp; Cape Cod IBNR.</li>
+        <li><strong>10 • Reinsurance Treaty XoL:</strong> Ground-up leveraged burn, ALAE basis, ILF/Riebesell exposure rating &amp; paid reinstatement ROL.</li>
+        <li><strong>13 • Nat Cat OEP/AEP &amp; PML:</strong> 10,000-yr YLT/ELT roll-up, 1-in-100/250 PML (VaR) &amp; TVaR, AAL, peril diversification.</li>
+      </ul>
+    </div>
+    <div class="card amber">
+      <div class="card-title">Documents, Data &amp; Monitoring (4 Playbooks)</div>
+      <ul>
+        <li><strong>04 • Policy Slip &amp; Tower Analyzer:</strong> Schedule, peril&times;region deductibles, layer continuity check, implied ROL &amp; exclusions.</li>
+        <li><strong>05 • Loss Run Extractor:</strong> Standardized English claims, carrier control tie-out (<code>PASS/FAIL</code>), Ex-CWOP severity &amp; <code>SUMIFS</code>.</li>
+        <li><strong>12 • Portfolio RARC &amp; AvE Pack:</strong> Lloyd's RARC/RPI bridge, centered mix-shift vs. pure LR attribution &amp; cohort AvE alerts.</li>
+        <li><strong>15 • ASOP 23 Data Reconciliation:</strong> Policy-to-claims join, day-count earned exposure, orphan claims &amp; General Ledger tie-out.</li>
+      </ul>
+    </div>
+    <div class="card navy">
+      <div class="card-title">Reporting, Communication &amp; Q&amp;A (4 Playbooks)</div>
+      <ul>
+        <li><strong>02 • Consulting PPT Builder:</strong> Pyramid storyline, Action Titles &amp; zero-plug multiplicative-to-additive rate waterfalls.</li>
+        <li><strong>03 • Interactive Web Tool Spec:</strong> Upfront sign-off, Lognormal/Gamma/Pareto Hill fits, VaR/TVaR &amp; shared-seed Excel mirror.</li>
+        <li><strong>07 • Direct P&amp;C Domain Q&amp;A:</strong> Concise front-loaded formulas (BF/CL, Bühlmann-Straub, excess/reinstatements) + spot-check.</li>
+        <li><strong>14 • IFRS 17 PAA/GMM Valuation:</strong> PAA LRC, onerous Loss Component, discounted LIC (BEL), Quantile &amp; Cost-of-Capital RA.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Turning Plans Into Real Downloadable Files in One Click (Zero Coding)</h3>
+  <p>Once the Skill-RAG card finishes answering, a <strong><code>Build Deliverable in UI</code></strong> toolbar appears at the bottom of the Teal card. Clicking any button generates a strict structured specification and compiles a real file <strong>directly inside your browser</strong>—with zero backend server:</p>
+
+  <div class="grid-3">
+    <div class="card teal">
+      <div class="card-title">📊 Governed Excel (.xlsx)</div>
+      <p>Generates multi-tab workbooks with <strong>live Excel formulas</strong> (<code>=SUM</code>, <code>=IF</code>, cross-sheet links) and actuarial color standards: <strong>Blue</strong> inputs, <strong>Black</strong> formulas, <strong>Green</strong> links, and <code>PASS/FAIL</code> badges. Includes an interactive in-browser sheet preview with a <em>Show Formulas / Show Values</em> toggle.</p>
+    </div>
+    <div class="card navy">
+      <div class="card-title">📽️ Consulting PPT (.pptx)</div>
+      <p>Builds a native <strong>16:9 widescreen PowerPoint deck</strong> with corporate Navy/Teal styling, Action Titles, KPI callout cards, formatted tables, and visual waterfall bars. Preview every slide directly inside the Studio before clicking <em>Download .pptx</em>.</p>
+    </div>
+    <div class="card amber">
+      <div class="card-title">🕸️ Dependency Graph (.html)</div>
+      <p>Renders a <strong>clickable interactive SVG diagram</strong> of rating factors, lookups, calculations, and caps/collars. Click any node to highlight its full upstream/downstream lineage, test what-if changes with live <em>Ceteris Paribus</em> sliders, and export a standalone <code>.html</code> file.</p>
+    </div>
+  </div>
+
+  <div class="footer-note">
+    <span>Actuarial Skill-Augmented RAG Assistant • Plain-English Guide</span>
+    <span>Page 4 of 5</span>
+  </div>
+</section>
+
+<!-- ==================== PAGE 5 ==================== -->
+<section class="page">
+  <div class="page-hdr">
+    <h2>How Actuaries Test, Trust &amp; Use the Studio Safely</h2>
+    <span class="page-num">Page 5 of 5</span>
+  </div>
+
+  <div class="callout teal">
+    <h3>Why Human Actuaries Judge Quality (Not AI Self-Scores)</h3>
+    <p style="margin-bottom:0;">Automated AI judges often suffer from self-preference bias (rewarding long, polished-looking text even if an actuarial formula or assumption is flawed). That is why this Studio centers on <strong>Zero-Leak Blind Human Scoring Mode</strong>—a true "Pepsi Challenge" where practicing actuaries decide what actually saves rework.</p>
+  </div>
+
+  <div class="grid-2">
+    <div class="card navy">
+      <div class="card-title">🙈 How Blind Scoring Mode Works</div>
+      <ul>
+        <li>Switch the top toggle to <strong>Blind Scoring Mode</strong>.</li>
+        <li>The Studio runs <strong>Raw AI</strong> and <strong>Skill-RAG</strong> simultaneously and randomly places them into neutral <strong>Response A</strong> and <strong>Response B</strong> cards.</li>
+        <li>Colors, routing badges, timing, and prompt details stay <strong>100% hidden</strong> until you cast your vote (<em>Response A</em>, <em>Response B</em>, <em>Tie</em>, or <em>Both Weak</em>).</li>
+        <li>After voting, true identities are revealed and your verdict + notes are saved to the <strong>Human Database</strong>, exportable to Excel (<code>.xlsx</code>), CSV, or JSONL for team calibration.</li>
+      </ul>
+    </div>
+    <div class="card teal">
+      <div class="card-title">🔒 Privacy, Security &amp; Multi-Provider Freedom</div>
+      <ul>
+        <li><strong>Browser-Only Architecture:</strong> Your API key stays strictly inside your browser's temporary <code>sessionStorage</code> and disappears as soon as you close the tab.</li>
+        <li><strong>No Middleman Server:</strong> Requests go directly from your browser to your chosen AI provider—no third-party backend logs or stores your prompts.</li>
+        <li><strong>8 Providers Supported:</strong> Google Gemini, OpenAI, Anthropic Claude, OpenRouter, Groq, Mistral, DeepSeek, plus <strong>Corporate Azure OpenAI / Custom Gateways</strong>.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>3-Minute Quick Start Checklist</h3>
+  <div class="card">
+    <ol class="steps-list" style="margin-top:2px;">
+      <li><strong>Connect Your AI Provider:</strong> Choose your provider in the top bar (e.g., Google Gemini, OpenAI, Claude, or Azure), paste your API key, and click <strong>Verify &amp; Sync</strong>.</li>
+      <li><strong>Run a Side-by-Side Test:</strong> Pick any sample actuarial prompt (or type your own pricing, reserving, reinsurance, or IFRS 17 question) and click <strong>Run Live LLM Comparison</strong>.</li>
+      <li><strong>Inspect the Traffic Controller:</strong> Expand <strong><code>Inspect Exact Router Prompt, LLM Verdict &amp; Regex Guards</code></strong> on the Teal card to see the exact scores, prompt, and decision rules used.</li>
+      <li><strong>Generate a Real Deliverable:</strong> Click <strong>📊 Excel (.xlsx)</strong>, <strong>📽️ PPT (.pptx)</strong>, or <strong>🕸️ Dependency Graph</strong> at the bottom of the Teal card to preview and download a governed file right in your browser.</li>
+    </ol>
+  </div>
+
+  <div class="callout amber" style="margin-top:4px;">
+    <strong>Tip for Teams:</strong> Want to evaluate 15 standardized Analyst, Mid-Level, and Senior pricing questions together? Click <strong><code>15-Query Actuary Test Pack (.xlsx)</code></strong> in the top bar to generate a side-by-side workbook with blank human-scoring columns ready for your actuarial team's review.
+  </div>
+
+  <div class="footer-note">
+    <span>Actuarial Skill-Augmented RAG Assistant • Plain-English Guide</span>
+    <span>Page 5 of 5</span>
+  </div>
+</section>
+
+</body>
+</html>

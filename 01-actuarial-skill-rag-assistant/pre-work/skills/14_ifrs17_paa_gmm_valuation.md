@@ -47,13 +47,25 @@ Deliver a governed **IFRS 17 / Technical Provisions Valuation Blueprint** with t
 
 ### 2. Required IFRS 17 `LRC`, `LIC`, Discounting & `RA` Formulas
 - **`PAA` `LRC` & Onerous Loss Component (`LC`):**
-  $$\text{LRC}_{\text{excl LC}, t} = \text{LRC}_{t-1} + P_{\text{rec}, t} - \text{Rev}_t - \text{IACF}_{\text{paid}, t} + \text{IACF}_{\text{amort}, t}, \qquad \text{LC} = \max\!\big(0,\; \text{FCF}_{\text{rem}} - \text{LRC}_{\text{excl LC}, t}\big)$$
+
+$$
+\text{LRC}_{\text{excl LC}, t} = \text{LRC}_{t-1} + P_{\text{rec}, t} - \text{Rev}_t - \text{IACF}_{\text{paid}, t} + \text{IACF}_{\text{amort}, t}, \qquad \text{LC} = \max(0, \text{FCF}_{\text{rem}} - \text{LRC}_{\text{excl LC}, t})
+$$
+
 - **Discounted `LIC` Best Estimate (`BEL`, mid-period timing $t_k = k - 0.5$):**
-  $$\text{CF}_k = \text{Unpaid Ult} \times p_k, \qquad \text{PV}_{\text{BEL}}(r) = \sum_{k=1}^K \frac{\text{CF}_k}{(1 + r_{t_k})^{t_k}}, \qquad \text{Total LIC} = \text{PV}_{\text{BEL}}(r_{\text{curr}}) + \text{RA}$$
+
+$$
+\text{CF}_k = \text{Unpaid Ult} \times p_k, \qquad \text{PV}_{\text{BEL}}(r) = \sum_{k=1}^K \frac{\text{CF}_k}{(1 + r_{t_k})^{t_k}}, \qquad \text{Total LIC} = \text{PV}_{\text{BEL}}(r_{\text{curr}}) + \text{RA}
+$$
+
 - **Risk Adjustment (`RA`) — Quantile (`Lognormal` CoV $\nu$, $\sigma_{\ln}^2 = \ln(1 + \nu^2)$) vs. Cost-of-Capital (`CoC`):**
-  $$\text{RA}_{\alpha} = \text{PV}_{\text{BEL}} \cdot \left[\exp\!\left(\Phi^{-1}(\alpha)\sigma_{\ln} - \frac{1}{2}\sigma_{\ln}^2\right) - 1\right], \qquad \text{RA}_{\text{CoC}} = c \cdot \sum_{k \ge 0} \frac{\text{SCR}_{k}}{(1 + r_{k+1})^{k+1}}$$
-  Implied percentile for `CoC`: $\hat{\alpha} = \Phi\!\left(\big[\ln(1 + \text{RA}/\text{PV}_{\text{BEL}}) + \tfrac{1}{2}\sigma_{\ln}^2\big] / \sigma_{\ln}\right)$.
+
+$$
+\text{RA}_{\alpha} = \text{PV}_{\text{BEL}} \cdot \left[\exp\left(\Phi^{-1}(\alpha)\sigma_{\ln} - \frac{1}{2}\sigma_{\ln}^2\right) - 1\right], \qquad \text{RA}_{\text{CoC}} = c \cdot \sum_{k \ge 0} \frac{\text{SCR}_{k}}{(1 + r_{k+1})^{k+1}}
+$$
+
+  Implied percentile for `CoC`: $\hat{\alpha} = \Phi\left([\ln(1 + \text{RA}/\text{PV}_{\text{BEL}}) + \tfrac{1}{2}\sigma_{\ln}^2] / \sigma_{\ln}\right)$.
 
 ### 3. Worked Numerical Check & Roll-Forward Controls
-- **Spot-Check:** \$20M unpaid paid `50%/30%/20%` at `t = 0.5, 1.5, 2.5` yrs at `4.0%` $\implies \text{PV}_{\text{BEL}} = \$19.09\text{M}$; CoV $= 15\%$ at $\alpha = 75\% \implies \text{RA} = \$1.79\text{M}$, `Total LIC = $20.88M`.
+- **Spot-Check:** `$20M` unpaid paid `50%/30%/20%` at `t = 0.5, 1.5, 2.5` yrs at `4.0%` $\implies \text{PV}_{\text{BEL}} =$ `$19.09M`; `CoV = 15%` at $\alpha = 75\%$ $\implies \text{RA} =$ `$1.79M`, `Total LIC = $20.88M`.
 - **Reconcile:** `SUM(p_k) = 100.0%`, `Opening + Movements == Closing` (`< 0.01`), `LC >= 0`, and `RA > 0` whenever `Unpaid > 0`.

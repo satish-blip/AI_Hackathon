@@ -48,14 +48,25 @@ Deliver a governed **Portfolio Monitoring, `RARC` & `AvE` Workbook Blueprint** w
 ### 2. Required `RARC`, Mix-Shift & `AvE` Statistical Formulas
 - **Risk-Adjusted Rate Change (`RARC` / `RPI`) on Matched Renewal Cohort:**
   Let $P_{\text{exp}}$ be expiring premium, $f_{\text{exp}} = E_1 / E_0$ exposure ratio, $f_{\text{cov}} = \text{ILF}_1 / \text{ILF}_0$ limit/deductible & coverage change factor:
-  $$P_{\text{as-if}} = P_{\text{exp}} \cdot f_{\text{exp}} \cdot f_{\text{cov}}, \qquad \text{RARC}_i = \frac{P_{\text{ren}, i}}{P_{\text{as-if}, i}} - 1, \qquad \text{Portfolio RARC} = \frac{\sum_i P_{\text{ren}, i}}{\sum_i P_{\text{as-if}, i}} - 1$$
+
+$$
+P_{\text{as-if}} = P_{\text{exp}} \cdot f_{\text{exp}} \cdot f_{\text{cov}}, \qquad \text{RARC}_i = \frac{P_{\text{ren}, i}}{P_{\text{as-if}, i}} - 1, \qquad \text{Portfolio RARC} = \frac{\sum_i P_{\text{ren}, i}}{\sum_i P_{\text{as-if}, i}} - 1
+$$
+
   **Net Margin Drift vs. Claims Inflation $\tau$:** $\text{Net Rate Adequacy Drift} = \frac{1 + \text{RARC}}{1 + \tau} - 1$.
 - **Exact Two-Way Loss-Ratio Attribution (Period $0 \to 1$ across Segments $s$ with Earned Prem Weights $w_{s,t}$):**
-  $$\Delta \text{LR}_{\text{total}} = \underbrace{\sum_s w_{s,0}(\text{LR}_{s,1} - \text{LR}_{s,0})}_{\text{Pure Within-Segment LR Change}} + \underbrace{\sum_s (w_{s,1} - w_{s,0})(\text{LR}_{s,0} - \overline{\text{LR}}_0)}_{\text{Portfolio Mix-Shift Effect}} + \underbrace{\sum_s (w_{s,1} - w_{s,0})(\text{LR}_{s,1} - \text{LR}_{s,0})}_{\text{Cross-Interaction Term}}$$
+
+$$
+\Delta \text{LR}_{\text{total}} = \underbrace{\sum_s w_{s,0}(\text{LR}_{s,1} - \text{LR}_{s,0})}_{\text{Pure Within-Segment LR Change}} + \underbrace{\sum_s (w_{s,1} - w_{s,0})(\text{LR}_{s,0} - \overline{\text{LR}}_0)}_{\text{Portfolio Mix-Shift Effect}} + \underbrace{\sum_s (w_{s,1} - w_{s,0})(\text{LR}_{s,1} - \text{LR}_{s,0})}_{\text{Cross-Interaction Term}}
+$$
+
   *(Centering mix-shift around portfolio mean $\overline{\text{LR}}_0$ ensures growing a better-than-average segment shows a negative/favorable mix effect, and all 3 components sum **identically** to $\overline{\text{LR}}_1 - \overline{\text{LR}}_0$!)*
 - **Actual-vs-Expected (`AvE`) Emerged Loss Check at Maturity $d$:**
-  $$\mathbb{E}[\text{Reported}_{i,d}] = \text{EP}_i \times \text{ELR}_{\text{plan}, i} \times \frac{1}{\text{CDF}_{d}^{\text{inc}}}, \qquad \text{AvE Ratio}_{i,d} = \frac{\text{Actual Reported}_{i,d}}{\mathbb{E}[\text{Reported}_{i,d}]}, \qquad \text{AvE \$ Diff} = \text{Actual} - \text{Expected}$$
+
+$$
+\mathbb{E}[\text{Reported}_{i,d}] = \text{EP}_i \times \text{ELR}_{\text{plan}, i} \times \frac{1}{\text{CDF}_{d}^{\text{inc}}}, \qquad \text{AvE Ratio}_{i,d} = \frac{\text{Actual Reported}_{i,d}}{\mathbb{E}[\text{Reported}_{i,d}]}, \qquad \text{AvE Dollar Diff} = \text{Actual} - \text{Expected}
+$$
 
 ### 3. Worked Numerical Check & Governance Controls
-- Show a **2-segment mix-shift spot-check** + `RARC` example (e.g., Expiring Prem \$100k, TIV `+8%`, higher deductible `-3%` $\implies P_{\text{as-if}} = \$104.76\text{k}$; Renewal Prem \$112k $\implies \text{RARC} = +6.91\%$ vs. raw $+12.0\%$).
+- Show a **2-segment mix-shift spot-check** + `RARC` example (e.g., Expiring Prem `$100k`, TIV `+8%`, higher deductible `-3%` $\implies P_{\text{as-if}} =$ `$104.76k`; Renewal Prem `$112k` $\implies \text{RARC} = +6.91\%$ vs. raw $+12.0\%$).
 - Verify: `SUM(w_{s,t}) = 100%`, `Pure + Mix + Interaction == Total_LR_Change`, and separate Attritional vs. Large/Cat `AvE` so a single shock loss doesn't misdiagnose attritional rate adequacy.

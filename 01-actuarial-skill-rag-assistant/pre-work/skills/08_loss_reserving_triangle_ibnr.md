@@ -49,14 +49,28 @@ Deliver a crisp **Actuarial Reserving & Ultimate Loss Workbook Blueprint** with 
 
 ### 2. Required Triangulation, LDF & IBNR Statistical Formulas
 - **Individual Link Ratio & $k$-Year Volume-Weighted LDF (Age $d \to d+1$):**
-  $$f_{i,d} = \frac{C_{i, d+1}}{C_{i, d}}, \qquad \bar{f}_d^{\text{VW}(k)} = \frac{\sum_{i=n-d-k+1}^{n-d} C_{i, d+1}}{\sum_{i=n-d-k+1}^{n-d} C_{i, d}}, \qquad \text{CDF}_d = f_{\text{tail}} \prod_{j \ge d} f_j^{\text{sel}}$$
+
+$$
+f_{i,d} = \frac{C_{i, d+1}}{C_{i, d}}, \qquad \bar{f}_d^{\text{VW}(k)} = \frac{\sum_{i=n-d-k+1}^{n-d} C_{i, d+1}}{\sum_{i=n-d-k+1}^{n-d} C_{i, d}}, \qquad \text{CDF}_d = f_{\text{tail}} \prod_{j \ge d} f_j^{\text{sel}}
+$$
+
   Excel Volume-Weighted LDF: `=SUM(OFFSET_OR_INDEX_SLICE_NextCol) / SUM(CurrCol_MatchedRows)` (prefer explicit `INDEX` range `C2:INDEX(C:C, LastMatureRow)` over volatile `OFFSET`!).
   Excel Medial Avg (Ex-Min/Max): `=(SUM(Range) - MAX(Range) - MIN(Range)) / (COUNT(Range) - 2)`.
 - **Chain-Ladder, Bornhuetter-Ferguson & Cape Cod (`Stanard-Bühlmann`) Ultimates (at latest age $d_i$ with `% Unreported` $q_i = 1 - 1/\text{CDF}_{d_i}$):**
-  $$\hat{U}_{i}^{\text{CL}} = C_{i, d_i} \cdot \text{CDF}_{d_i}, \qquad \hat{U}_{i}^{\text{BF}} = C_{i, d_i} + \text{EP}_i \cdot \text{ELR}_0 \cdot \left(1 - \frac{1}{\text{CDF}_{d_i}}\right)$$
-  $$\text{ELR}_{\text{CC}} = \frac{\sum_j C_{j, d_j}}{\sum_j \left(\text{EP}_j / \text{CDF}_{d_j}\right)} \quad (\text{Used-Up Premium Ratio}), \qquad \hat{U}_{i}^{\text{CC}} = C_{i, d_i} + \text{EP}_i \cdot \text{ELR}_{\text{CC}} \cdot \left(1 - \frac{1}{\text{CDF}_{d_i}}\right)$$
+
+$$
+\hat{U}_{i}^{\text{CL}} = C_{i, d_i} \cdot \text{CDF}_{d_i}, \qquad \hat{U}_{i}^{\text{BF}} = C_{i, d_i} + \text{EP}_i \cdot \text{ELR}_0 \cdot \left(1 - \frac{1}{\text{CDF}_{d_i}}\right)
+$$
+
+$$
+\text{ELR}_{\text{CC}} = \frac{\sum_j C_{j, d_j}}{\sum_j \left(\text{EP}_j / \text{CDF}_{d_j}\right)} \quad (\text{Used-Up Premium Ratio}), \qquad \hat{U}_{i}^{\text{CC}} = C_{i, d_i} + \text{EP}_i \cdot \text{ELR}_{\text{CC}} \cdot \left(1 - \frac{1}{\text{CDF}_{d_i}}\right)
+$$
+
 - **IBNR, Trended Ultimate & Actual-vs-Expected (`AvE`) Check:**
-  $$\widehat{\text{IBNR}}_i = \hat{U}_i^{\text{sel}} - C_{i, d_i}^{\text{inc}}, \qquad \hat{U}_i^{\text{trend}} = \hat{U}_i^{\text{sel}} \cdot (1 + \tau)^{(t_{\text{proj}} - t_i)}, \qquad \text{Exp Emergence}_{i, \Delta t} = \widehat{\text{IBNR}}_{i, t_0} \cdot \frac{\text{CDF}_{d_1}^{-1} - \text{CDF}_{d_0}^{-1}}{1 - \text{CDF}_{d_0}^{-1}}$$
+
+$$
+\widehat{\text{IBNR}}_i = \hat{U}_i^{\text{sel}} - C_{i, d_i}^{\text{inc}}, \qquad \hat{U}_i^{\text{trend}} = \hat{U}_i^{\text{sel}} \cdot (1 + \tau)^{(t_{\text{proj}} - t_i)}, \qquad \text{Exp Emergence}_{i, \Delta t} = \widehat{\text{IBNR}}_{i, t_0} \cdot \frac{\text{CDF}_{d_1}^{-1} - \text{CDF}_{d_0}^{-1}}{1 - \text{CDF}_{d_0}^{-1}}
+$$
 
 ### 3. Mandatory Worked Numerical Check & Reconciliation Controls
 - Include a **3-row worked numerical example** (e.g., mature AY vs. immature 12-month AY with `CDF = 2.00`, `EP = 10M`, `ELR_0 = 65%`, `Emerged = 4.2M` $\implies \hat{U}_{\text{CL}} = 8.40\text{M}$ vs. $\hat{U}_{\text{BF}} = 7.45\text{M}$).

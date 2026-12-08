@@ -49,15 +49,30 @@ Deliver a complete **Portfolio Rate Indication Exhibit Blueprint** with tab arch
 
 ### 2. Required Actuarial & Statistical Rate-Indication Formulas
 - **Parallelogram Current Rate Level Factor (`CRLF_y`) for Calendar Year $y$:**
-  $$\bar{I}_y = \sum_{g} w_{y,g} I_g \;\;\Big(\sum_g w_{y,g} = 1\Big), \qquad \text{CRLF}_y = \frac{I_{\text{current}}}{\bar{I}_y}, \qquad \text{OLEP}_y = \text{EP}_y \times \text{CRLF}_y$$
+
+$$
+\bar{I}_y = \sum_{g} w_{y,g} I_g (\sum_g w_{y,g} = 1), \qquad \text{CRLF}_y = \frac{I_{\text{current}}}{\bar{I}_y}, \qquad \text{OLEP}_y = \text{EP}_y \times \text{CRLF}_y
+$$
+
 - **Loss & Premium Trend Period Alignment (Policy Term $L_{\text{term}}$, Rates in Effect $L_{\text{eff}}$):**
   - *Average Accident Date* of $AY_y$: midpoint of $AY_y$.
   - *Prospective Average Accident Date:* $\text{EffDate}_{\text{new}} + \frac{1}{2}L_{\text{eff}} + \frac{1}{2}L_{\text{term}}$.
   - **Net Projected Non-Cat Loss & LAE Ratio (`Proj_LR_y`):**
-    $$\text{Proj\_LR}_y = \frac{\text{Ult NonCat Loss}_y \cdot (1 + \tau_{\text{loss}})^{t_{\text{loss}, y}} \cdot (1 + \text{ULAE}\%)}{\text{OLEP}_y \cdot (1 + \tau_{\text{prem}})^{t_{\text{prem}, y}}}$$
+
+$$
+\text{Proj\_LR}_y = \frac{\text{Ult NonCat Loss}_y \cdot (1 + \tau_{\text{loss}})^{t_{\text{loss}, y}} \cdot (1 + \text{ULAE}\%)}{\text{OLEP}_y \cdot (1 + \tau_{\text{prem}})^{t_{\text{prem}, y}}}
+$$
+
 - **Permissible Loss Ratio (`PLR`), Classical Credibility & Indicated Rate Change:**
-  $$\text{PLR} = 1 - V - Q_T, \qquad R_{\text{raw}} = \frac{\text{Selected NonCat LR} + \text{Cat LR} + F}{1 - V - Q_T} - 1$$
-  $$Z = \min\!\left(1.0,\; \sqrt{\frac{n_{\text{claims}}}{N_F}}\right) \;\;(N_F = 1{,}082 \text{ at } k=5\%, p=90\%), \qquad \text{Credibility-Weighted Indication} = Z \cdot R_{\text{raw}} + (1 - Z) \cdot R_{\text{comp}}$$
+
+$$
+\text{PLR} = 1 - V - Q_T, \qquad R_{\text{raw}} = \frac{\text{Selected NonCat LR} + \text{Cat LR} + F}{1 - V - Q_T} - 1
+$$
+
+$$
+Z = \min\left(1.0, \sqrt{\frac{n_{\text{claims}}}{N_F}}\right) (N_F = 1{,}082 \text{ at } k=5\%, p=90\%), \qquad \text{Credibility-Weighted Indication} = Z \cdot R_{\text{raw}} + (1 - Z) \cdot R_{\text{comp}}
+$$
+
   *(Complement of Credibility $R_{\text{comp}} = \left(\frac{1 + \tau_{\text{net}}}{1 + r_{\text{prior}}}\right)^t - 1$, net loss-vs-premium trend since prior review.)*
 
 ### 3. Worked Numerical Check & `05_Filing_Reconciliations`

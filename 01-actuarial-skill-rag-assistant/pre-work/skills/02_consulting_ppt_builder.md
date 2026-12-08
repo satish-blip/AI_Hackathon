@@ -51,7 +51,11 @@ Provide a structured table for every slide with:
 ### 3. Required Rate-Change Waterfall & Dislocation Math
 Whenever presenting a model, rate, or renewal impact bridge, ensure waterfall bars **reconcile to `0.0%` plug** using sequential multiplicative-to-additive attribution:
 - Let multiplicative steps be $M_1$ (Base/Trend), $M_2$ (Relativity Re-leveling), $M_3$ (Deductible/ILF Update), $M_4$ (Off-Balance), and $M_5$ (Cap/Collar Clipping), with total ratio $R_{\text{tot}} = \prod_{k=1}^5 M_k$:
-  $$\text{Step } k \text{ Waterfall Bar} = \left(\prod_{j=1}^{k} M_j\right) - \left(\prod_{j=1}^{k-1} M_j\right), \qquad \sum_{k=1}^5 \text{Step } k \text{ Bar} = R_{\text{tot}} - 1$$
+
+$$
+\text{Step } k \text{ Waterfall Bar} = \left(\prod_{j=1}^{k} M_j\right) - \left(\prod_{j=1}^{k-1} M_j\right), \qquad \sum_{k=1}^5 \text{Step } k \text{ Bar} = R_{\text{tot}} - 1
+$$
+
   *(Sequential cumulative product eliminates unallocated cross-interaction plugs so bars add up identically to Headline Rate Change `%`.)*
 - **Segment Dislocation Summary Metrics:** Report `GWP Share %`, `Technical Rate Change %`, `Capped Charged Rate Change %`, and `% Policies > +15% Increase` (broker retention watch-list).
 
