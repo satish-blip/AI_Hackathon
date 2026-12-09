@@ -1,24 +1,22 @@
 #!/usr/bin/env python3
-"""Generate the editable McKinsey-style 16:9 Executive & Technical Appendix Deck
-for Project 01 — Actuarial Skill-Augmented RAG Assistant (v2.3).
+"""Generate the concise, light-mode, 100% editable McKinsey-style 16:9 Executive
+& Technical Appendix Deck for Project 01 — Actuarial Skill-Augmented RAG Assistant (v2.3).
 
 Design grammar adapted from likaku/Mck-ppt-design-skill:
+  - Consistent pure-white (#FFFFFF) light background across ALL 11 slides
   - Pure flat aesthetic (zero shadows, zero 3D, zero gradients, zero connectors)
-  - Strict NAVY (#051C2C) + WHITE + DARK_GRAY + 4 semantic accents
-  - Georgia serif titles + Arial sans-serif body + Courier New inline formulas
+  - Executive conciseness: short scannable lines, generous whitespace, 10.5–12.5pt body
+  - Highlighted amber [UPDATE] / [TBD] placeholders for uncollected human blind-test data
   - _clean_shape() strips <p:style> on every shape for zero PowerPoint repair warnings
-  - 100% native editable shapes, tables, and clustered column chart
 """
 
 from __future__ import annotations
 
 from pathlib import Path
-from typing import List, Optional, Sequence, Tuple
+from typing import Optional, Sequence, Tuple
 
 from pptx import Presentation
-from pptx.chart.data import CategoryChartData
 from pptx.dml.color import RGBColor
-from pptx.enum.chart import XL_CHART_TYPE, XL_LEGEND_POSITION
 from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.oxml.ns import qn
@@ -34,29 +32,27 @@ SLIDE_H = Inches(7.5)
 LM = Inches(0.65)
 CW = Inches(12.033)  # Right margin at 12.683"
 
-# McKinsey Flat Palette (No Cyan, No Gradients, No Shadows)
+# McKinsey Flat Light-Mode Palette
 NAVY = RGBColor(0x05, 0x1C, 0x2C)
-NAVY_SOFT = RGBColor(0x16, 0x35, 0x4D)
 WHITE = RGBColor(0xFF, 0xFF, 0xFF)
-BLACK = RGBColor(0x00, 0x00, 0x00)
 DARK_GRAY = RGBColor(0x33, 0x33, 0x33)
 MED_GRAY = RGBColor(0x66, 0x66, 0x66)
-LINE_GRAY = RGBColor(0xCC, 0xCC, 0xCC)
-BG_GRAY = RGBColor(0xF2, 0xF2, 0xF2)
-ROW_ALT = RGBColor(0xF7, 0xF9, 0xFB)
+LINE_GRAY = RGBColor(0xD0, 0xD7, 0xDE)
+BG_GRAY = RGBColor(0xF4, 0xF6, 0xF8)
+ROW_ALT = RGBColor(0xF8, 0xFA, 0xFC)
 
 ACCENT_BLUE = RGBColor(0x00, 0x6B, 0xA6)
-TINT_BLUE = RGBColor(0xE3, 0xF2, 0xFD)
+TINT_BLUE = RGBColor(0xEA, 0xF4, 0xFB)
 ACCENT_GREEN = RGBColor(0x00, 0x7A, 0x53)
-TINT_GREEN = RGBColor(0xE8, 0xF5, 0xE9)
+TINT_GREEN = RGBColor(0xEA, 0xF6, 0xF0)
 ACCENT_ORANGE = RGBColor(0xD4, 0x6A, 0x00)
-TINT_ORANGE = RGBColor(0xFF, 0xF3, 0xE0)
+TINT_ORANGE = RGBColor(0xFF, 0xF4, 0xE5)
 ACCENT_RED = RGBColor(0xC6, 0x28, 0x28)
-TINT_RED = RGBColor(0xFF, 0xEB, 0xEE)
+TINT_RED = RGBColor(0xFD, 0xEE, 0xEE)
 
-LIGHT_ICE = RGBColor(0xD6, 0xE4, 0xF0)
-MUTED_ICE = RGBColor(0xA9, 0xC6, 0xDC)
-RULE_NAVY = RGBColor(0x2A, 0x4B, 0x66)
+# Explicit User-Update Placeholder Highlight
+PLACEHOLDER_BG = RGBColor(0xFF, 0xF8, 0xDC)
+PLACEHOLDER_BORDER = ACCENT_ORANGE
 
 FONT_TITLE = "Georgia"
 FONT_BODY = "Arial"
@@ -71,7 +67,7 @@ def clean_shape(shape) -> None:
             el.remove(child)
 
 
-def set_slide_bg(slide, color: RGBColor) -> None:
+def set_slide_bg(slide, color: RGBColor = WHITE) -> None:
     bg = slide.background
     fill = bg.fill
     fill.solid()
@@ -162,14 +158,13 @@ def add_bullets(
     width,
     height,
     items: Sequence[Tuple[str, str]],
-    font_size: float = 10.5,
-    space_after: float = 4.5,
+    font_size: float = 11.0,
+    space_after: float = 6.0,
     bullet_char: str = "• ",
     lead_color: RGBColor = NAVY,
     body_color: RGBColor = DARK_GRAY,
     font_name: str = FONT_BODY,
 ):
-    """Add structured bold-lead + body bullet list inside a single clean textbox."""
     tb = slide.shapes.add_textbox(int(left), int(top), int(width), int(height))
     tf = tb.text_frame
     tf.word_wrap = True
@@ -191,7 +186,6 @@ def add_bullets(
             r1.text = body
             r1.font.name = font_name
             r1.font.size = Pt(font_size)
-            r1.font.bold = False
             r1.font.color.rgb = body_color
         else:
             r1 = p.add_run()
@@ -204,32 +198,31 @@ def add_bullets(
 
 
 def add_action_title(slide, title: str, kicker: str = "") -> None:
-    """Standard McKinsey white-background action title with thin bottom rule."""
     set_slide_bg(slide, WHITE)
     if kicker:
         add_textbox(
-            slide, LM, Inches(0.16), CW, Inches(0.20),
-            text=kicker.upper(), font_name=FONT_BODY, font_size=9,
+            slide, LM, Inches(0.18), CW, Inches(0.20),
+            text=kicker.upper(), font_name=FONT_BODY, font_size=9.5,
             bold=True, color=ACCENT_BLUE, margin_lr=0.0, margin_tb=0.0,
         )
         add_textbox(
-            slide, LM, Inches(0.38), CW, Inches(0.70),
-            text=title, font_name=FONT_TITLE, font_size=19.5,
+            slide, LM, Inches(0.40), CW, Inches(0.68),
+            text=title, font_name=FONT_TITLE, font_size=20.0,
             bold=True, color=NAVY, margin_lr=0.0, margin_tb=0.0,
         )
     else:
         add_textbox(
             slide, LM, Inches(0.28), CW, Inches(0.76),
-            text=title, font_name=FONT_TITLE, font_size=20.5,
+            text=title, font_name=FONT_TITLE, font_size=21.0,
             bold=True, color=NAVY, margin_lr=0.0, margin_tb=0.0,
         )
-    add_hline(slide, LM, Inches(1.12), CW, color=NAVY, thickness_pt=1.5)
+    add_hline(slide, LM, Inches(1.14), CW, color=NAVY, thickness_pt=1.5)
 
 
-def add_takeaway_bar(slide, lead: str, text: str, y_in: float = 6.32, h_in: float = 0.56) -> None:
-    add_rect(slide, LM, Inches(y_in), CW, Inches(h_in), fill_color=BG_GRAY, border_color=None)
-    add_rect(slide, LM, Inches(y_in), Inches(0.08), Inches(h_in), fill_color=NAVY, border_color=None)
-    tb = slide.shapes.add_textbox(LM + Inches(0.18), Inches(y_in + 0.06), CW - Inches(0.26), Inches(h_in - 0.12))
+def add_takeaway_bar(slide, lead: str, text: str, y_in: float = 6.32, h_in: float = 0.54) -> None:
+    add_rect(slide, LM, Inches(y_in), CW, Inches(h_in), fill_color=BG_GRAY)
+    add_rect(slide, LM, Inches(y_in), Inches(0.08), Inches(h_in), fill_color=NAVY)
+    tb = slide.shapes.add_textbox(int(LM + Inches(0.18)), int(Inches(y_in + 0.05)), int(CW - Inches(0.26)), int(Inches(h_in - 0.10)))
     tf = tb.text_frame
     tf.word_wrap = True
     tf.vertical_anchor = MSO_ANCHOR.MIDDLE
@@ -252,12 +245,12 @@ def add_takeaway_bar(slide, lead: str, text: str, y_in: float = 6.32, h_in: floa
 def add_footer(slide, source_text: str, slide_num: int, total_slides: int) -> None:
     add_hline(slide, LM, Inches(6.98), CW, color=LINE_GRAY, thickness_pt=0.75)
     add_textbox(
-        slide, LM, Inches(7.04), Inches(10.6), Inches(0.30),
+        slide, LM, Inches(7.04), Inches(10.6), Inches(0.28),
         text=source_text, font_name=FONT_BODY, font_size=9,
         color=MED_GRAY, margin_lr=0.0, margin_tb=0.0,
     )
     add_textbox(
-        slide, LM + Inches(10.7), Inches(7.04), Inches(1.333), Inches(0.30),
+        slide, LM + Inches(10.7), Inches(7.04), Inches(1.333), Inches(0.28),
         text=f"{slide_num} / {total_slides}", font_name=FONT_BODY, font_size=9,
         bold=True, color=MED_GRAY, align=PP_ALIGN.RIGHT, margin_lr=0.0, margin_tb=0.0,
     )
@@ -266,7 +259,7 @@ def add_footer(slide, source_text: str, slide_num: int, total_slides: int) -> No
 def style_table_cell(
     cell,
     text: str,
-    font_size: float = 9.5,
+    font_size: float = 10.0,
     bold: bool = False,
     color: RGBColor = DARK_GRAY,
     fill_color: Optional[RGBColor] = None,
@@ -276,8 +269,8 @@ def style_table_cell(
     cell.vertical_anchor = MSO_ANCHOR.MIDDLE
     cell.margin_left = Inches(0.08)
     cell.margin_right = Inches(0.08)
-    cell.margin_top = Inches(0.04)
-    cell.margin_bottom = Inches(0.04)
+    cell.margin_top = Inches(0.05)
+    cell.margin_bottom = Inches(0.05)
     if fill_color is not None:
         cell.fill.solid()
         cell.fill.fore_color.rgb = fill_color
@@ -293,7 +286,7 @@ def style_table_cell(
     r.font.color.rgb = color
 
 
-def set_cell_borders(cell, color_hex: str = "CCCCCC", sz: str = "6") -> None:
+def set_cell_borders(cell, color_hex: str = "D0D7DE", sz: str = "6") -> None:
     tcPr = cell._tc.get_or_add_tcPr()
     for edge in ("lnL", "lnR", "lnT", "lnB"):
         for existing in list(tcPr.findall(qn(f"a:{edge}"))):
@@ -307,70 +300,69 @@ def set_cell_borders(cell, color_hex: str = "CCCCCC", sz: str = "6") -> None:
 
 
 # =============================================================================
-# SLIDE 1 — DECK COVER
+# SLIDE 1 — LIGHT-MODE DECK COVER
 # =============================================================================
 def build_slide_1_cover(prs: Presentation) -> None:
     slide = prs.slides.add_slide(prs.slide_layouts[6])
-    set_slide_bg(slide, NAVY)
+    set_slide_bg(slide, WHITE)
 
-    # Flat geometric left accent bar
-    add_rect(slide, Inches(0.0), Inches(0.0), Inches(0.24), Inches(4.5), fill_color=ACCENT_BLUE)
-    add_rect(slide, Inches(0.0), Inches(4.5), Inches(0.24), Inches(3.0), fill_color=ACCENT_GREEN)
+    # Clean left vertical accent bar
+    add_rect(slide, Inches(0.0), Inches(0.0), Inches(0.20), Inches(4.6), fill_color=NAVY)
+    add_rect(slide, Inches(0.0), Inches(4.6), Inches(0.20), Inches(2.9), fill_color=ACCENT_BLUE)
 
-    # Top kicker
+    # Kicker
     add_textbox(
-        slide, Inches(0.95), Inches(1.15), Inches(11.4), Inches(0.35),
+        slide, Inches(0.95), Inches(1.20), Inches(11.4), Inches(0.32),
         text="OFFICE AI HACKATHON  |  PROJECT 01",
-        font_name=FONT_BODY, font_size=12, bold=True, color=MUTED_ICE,
+        font_name=FONT_BODY, font_size=12, bold=True, color=ACCENT_BLUE,
     )
 
-    # Main Cover Title
+    # Title
     add_textbox(
         slide, Inches(0.95), Inches(1.65), Inches(11.4), Inches(1.55),
         text="Actuarial Skill-Augmented\nRAG Assistant",
-        font_name=FONT_TITLE, font_size=42, bold=True, color=WHITE,
+        font_name=FONT_TITLE, font_size=42, bold=True, color=NAVY,
     )
 
     # Subtitle
     add_textbox(
-        slide, Inches(0.95), Inches(3.40), Inches(11.0), Inches(0.85),
-        text="Governed, Audit-Ready AI for General Insurance Pricing, Reserving,\nReinsurance & Valuation Workflows (v2.3)",
-        font_name=FONT_BODY, font_size=18, color=LIGHT_ICE,
+        slide, Inches(0.95), Inches(3.38), Inches(10.8), Inches(0.70),
+        text="Governed, audit-ready AI for P&C pricing, reserving, reinsurance & valuation (v2.3)",
+        font_name=FONT_BODY, font_size=17, color=DARK_GRAY,
     )
 
-    # Divider rule
-    add_hline(slide, Inches(0.95), Inches(4.60), Inches(11.4), color=RULE_NAVY, thickness_pt=1.5)
+    add_hline(slide, Inches(0.95), Inches(4.42), Inches(11.4), color=NAVY, thickness_pt=1.5)
 
-    # 3 flat metadata callout tiles
+    # 3 Clean Light Callout Tiles
     cards = [
-        ("16 GOVERNED SKILLS", "Pricing, Reserving, Cat PML, IFRS 17, ASOP 23 & Comms"),
-        ("4-STAGE HYBRID PIPELINE", "Lexical + Dense RRF Fusion + Pre-Flight Router Gate"),
-        ("HUMAN-LED EVALUATION", "Zero-Leak Blind Arena + 19/19 Worked Math Checks"),
+        ("16 P&C Actuarial Skills", "Pricing, reserving, cat PML, IFRS 17, ASOP 23 & comms"),
+        ("4-Stage Hybrid Pipeline", "Lexical + Dense RRF fusion + Pre-Flight Router gate"),
+        ("Human-Led Evaluation", "Zero-leak Blind Arena + 19/19 worked math CI checks"),
     ]
     gap = Inches(0.28)
     card_w = (Inches(11.4) - gap * 2) / 3
     for idx, (head, desc) in enumerate(cards):
         cx = Inches(0.95) + idx * (card_w + gap)
-        add_rect(slide, cx, Inches(4.92), card_w, Inches(1.25), fill_color=NAVY_SOFT, border_color=RULE_NAVY, border_pt=0.75)
+        add_rect(slide, cx, Inches(4.78), card_w, Inches(1.22), fill_color=BG_GRAY, border_color=LINE_GRAY, border_pt=0.75)
+        add_rect(slide, cx, Inches(4.78), card_w, Inches(0.06), fill_color=NAVY)
         add_textbox(
-            slide, cx + Inches(0.16), Inches(5.06), card_w - Inches(0.32), Inches(0.30),
-            text=head, font_name=FONT_BODY, font_size=11, bold=True, color=MUTED_ICE,
+            slide, cx + Inches(0.16), Inches(4.94), card_w - Inches(0.32), Inches(0.30),
+            text=head, font_name=FONT_BODY, font_size=12, bold=True, color=NAVY,
         )
         add_textbox(
-            slide, cx + Inches(0.16), Inches(5.38), card_w - Inches(0.32), Inches(0.66),
-            text=desc, font_name=FONT_BODY, font_size=11.5, color=WHITE,
+            slide, cx + Inches(0.16), Inches(5.28), card_w - Inches(0.32), Inches(0.60),
+            text=desc, font_name=FONT_BODY, font_size=11, color=DARK_GRAY,
         )
 
-    # Bottom date / repo metadata
     add_textbox(
-        slide, Inches(0.95), Inches(6.65), Inches(8.0), Inches(0.35),
-        text="Repository: satish-blip/AI_Hackathon  •  01-actuarial-skill-rag-assistant",
-        font_name=FONT_BODY, font_size=10, color=MUTED_ICE,
+        slide, Inches(0.95), Inches(6.65), Inches(8.0), Inches(0.30),
+        text="satish-blip/AI_Hackathon  •  01-actuarial-skill-rag-assistant",
+        font_name=FONT_BODY, font_size=10, color=MED_GRAY,
     )
     add_textbox(
-        slide, Inches(9.2), Inches(6.65), Inches(3.15), Inches(0.35),
+        slide, Inches(9.2), Inches(6.65), Inches(3.15), Inches(0.30),
         text="December 2026", font_name=FONT_BODY, font_size=10,
-        bold=True, color=LIGHT_ICE, align=PP_ALIGN.RIGHT,
+        bold=True, color=NAVY, align=PP_ALIGN.RIGHT,
     )
 
 
@@ -381,98 +373,87 @@ def build_slide_2_problem(prs: Presentation, total: int) -> None:
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     add_action_title(
         slide,
-        "Generic LLMs fail P&C actuarial peer review due to silent assumptions, context dilution, and template hijacking",
+        "Generic LLMs fail actuarial peer review due to silent assumptions, context dilution, and template hijacking",
         kicker="01 | The Problem We Are Solving",
     )
 
-    # Top 3 Problem Pillars
     pillars = [
         (
-            "1. Unverified 'Black-Box' Outputs",
+            "1. Black-Box Outputs",
             ACCENT_RED,
             TINT_RED,
             [
-                ("Silent assumptions:", "Guesses trend, capping, LDFs, or expense loads without asking for sign-off."),
-                ("Hardcoded numbers:", "Outputs static totals or unrequested Python/HTML scripts instead of live Excel formulas."),
-                ("No audit trail:", "Lacks PASS/FAIL tie-outs, ASOP 23/41/56 checks, or worked numerical spot-checks."),
+                ("Silent guesses:", "Invents trend, capping, or LDF assumptions without sign-off."),
+                ("Un-auditable:", "Outputs hardcoded totals or unrequested code instead of live Excel formulas."),
             ],
         ),
         (
-            "2. Context-Stuffing Dilution",
+            "2. Context Dilution",
             ACCENT_ORANGE,
             TINT_ORANGE,
             [
-                ("Prompt bloat:", "Stuffing all 16 actuarial playbooks (~15,000+ tokens) into every call inflates cost and latency."),
-                ("Instruction drift:", "Competing reserving, pricing, cat, and IFRS 17 rules dilute model attention."),
-                ("Hard to govern:", "Monolithic mega-prompts cannot be peer-reviewed or versioned by domain owners."),
+                ("Prompt bloat:", "Stuffing 16 playbooks (~15k tokens) slows runs and dilutes attention."),
+                ("No ownership:", "Monolithic prompts cannot be versioned or peer-reviewed by domain."),
             ],
         ),
         (
-            "3. Template Hijacking ('When Skills Harm')",
+            "3. Template Hijacking",
             ACCENT_BLUE,
             TINT_BLUE,
             [
-                ("Over-triggering:", "Naïve RAG forces multi-tab workbook templates onto conceptual Q&A or onboarding queries."),
-                ("Wrong modality:", "Asking 'how to understand a rater' triggers an unrequested HTML app or script dump."),
-                ("Erodes trust:", "Actuaries abandon AI tools that ignore simple questions in favor of rigid boilerplate."),
+                ("Over-triggering:", "Naïve RAG forces workbook templates onto simple Q&A or onboarding."),
+                ("Erodes trust:", "Actuaries abandon tools that ignore direct questions."),
             ],
         ),
     ]
-    gap = Inches(0.24)
+    gap = Inches(0.26)
     col_w = (CW - gap * 2) / 3
     for i, (title, accent, tint, bullets) in enumerate(pillars):
         x = LM + i * (col_w + gap)
-        add_rect(slide, x, Inches(1.28), col_w, Inches(2.45), fill_color=WHITE, border_color=LINE_GRAY, border_pt=0.75)
-        add_rect(slide, x, Inches(1.28), col_w, Inches(0.08), fill_color=accent)
-        add_rect(slide, x, Inches(1.36), col_w, Inches(0.40), fill_color=tint)
+        add_rect(slide, x, Inches(1.34), col_w, Inches(2.22), fill_color=WHITE, border_color=LINE_GRAY, border_pt=0.75)
+        add_rect(slide, x, Inches(1.34), col_w, Inches(0.07), fill_color=accent)
+        add_rect(slide, x, Inches(1.41), col_w, Inches(0.38), fill_color=tint)
         add_textbox(
-            slide, x + Inches(0.12), Inches(1.42), col_w - Inches(0.24), Inches(0.30),
-            text=title, font_name=FONT_BODY, font_size=11.0, bold=True, color=NAVY,
+            slide, x + Inches(0.14), Inches(1.47), col_w - Inches(0.28), Inches(0.28),
+            text=title, font_name=FONT_BODY, font_size=12.5, bold=True, color=NAVY,
         )
         add_bullets(
-            slide, x + Inches(0.12), Inches(1.82), col_w - Inches(0.24), Inches(1.82),
-            bullets, font_size=10, space_after=4.0,
+            slide, x + Inches(0.14), Inches(1.90), col_w - Inches(0.28), Inches(1.55),
+            bullets, font_size=11.0, space_after=7.0,
         )
 
-    # Comparison Matrix Table
-    add_textbox(
-        slide, LM, Inches(3.86), CW, Inches(0.26),
-        text="Why Existing AI Approaches Fall Short for Practicing Actuaries",
-        font_name=FONT_BODY, font_size=12, bold=True, color=NAVY, margin_lr=0.0,
-    )
-
-    headers = ["Governance Dimension", "Raw Unassisted LLM", "All-Skills Stuffed Prompt", "Naïve Vector RAG", "Skill-RAG Target State"]
+    # Compact 4-Column Comparison Table
+    headers = ["Dimension", "Raw LLM", "Stuffed Prompt / Naïve RAG", "Target Actuarial Standard"]
     rows_data = [
-        ["Formula & Audit Rigor", "Ad-hoc; silent guesses & static totals", "Diluted across 16 competing specs", "Good on builds; leaks into Q&A", "100% live formulas + PASS/FAIL checks"],
-        ["Prompt Focus & Cost", "Low tokens; high manual rework", "~15k+ tokens every turn", "1 matched skill (~850–1,100 tok)", "1 matched skill + Stage-1 gate (~75% save)"],
-        ["Exploratory / Q&A Fit", "Concise, but lacks P&C rigor", "Verbose & template-heavy", "Hijacks Q&A with workbook specs", "Pre-Flight Router isolates Q&A & onboarding"],
-        ["Peer Review & Control", "No versioned skill ownership", "Monolithic; hard to maintain", "No math verification on skills", "v2.3 YAML owners + 19/19 math CI checks"],
+        ["Formula Rigor", "Ad-hoc; silent assumptions", "Diluted or forced templates", "Live Excel formulas + PASS/FAIL checks"],
+        ["Prompt Focus", "Short, but high rework", "~15k tok or noisy retrieval", "1 matched skill + Stage-1 gate"],
+        ["Q&A / Onboarding", "Concise, lacks P&C depth", "Hijacked by build templates", "Router isolates Q&A & onboarding"],
+        ["Governance", "No versioned ownership", "No automated math checks", "YAML owners + 19/19 math CI gates"],
     ]
-    tbl_shape = slide.shapes.add_table(5, 5, int(LM), int(Inches(4.16)), int(CW), int(Inches(2.00)))
+    tbl_shape = slide.shapes.add_table(5, 4, int(LM), int(Inches(3.84)), int(CW), int(Inches(2.24)))
     tbl = tbl_shape.table
-    col_widths = [Inches(2.15), Inches(2.35), Inches(2.35), Inches(2.40), Inches(2.783)]
-    for idx, w in enumerate(col_widths):
+    for idx, w in enumerate([Inches(2.15), Inches(2.85), Inches(3.25), Inches(3.783)]):
         tbl.columns[idx].width = w
 
     for c, h in enumerate(headers):
-        fill = ACCENT_GREEN if c == 4 else NAVY
-        style_table_cell(tbl.cell(0, c), h, font_size=9.5, bold=True, color=WHITE, fill_color=fill)
+        fill = ACCENT_GREEN if c == 3 else NAVY
+        style_table_cell(tbl.cell(0, c), h, font_size=10.5, bold=True, color=WHITE, fill_color=fill)
         set_cell_borders(tbl.cell(0, c), "051C2C", "6")
 
     for r_idx, row_vals in enumerate(rows_data, start=1):
         bg = WHITE if r_idx % 2 == 1 else ROW_ALT
         for c, val in enumerate(row_vals):
-            cell_bg = TINT_GREEN if c == 4 else bg
+            cell_bg = TINT_GREEN if c == 3 else bg
             style_table_cell(
-                tbl.cell(r_idx, c), val, font_size=9.2,
-                bold=(c == 0 or c == 4), color=NAVY if c in (0, 4) else DARK_GRAY, fill_color=cell_bg,
+                tbl.cell(r_idx, c), val, font_size=10.2,
+                bold=(c in (0, 3)), color=NAVY if c in (0, 3) else DARK_GRAY, fill_color=cell_bg,
             )
-            set_cell_borders(tbl.cell(r_idx, c), "CCCCCC", "4")
+            set_cell_borders(tbl.cell(r_idx, c), "D0D7DE", "4")
 
     add_takeaway_bar(
         slide,
-        "Core Objective:",
-        "Deliver institutional P&C rigor automatically when building deliverables — while staying concise and non-intrusive on advisory and onboarding questions.",
+        "Goal:",
+        "Enforce P&C actuarial governance automatically on build tasks — while staying concise and non-intrusive on Q&A and onboarding.",
     )
     add_footer(slide, "Source: Project 01 Architecture Analysis (TECHNICAL_ARCHITECTURE.md, SKILL_SCHEMA_SPEC.md v2.3)", 2, total)
 
@@ -484,321 +465,280 @@ def build_slide_3_solution(prs: Presentation, total: int) -> None:
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     add_action_title(
         slide,
-        "A 4-stage Hybrid Skill-RAG and Pre-Flight Router delivers governed actuarial outputs without hijacking",
+        "A 4-stage Hybrid Skill-RAG and Pre-Flight Router delivers governed outputs without template hijacking",
         kicker="02 | Solution & Proposed Pipeline",
     )
 
-    # Upper 4-Stage Pipeline Flow
+    # Upper 4-Stage Visual Flow
     stages = [
-        (
-            "STAGE 0",
-            "Offline Skill Indexing",
-            NAVY,
-            "$0 • <70 ms",
-            "ingest.py parses 16 skills (YAML <= 440, Stg1 <= 320, Tot <= 1,100 tok) into skill_index.json.",
-        ),
-        (
-            "STAGE 1",
-            "Hybrid Retrieval (RRF)",
-            ACCENT_BLUE,
-            "<2 ms + RRF",
-            "Merges $0 Sparse Lexical (IDF + neg triggers + anchors) with Dense Cosine via k=60 RRF.",
-        ),
-        (
-            "STAGE 2",
-            "Pre-Flight Router Gate",
-            ACCENT_ORANGE,
-            "~350 ms + Veto",
-            "Fast LLM evaluates Top-3 (or All-16) + deterministic regex guard prevents template hijacking.",
-        ),
-        (
-            "STAGE 3",
-            "2-Stage Execution",
-            ACCENT_GREEN,
-            "LLM + JS Files",
-            "Confirms Stage-1 assumptions first, then builds Stage-2 blueprint + on-demand .xlsx/.pptx/SVG.",
-        ),
+        ("STAGE 0", "Offline Indexing", NAVY, "$0 • <70 ms", "Compiles 16 Markdown skills into a static JSON index with strict token caps."),
+        ("STAGE 1", "Hybrid Retrieval", ACCENT_BLUE, "<2 ms + RRF", "Combines $0 Sparse Lexical + optional Dense Embeddings via k=60 RRF."),
+        ("STAGE 2", "Pre-Flight Router", ACCENT_ORANGE, "~350 ms + Veto", "Fast LLM + deterministic regex guards separate builds from Q&A/onboarding."),
+        ("STAGE 3", "2-Stage Execution", ACCENT_GREEN, "LLM + JS Files", "Confirms Stage-1 assumptions first, then builds formulas & .xlsx/.pptx/SVG."),
     ]
     arrow_w = Inches(0.28)
     arrow_gap = Inches(0.08)
     box_w = (CW - 3 * (arrow_w + 2 * arrow_gap)) / 4
-    y_flow = Inches(1.30)
-    h_flow = Inches(1.85)
+    y_flow = Inches(1.36)
+    h_flow = Inches(1.88)
 
     for i, (tag, name, accent, badge, desc) in enumerate(stages):
         x = LM + i * (box_w + arrow_w + 2 * arrow_gap)
         add_rect(slide, x, y_flow, box_w, h_flow, fill_color=WHITE, border_color=LINE_GRAY, border_pt=0.75)
-        add_rect(slide, x, y_flow, box_w, Inches(0.32), fill_color=accent)
+        add_rect(slide, x, y_flow, box_w, Inches(0.34), fill_color=accent)
         add_textbox(
-            slide, x + Inches(0.10), y_flow + Inches(0.04), box_w - Inches(0.20), Inches(0.24),
-            text=f"{tag}  •  {badge}", font_name=FONT_BODY, font_size=8.8, bold=True, color=WHITE,
+            slide, x + Inches(0.10), y_flow + Inches(0.05), box_w - Inches(0.20), Inches(0.24),
+            text=f"{tag}  •  {badge}", font_name=FONT_BODY, font_size=9.2, bold=True, color=WHITE,
         )
         add_textbox(
-            slide, x + Inches(0.10), y_flow + Inches(0.40), box_w - Inches(0.20), Inches(0.28),
-            text=name, font_name=FONT_BODY, font_size=11.5, bold=True, color=NAVY,
+            slide, x + Inches(0.12), y_flow + Inches(0.44), box_w - Inches(0.24), Inches(0.28),
+            text=name, font_name=FONT_BODY, font_size=12.0, bold=True, color=NAVY,
         )
         add_textbox(
-            slide, x + Inches(0.10), y_flow + Inches(0.72), box_w - Inches(0.20), Inches(1.05),
-            text=desc, font_name=FONT_BODY, font_size=9.6, color=DARK_GRAY,
+            slide, x + Inches(0.12), y_flow + Inches(0.78), box_w - Inches(0.24), Inches(1.00),
+            text=desc, font_name=FONT_BODY, font_size=10.5, color=DARK_GRAY,
         )
         if i < 3:
-            ax = x + box_w + arrow_gap
-            add_arrow(slide, ax, y_flow + Inches(0.76), arrow_w, Inches(0.30), color=MED_GRAY)
+            add_arrow(slide, x + box_w + arrow_gap, y_flow + Inches(0.78), arrow_w, Inches(0.30), color=MED_GRAY)
 
-    # Lower Left: 3-Lane Anti-Hijacking Router Contract
+    # Lower Split: 3-Lane Router (Left) & 16-Skill Domains (Right)
     left_w = Inches(5.80)
-    right_x = LM + left_w + Inches(0.28)
-    right_w = CW - left_w - Inches(0.28)
+    right_x = LM + left_w + Inches(0.30)
+    right_w = CW - left_w - Inches(0.30)
 
     add_textbox(
-        slide, LM, Inches(3.32), left_w, Inches(0.28),
-        text="3-Lane Anti-Hijacking Router Contract",
-        font_name=FONT_BODY, font_size=12, bold=True, color=NAVY, margin_lr=0.0,
+        slide, LM, Inches(3.46), left_w, Inches(0.28),
+        text="3-Lane Anti-Hijacking Router",
+        font_name=FONT_BODY, font_size=12.5, bold=True, color=NAVY, margin_lr=0.0,
     )
     lanes = [
-        (
-            "ENFORCE_SKILL",
-            ACCENT_GREEN,
-            TINT_GREEN,
-            "Explicit build/extract request (e.g., 'Build incurred loss triangle with LDFs & BF IBNR') -> Stage-1 intake gate -> Stage-2 formulas & PASS/FAIL checks.",
-        ),
-        (
-            "REFERENCE_ONLY",
-            ACCENT_BLUE,
-            TINT_BLUE,
-            "Onboarding, audit, or sign-off query (e.g., 'How do I understand our new rater model?') -> Borrows domain concepts only; suppresses rigid templates.",
-        ),
-        (
-            "NO_SKILL_NEEDED",
-            ACCENT_ORANGE,
-            TINT_ORANGE,
-            "Pure conceptual or formula Q&A (e.g., 'When to use Bornhuetter-Ferguson vs. Chain-Ladder?') -> Direct single-turn actuarial answer with formula & check.",
-        ),
+        ("ENFORCE_SKILL", ACCENT_GREEN, TINT_GREEN, "Explicit build/extract -> Stage-1 intake gate -> Stage-2 formulas & checks."),
+        ("REFERENCE_ONLY", ACCENT_BLUE, TINT_BLUE, "Onboarding/sign-off -> Borrows domain concepts; suppresses build templates."),
+        ("NO_SKILL_NEEDED", ACCENT_ORANGE, TINT_ORANGE, "Pure theory/formula Q&A -> Direct single-turn actuarial answer."),
     ]
     for idx, (label, accent, tint, desc) in enumerate(lanes):
-        ly = Inches(3.62) + idx * Inches(0.86)
-        add_rect(slide, LM, ly, left_w, Inches(0.80), fill_color=tint, border_color=accent, border_pt=0.75)
-        add_rect(slide, LM, ly, Inches(0.10), Inches(0.80), fill_color=accent)
+        ly = Inches(3.82) + idx * Inches(0.78)
+        add_rect(slide, LM, ly, left_w, Inches(0.68), fill_color=tint, border_color=accent, border_pt=0.75)
+        add_rect(slide, LM, ly, Inches(0.10), Inches(0.68), fill_color=accent)
         add_textbox(
-            slide, LM + Inches(0.16), ly + Inches(0.04), left_w - Inches(0.24), Inches(0.20),
-            text=label, font_name=FONT_MONO, font_size=9.2, bold=True, color=NAVY,
+            slide, LM + Inches(0.18), ly + Inches(0.06), left_w - Inches(0.26), Inches(0.22),
+            text=label, font_name=FONT_MONO, font_size=10.0, bold=True, color=NAVY,
         )
         add_textbox(
-            slide, LM + Inches(0.16), ly + Inches(0.24), left_w - Inches(0.24), Inches(0.52),
-            text=desc, font_name=FONT_BODY, font_size=8.8, color=DARK_GRAY,
+            slide, LM + Inches(0.18), ly + Inches(0.30), left_w - Inches(0.26), Inches(0.34),
+            text=desc, font_name=FONT_BODY, font_size=10.0, color=DARK_GRAY,
         )
 
-    # Lower Right: 16 Governed P&C Skills Domain Map
     add_textbox(
-        slide, right_x, Inches(3.32), right_w, Inches(0.28),
-        text="16 Governed P&C Actuarial Skills (v2.3)",
-        font_name=FONT_BODY, font_size=12, bold=True, color=NAVY, margin_lr=0.0,
+        slide, right_x, Inches(3.46), right_w, Inches(0.28),
+        text="16 Governed P&C Skills (v2.3)",
+        font_name=FONT_BODY, font_size=12.5, bold=True, color=NAVY, margin_lr=0.0,
     )
     clusters = [
-        ("Pricing, Raters & GLMs (5)", "01 Account Excel • 03 Spliced Web Tool • 06 Rater Lineage • 09 Rate Indication • 11 GLM & Retention"),
-        ("Reserving, Cat & IFRS 17 (3)", "08 Loss Triangles & IBNR • 13 Nat Cat OEP/AEP PML • 14 IFRS 17 LRC/LIC & RA"),
-        ("Slips, Loss Runs & Data QA (3)", "04 Policy Slip & Tower • 05 Loss Run Tie-Out • 15 ASOP 23 Policy-Claims Reconciliation"),
-        ("Treaty, AvE & Advisory (5)", "02 Executive PPT • 07 Domain Q&A • 10 Reinsurance XoL • 12 RARC & AvE • 16 Non-Tech Comms"),
+        ("Pricing, Raters & GLMs (5)", "Account Excel • Web Tool • Rater Audit • Rate Indication • GLM"),
+        ("Reserving, Cat & IFRS 17 (3)", "Loss Triangles & IBNR • Nat Cat PML • IFRS 17 LRC/LIC & RA"),
+        ("Slips, Loss Runs & Data (3)", "Policy Slip Tower • Loss Run Tie-Out • ASOP 23 Data Audit"),
+        ("Treaty, AvE & Advisory (5)", "Executive PPT • Domain Q&A • XoL Treaty • RARC/AvE • Non-Tech Comms"),
     ]
     for idx, (chead, cbody) in enumerate(clusters):
-        cy = Inches(3.62) + idx * Inches(0.65)
-        add_rect(slide, right_x, cy, right_w, Inches(0.60), fill_color=WHITE, border_color=LINE_GRAY, border_pt=0.75)
-        add_rect(slide, right_x, cy, Inches(0.08), Inches(0.60), fill_color=NAVY)
+        cy = Inches(3.82) + idx * Inches(0.58)
+        add_rect(slide, right_x, cy, right_w, Inches(0.52), fill_color=WHITE, border_color=LINE_GRAY, border_pt=0.75)
+        add_rect(slide, right_x, cy, Inches(0.08), Inches(0.52), fill_color=NAVY)
         add_textbox(
-            slide, right_x + Inches(0.14), cy + Inches(0.03), right_w - Inches(0.20), Inches(0.19),
-            text=chead, font_name=FONT_BODY, font_size=9.2, bold=True, color=NAVY,
+            slide, right_x + Inches(0.16), cy + Inches(0.04), right_w - Inches(0.22), Inches(0.20),
+            text=chead, font_name=FONT_BODY, font_size=10.0, bold=True, color=NAVY,
         )
         add_textbox(
-            slide, right_x + Inches(0.14), cy + Inches(0.22), right_w - Inches(0.20), Inches(0.36),
-            text=cbody, font_name=FONT_BODY, font_size=8.6, color=DARK_GRAY,
+            slide, right_x + Inches(0.16), cy + Inches(0.25), right_w - Inches(0.22), Inches(0.24),
+            text=cbody, font_name=FONT_BODY, font_size=9.5, color=DARK_GRAY,
         )
 
     add_takeaway_bar(
         slide,
-        "Zero-Backend Deployment:",
-        "Identical Python engine and single-file browser Studio (standalone_studio.html) supporting 8 LLM providers with API keys isolated in browser sessionStorage.",
+        "Zero-Backend Studio:",
+        "Runs identically in Python and single-file browser HTML (8 LLM providers, keys isolated in browser sessionStorage).",
     )
     add_footer(slide, "Source: pre-work/app/rag_engine.py, pre-work/app/ingest.py, pre-work/SKILL_SCHEMA_SPEC.md (v2.3)", 3, total)
 
 
 # =============================================================================
-# SLIDE 4 — BLIND TEST OUTPUTS & RECOMMENDATION
+# SLIDE 4 — BLIND TEST OUTPUTS (HIGHLIGHTED PLACEHOLDERS) & RECOMMENDATION
 # =============================================================================
 def build_slide_4_blind_results(prs: Presentation, total: int) -> None:
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     add_action_title(
         slide,
-        "Skill-RAG won 12 of 15 blind screening queries (+0.57 pts); recommend human-actuary blind pilot and v2.3 rollout",
+        "Blind human actuary test results [TO BE UPDATED] and recommended rollout path",
         kicker="03 | Blind Test Outputs & Recommendation",
     )
 
     left_w = Inches(6.55)
-    right_x = LM + left_w + Inches(0.28)
-    right_w = CW - left_w - Inches(0.28)
+    right_x = LM + left_w + Inches(0.30)
+    right_w = CW - left_w - Inches(0.30)
 
-    # Top-left 3 KPI Tiles
+    # Highlighted Banner for User-Editable Blind Test Section
+    add_rect(slide, LM, Inches(1.30), left_w, Inches(0.34), fill_color=PLACEHOLDER_BG, border_color=PLACEHOLDER_BORDER, border_pt=1.0)
+    add_textbox(
+        slide, LM + Inches(0.12), Inches(1.34), left_w - Inches(0.24), Inches(0.26),
+        text="BLIND HUMAN TEST OUTPUTS  •  [USER UPDATE REQUIRED AFTER PILOT]",
+        font_name=FONT_BODY, font_size=10.0, bold=True, color=ACCENT_ORANGE,
+    )
+
+    # 3 Highlighted Placeholder KPI Tiles (Zero Assumed Numbers)
     kpis = [
-        ("12 / 15", "Blind Screening Wins (80%)", ACCENT_GREEN, TINT_GREEN),
-        ("+0.57 pts", "Avg Uplift (4.56 vs. 3.99)", ACCENT_BLUE, TINT_BLUE),
-        ("100%", "CI Gates: 77/77 • 25/25 • 19/19", NAVY, BG_GRAY),
+        ("[ XX / N ]", "Skill-RAG Blind Wins"),
+        ("[ XX% / XX% ]", "Win Rate: RAG vs Raw"),
+        ("[ X / X ]", "Ties / Both Weak"),
     ]
     kgap = Inches(0.14)
     kw = (left_w - 2 * kgap) / 3
-    for i, (val, lbl, accent, tint) in enumerate(kpis):
+    for i, (val, lbl) in enumerate(kpis):
         kx = LM + i * (kw + kgap)
-        add_rect(slide, kx, Inches(1.28), kw, Inches(0.84), fill_color=tint, border_color=accent, border_pt=0.75)
+        add_rect(slide, kx, Inches(1.76), kw, Inches(0.92), fill_color=PLACEHOLDER_BG, border_color=PLACEHOLDER_BORDER, border_pt=1.25)
         add_textbox(
-            slide, kx + Inches(0.08), Inches(1.33), kw - Inches(0.16), Inches(0.38),
-            text=val, font_name=FONT_TITLE, font_size=19, bold=True, color=NAVY, align=PP_ALIGN.CENTER,
+            slide, kx + Inches(0.06), Inches(1.86), kw - Inches(0.12), Inches(0.38),
+            text=val, font_name=FONT_TITLE, font_size=15.5, bold=True, color=ACCENT_ORANGE, align=PP_ALIGN.CENTER,
         )
         add_textbox(
-            slide, kx + Inches(0.06), Inches(1.74), kw - Inches(0.12), Inches(0.32),
-            text=lbl, font_name=FONT_BODY, font_size=8.6, bold=True, color=DARK_GRAY, align=PP_ALIGN.CENTER,
+            slide, kx + Inches(0.06), Inches(2.28), kw - Inches(0.12), Inches(0.32),
+            text=lbl, font_name=FONT_BODY, font_size=9.5, bold=True, color=NAVY, align=PP_ALIGN.CENTER,
         )
 
-    # Native Editable Clustered Column Chart
-    chart_data = CategoryChartData()
-    chart_data.categories = ["Analyst (n=5)", "Mid-Level (n=5)", "Senior (n=5)", "Overall (n=15)"]
-    chart_data.add_series("Without RAG (Raw)", (3.90, 3.90, 4.16, 3.99))
-    chart_data.add_series("With Skill-RAG + Router", (4.44, 4.68, 4.56, 4.56))
+    # Highlighted Editable Placeholder Table
+    tbl_shape = slide.shapes.add_table(5, 5, int(LM), int(Inches(2.84)), int(left_w), int(Inches(2.70)))
+    tbl = tbl_shape.table
+    for ci, w in enumerate([Inches(1.50), Inches(1.05), Inches(1.25), Inches(1.10), Inches(1.65)]):
+        tbl.columns[ci].width = w
 
-    chart_shape = slide.shapes.add_chart(
-        XL_CHART_TYPE.COLUMN_CLUSTERED, int(LM), int(Inches(2.24)), int(left_w), int(Inches(3.22)), chart_data
-    )
-    chart = chart_shape.chart
-    chart.has_legend = True
-    chart.legend.position = XL_LEGEND_POSITION.BOTTOM
-    chart.legend.include_in_layout = False
-    chart.legend.font.name = FONT_BODY
-    chart.legend.font.size = Pt(9.5)
+    for ci, h in enumerate(["Cohort", "Queries (n)", "RAG Wins", "Raw Wins", "Ties / Notes"]):
+        style_table_cell(tbl.cell(0, ci), h, font_size=10.0, bold=True, color=WHITE, fill_color=NAVY, align=PP_ALIGN.CENTER if ci > 0 else PP_ALIGN.LEFT)
+        set_cell_borders(tbl.cell(0, ci), "051C2C", "6")
 
-    plot = chart.plots[0]
-    plot.gap_width = 90
-    plot.has_data_labels = True
-    data_labels = plot.data_labels
-    data_labels.font.name = FONT_BODY
-    data_labels.font.size = Pt(9)
-    data_labels.font.bold = True
-    data_labels.font.color.rgb = DARK_GRAY
-    data_labels.number_format = "0.00"
+    cohorts = ["Analyst", "Mid-Level", "Senior", "Total / Overall"]
+    for ri, coh in enumerate(cohorts, start=1):
+        is_tot = (ri == 4)
+        style_table_cell(tbl.cell(ri, 0), coh, font_size=10.0, bold=is_tot, color=NAVY, fill_color=BG_GRAY if is_tot else WHITE)
+        set_cell_borders(tbl.cell(ri, 0), "D46A00", "6")
+        for ci in range(1, 5):
+            style_table_cell(
+                tbl.cell(ri, ci), "[TBD]", font_size=10.0, bold=True,
+                color=ACCENT_ORANGE, fill_color=PLACEHOLDER_BG, align=PP_ALIGN.CENTER,
+            )
+            set_cell_borders(tbl.cell(ri, ci), "D46A00", "6")
 
-    plot.series[0].format.fill.solid()
-    plot.series[0].format.fill.fore_color.rgb = ACCENT_ORANGE
-    plot.series[1].format.fill.solid()
-    plot.series[1].format.fill.fore_color.rgb = ACCENT_GREEN
-
-    val_axis = chart.value_axis
-    val_axis.minimum_scale = 0.0
-    val_axis.maximum_scale = 5.0
-    val_axis.major_unit = 1.0
-    val_axis.tick_labels.font.name = FONT_BODY
-    val_axis.tick_labels.font.size = Pt(9)
-    cat_axis = chart.category_axis
-    cat_axis.tick_labels.font.name = FONT_BODY
-    cat_axis.tick_labels.font.size = Pt(9.5)
-
-    # Governance note below chart
     add_textbox(
-        slide, LM, Inches(5.52), left_w, Inches(0.68),
-        text=(
-            "Screening Ref Only (RAG_vs_Raw_Benchmark.xlsx, 1–5 scale): Largest uplift on build tasks "
-            "(ENFORCE_SKILL: 4.51 vs. 3.67, +0.84; REFERENCE_ONLY: 2/2 wins). Chart is natively editable — "
-            "replace with live human actuary scores exported from Zero-Leak Blind Arena."
-        ),
-        font_name=FONT_BODY, font_size=8.8, italic=True, color=MED_GRAY, margin_lr=0.0,
+        slide, LM, Inches(5.64), left_w, Inches(0.50),
+        text="How to update: Run queries in Zero-Leak Blind Arena -> Human Database -> Export Excel (.xlsx) and paste final counts above.",
+        font_name=FONT_BODY, font_size=9.5, italic=True, color=MED_GRAY, margin_lr=0.0,
     )
 
-    # Right Top: Diagnostic Learning (2 Raw Wins Fixed)
-    add_rect(slide, right_x, Inches(1.28), right_w, Inches(1.88), fill_color=TINT_ORANGE, border_color=ACCENT_ORANGE, border_pt=0.75)
-    add_rect(slide, right_x, Inches(1.28), right_w, Inches(0.07), fill_color=ACCENT_ORANGE)
+    # Right Top: Already Verified Deterministic CI Gates (100% Real Data)
+    add_rect(slide, right_x, Inches(1.30), right_w, Inches(1.32), fill_color=TINT_GREEN, border_color=ACCENT_GREEN, border_pt=0.75)
+    add_rect(slide, right_x, Inches(1.30), right_w, Inches(0.06), fill_color=ACCENT_GREEN)
     add_textbox(
         slide, right_x + Inches(0.14), Inches(1.40), right_w - Inches(0.28), Inches(0.26),
-        text="What the 2 Raw Wins Taught Us (Fixed in v2.3)",
+        text="Already Verified ($0 Automated CI Gates)",
         font_name=FONT_BODY, font_size=11.5, bold=True, color=NAVY,
     )
     add_bullets(
-        slide, right_x + Inches(0.12), Inches(1.70), right_w - Inches(0.24), Inches(1.40),
+        slide, right_x + Inches(0.12), Inches(1.70), right_w - Inches(0.24), Inches(0.86),
         [
-            ("Q5 (Loss Development, 3.5 vs. 4.5):", "Generic Excel skill lacked triangle LDFs -> fixed by adding dedicated Skill 08 (loss_reserving_triangle_ibnr)."),
-            ("Q12 (Bühlmann-Straub, 4.6 vs. 4.8):", "Old Q&A skill truncated estimators -> fixed with explicit v-hat/a-hat formulas & 2,800-token budget."),
+            ("Routing:", "77/77 disambiguations & 25/25 router gates (100%)."),
+            ("Math & Hygiene:", "16/16 schemas within cap; 19/19 worked math checks."),
         ],
-        font_size=9.5, space_after=4.5,
+        font_size=10.2, space_after=4.0,
+    )
+
+    # Right Middle: Highlighted Placeholder for Qualitative Actuary Feedback
+    add_rect(slide, right_x, Inches(2.76), right_w, Inches(1.34), fill_color=PLACEHOLDER_BG, border_color=PLACEHOLDER_BORDER, border_pt=1.25)
+    add_textbox(
+        slide, right_x + Inches(0.14), Inches(2.84), right_w - Inches(0.28), Inches(0.26),
+        text="Key Qualitative Findings  [UPDATE]",
+        font_name=FONT_BODY, font_size=11.5, bold=True, color=ACCENT_ORANGE,
+    )
+    add_bullets(
+        slide, right_x + Inches(0.12), Inches(3.14), right_w - Inches(0.24), Inches(0.88),
+        [
+            ("[TBD — Strengths]:", "Add top areas where actuaries preferred Skill-RAG."),
+            ("[TBD — Gaps]:", "Add edge cases or skills needing refinement."),
+        ],
+        font_size=10.2, space_after=4.0, lead_color=ACCENT_ORANGE,
     )
 
     # Right Bottom: 3-Step Recommendation
-    add_rect(slide, right_x, Inches(3.30), right_w, Inches(2.88), fill_color=TINT_BLUE, border_color=NAVY, border_pt=0.75)
-    add_rect(slide, right_x, Inches(3.30), right_w, Inches(0.07), fill_color=NAVY)
+    add_rect(slide, right_x, Inches(4.24), right_w, Inches(1.92), fill_color=TINT_BLUE, border_color=NAVY, border_pt=0.75)
+    add_rect(slide, right_x, Inches(4.24), right_w, Inches(0.06), fill_color=NAVY)
     add_textbox(
-        slide, right_x + Inches(0.14), Inches(3.42), right_w - Inches(0.28), Inches(0.26),
-        text="3-Step Implementation Recommendation",
+        slide, right_x + Inches(0.14), Inches(4.34), right_w - Inches(0.28), Inches(0.26),
+        text="Recommended Next Steps",
         font_name=FONT_BODY, font_size=11.5, bold=True, color=NAVY,
     )
     add_bullets(
-        slide, right_x + Inches(0.12), Inches(3.74), right_w - Inches(0.24), Inches(2.38),
+        slide, right_x + Inches(0.12), Inches(4.64), right_w - Inches(0.24), Inches(1.44),
         [
-            ("1. Run 2-Week Blind Human Pilot:", "Have Pricing, Reserving & Reinsurance actuaries score live queries in Zero-Leak Blind Arena and export Human Database (.xlsx/.jsonl)."),
-            ("2. Operationalize Skill Governance:", "Assign named YAML owners & quarterly peer-review dates across all 16 skills; enforce verify_skills_and_tokens.py CI gate."),
-            ("3. Adopt as Team Co-Pilot Standard:", "Deploy zero-backend Studio with mandatory Stage-1 assumption sign-off and on-demand .xlsx/.pptx/SVG builders."),
+            ("1. Complete Blind Pilot:", "Score live queries in Zero-Leak Studio Arena."),
+            ("2. Assign Skill Owners:", "Populate YAML owner & review dates (16 skills)."),
+            ("3. Roll Out Studio:", "Adopt zero-backend Studio with Stage-1 sign-off."),
         ],
-        font_size=9.6, space_after=5.0, bullet_char="",
+        font_size=10.4, space_after=5.0, bullet_char="",
     )
 
     add_takeaway_bar(
         slide,
         "Decision Ask:",
-        "Approve a 2-week blind human-actuary evaluation cohort and designate domain skill owners across the 16 P&C workflows.",
+        "Complete blind human-actuary testing, populate the highlighted metrics above, and confirm go-live skill owners.",
     )
-    add_footer(slide, "Source: pre-work/RAG_vs_Raw_Benchmark (1).xlsx (15-query blind screening) & verify_skills_and_tokens.py (v2.3)", 4, total)
+    add_footer(slide, "Source: Zero-Leak Blind Arena (Human Database export pending) & verify_skills_and_tokens.py (v2.3)", 4, total)
 
 
 # =============================================================================
-# SLIDE 5 — APPENDIX DIVIDER
+# SLIDE 5 — LIGHT-MODE APPENDIX DIVIDER
 # =============================================================================
 def build_slide_5_appendix_divider(prs: Presentation) -> None:
     slide = prs.slides.add_slide(prs.slide_layouts[6])
-    set_slide_bg(slide, NAVY)
+    set_slide_bg(slide, WHITE)
 
-    add_rect(slide, Inches(0.0), Inches(0.0), Inches(0.24), Inches(7.5), fill_color=ACCENT_BLUE)
+    add_rect(slide, Inches(0.0), Inches(0.0), Inches(0.20), Inches(7.5), fill_color=NAVY)
     add_textbox(
-        slide, Inches(0.95), Inches(0.90), Inches(11.4), Inches(0.32),
-        text="TECHNICAL APPENDIX", font_name=FONT_BODY, font_size=12, bold=True, color=MUTED_ICE,
+        slide, Inches(0.95), Inches(0.85), Inches(11.4), Inches(0.30),
+        text="TECHNICAL APPENDIX", font_name=FONT_BODY, font_size=12, bold=True, color=ACCENT_BLUE,
     )
     add_textbox(
-        slide, Inches(0.95), Inches(1.30), Inches(11.4), Inches(0.85),
+        slide, Inches(0.95), Inches(1.22), Inches(11.4), Inches(0.75),
         text="Pipeline Architecture Deep-Dive",
-        font_name=FONT_TITLE, font_size=36, bold=True, color=WHITE,
+        font_name=FONT_TITLE, font_size=34, bold=True, color=NAVY,
     )
     add_textbox(
-        slide, Inches(0.95), Inches(2.15), Inches(11.2), Inches(0.55),
-        text="Intuitive Approach, Mathematical Formulation, Implementation Details & Design Rationale for Every Pipeline Stage",
-        font_name=FONT_BODY, font_size=15, color=LIGHT_ICE,
+        slide, Inches(0.95), Inches(2.00), Inches(11.2), Inches(0.45),
+        text="Intuitive approach, mathematical formulation, implementation, and selection rationale for each stage",
+        font_name=FONT_BODY, font_size=15, color=DARK_GRAY,
     )
-    add_hline(slide, Inches(0.95), Inches(2.85), Inches(11.4), color=RULE_NAVY, thickness_pt=1.5)
+    add_hline(slide, Inches(0.95), Inches(2.62), Inches(11.4), color=NAVY, thickness_pt=1.5)
 
     roadmap = [
-        ("A1", "Stage 0 — 3-Block Skill Schema, Token Budgets & Offline Indexing (ingest.py)"),
-        ("A2", "Stage 1A — Sparse Lexical Retrieval ($0 TF-IDF, Asymmetric Sim, Negative Triggers & Anchors)"),
-        ("A3", "Stage 1B & 1C — Dense Semantic Embeddings, Calibration & Hybrid RRF Fusion"),
-        ("A4", "Stage 2 — Pre-Flight Skill-Need Router & Dual Deterministic Regex Guards"),
-        ("A5", "Stage 3 — Two-Stage Execution, Browser-Native Builders & Zero-Leak Blind Arena"),
-        ("A6", "Complete 16-Skill Actuarial Registry (v2.3) & Automated Verification Scorecard"),
+        ("A1", "Stage 0 — 3-Block Skill Schema, Token Caps & Offline Indexing"),
+        ("A2", "Stage 1A — Sparse Lexical Retrieval ($0 TF-IDF, Asymmetric Sim & Anchors)"),
+        ("A3", "Stage 1B & 1C — Dense Semantic Embeddings & Hybrid RRF Fusion"),
+        ("A4", "Stage 2 — Pre-Flight Skill-Need Router & Deterministic Regex Guards"),
+        ("A5", "Stage 3 — Two-Stage Execution, Native Builders & Zero-Leak Blind Arena"),
+        ("A6", "Complete 16-Skill Actuarial Registry (v2.3) & CI Verification Scorecard"),
     ]
     for idx, (code, label) in enumerate(roadmap):
-        ry = Inches(3.15) + idx * Inches(0.62)
-        add_rect(slide, Inches(0.95), ry, Inches(0.65), Inches(0.46), fill_color=ACCENT_BLUE)
+        ry = Inches(2.96) + idx * Inches(0.64)
+        add_rect(slide, Inches(0.95), ry, Inches(0.66), Inches(0.48), fill_color=NAVY)
         add_textbox(
-            slide, Inches(0.95), ry + Inches(0.06), Inches(0.65), Inches(0.34),
+            slide, Inches(0.95), ry + Inches(0.08), Inches(0.66), Inches(0.32),
             text=code, font_name=FONT_BODY, font_size=12, bold=True, color=WHITE, align=PP_ALIGN.CENTER,
         )
-        add_rect(slide, Inches(1.72), ry, Inches(10.63), Inches(0.46), fill_color=NAVY_SOFT, border_color=RULE_NAVY, border_pt=0.5)
+        add_rect(slide, Inches(1.74), ry, Inches(10.61), Inches(0.48), fill_color=BG_GRAY, border_color=LINE_GRAY, border_pt=0.75)
         add_textbox(
-            slide, Inches(1.88), ry + Inches(0.07), Inches(10.3), Inches(0.34),
-            text=label, font_name=FONT_BODY, font_size=12, color=WHITE,
+            slide, Inches(1.92), ry + Inches(0.09), Inches(10.2), Inches(0.32),
+            text=label, font_name=FONT_BODY, font_size=12.5, bold=True, color=NAVY,
         )
 
 
 # =============================================================================
-# SHARED 4-QUADRANT APPENDIX HELPER (A1–A5)
+# SHARED CONCISE 4-QUADRANT APPENDIX HELPER (A1–A5)
 # =============================================================================
 def build_appendix_quadrant_slide(
     prs: Presentation,
@@ -817,30 +757,30 @@ def build_appendix_quadrant_slide(
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     add_action_title(slide, action_title, kicker=kicker)
 
-    gap_x = Inches(0.24)
-    gap_y = Inches(0.18)
+    gap_x = Inches(0.26)
+    gap_y = Inches(0.20)
     qw = (CW - gap_x) / 2
-    qh = Inches(2.36)
-    y_top = Inches(1.26)
+    qh = Inches(2.32)
+    y_top = Inches(1.30)
     y_bot = y_top + qh + gap_y
 
     quads = [
-        (LM, y_top, "1. Intuitive Approach", ACCENT_BLUE, TINT_BLUE, intuitive, FONT_BODY),
-        (LM + qw + gap_x, y_top, "2. Mathematical Approach", NAVY, BG_GRAY, math_lines, FONT_BODY),
-        (LM, y_bot, "3. Implementation Details", ACCENT_GREEN, TINT_GREEN, implementation, FONT_BODY),
-        (LM + qw + gap_x, y_bot, "4. Reasoning for Selection", ACCENT_ORANGE, TINT_ORANGE, reasoning, FONT_BODY),
+        (LM, y_top, "1. Intuitive Approach", ACCENT_BLUE, TINT_BLUE, intuitive),
+        (LM + qw + gap_x, y_top, "2. Mathematical Approach", NAVY, BG_GRAY, math_lines),
+        (LM, y_bot, "3. Implementation", ACCENT_GREEN, TINT_GREEN, implementation),
+        (LM + qw + gap_x, y_bot, "4. Reasoning for Selection", ACCENT_ORANGE, TINT_ORANGE, reasoning),
     ]
-    for qx, qy, qtitle, accent, tint, items, fname in quads:
+    for qx, qy, qtitle, accent, tint, items in quads:
         add_rect(slide, qx, qy, qw, qh, fill_color=WHITE, border_color=LINE_GRAY, border_pt=0.75)
         add_rect(slide, qx, qy, qw, Inches(0.06), fill_color=accent)
-        add_rect(slide, qx, qy + Inches(0.06), qw, Inches(0.32), fill_color=tint)
+        add_rect(slide, qx, qy + Inches(0.06), qw, Inches(0.34), fill_color=tint)
         add_textbox(
-            slide, qx + Inches(0.12), qy + Inches(0.10), qw - Inches(0.24), Inches(0.24),
-            text=qtitle, font_name=FONT_BODY, font_size=11, bold=True, color=NAVY,
+            slide, qx + Inches(0.14), qy + Inches(0.11), qw - Inches(0.28), Inches(0.24),
+            text=qtitle, font_name=FONT_BODY, font_size=11.5, bold=True, color=NAVY,
         )
         add_bullets(
-            slide, qx + Inches(0.10), qy + Inches(0.44), qw - Inches(0.20), qh - Inches(0.50),
-            items, font_size=9.5, space_after=3.5, font_name=fname,
+            slide, qx + Inches(0.12), qy + Inches(0.48), qw - Inches(0.24), qh - Inches(0.54),
+            items, font_size=10.5, space_after=6.0,
         )
 
     add_takeaway_bar(slide, takeaway_lead, takeaway_text)
@@ -848,85 +788,84 @@ def build_appendix_quadrant_slide(
 
 
 # =============================================================================
-# SLIDE 11 — APPENDIX A6: COMPLETE 16-SKILL REGISTRY & VERIFICATION SCORECARD
+# SLIDE 11 — APPENDIX A6: 16-SKILL REGISTRY & VERIFICATION SCORECARD
 # =============================================================================
 def build_slide_11_registry(prs: Presentation, total: int) -> None:
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     add_action_title(
         slide,
-        "All 16 v2.3 actuarial skills pass schema, token-budget, routing, and worked-example arithmetic gates",
-        kicker="Appendix A6 | Complete 16-Skill Registry & Verification Scorecard",
+        "All 16 v2.3 actuarial skills pass schema, budget, routing, and worked-example math gates",
+        kicker="Appendix A6 | 16-Skill Registry & Verification Scorecard",
     )
 
     left_skills = [
-        ("01", "Account Excel Pricing", "On-level exp, trend, basic-limit cap + ILF, (1-V-Q)", "409 / 879"),
-        ("02", "Executive PPT Planner", "Pyramid storyline, zero-plug rate-change waterfalls", "390 / 809"),
-        ("03", "Governed Web Tool", "Lognormal MLE/MoM, Hill SE, S(x)=p_u(u/x)^a, VaR/TVaR", "435 / 872"),
-        ("04", "Policy Slip & Tower", "Peril x Region deductibles, continuity check, ROL", "434 / 867"),
-        ("05", "Loss Run Extractor", "Carrier tie-out, Ex-CWOP severity, SUMIFS tabs", "419 / 751"),
-        ("06", "Excel Rater Lineage", "Quote chain, magic-constant flags, arc elasticity", "430 / 665"),
-        ("07", "P&C Domain Q&A", "Front-loaded BF/CL, Bühlmann-Straub v-hat/a-hat", "402 / 609"),
-        ("08", "Loss Triangles & IBNR", "Vol-weighted INDEX LDFs, CL / BF / Cape Cod IBNR", "403 / 1060"),
+        ("01", "Account Excel Pricing", "On-level exp, trend, cap + ILF, (1-V-Q)", "879"),
+        ("02", "Executive PPT Planner", "Pyramid storyline, zero-plug waterfalls", "809"),
+        ("03", "Governed Web Tool", "MLE/MoM, Hill SE, S(x)=p_u(u/x)^a", "872"),
+        ("04", "Policy Slip & Tower", "Peril deductibles, continuity, ROL", "867"),
+        ("05", "Loss Run Extractor", "Carrier tie-out, Ex-CWOP, SUMIFS", "751"),
+        ("06", "Excel Rater Lineage", "Quote chain, magic flags, elasticity", "665"),
+        ("07", "P&C Domain Q&A", "BF/CL, Bühlmann-Straub v-hat/a-hat", "609"),
+        ("08", "Loss Triangles & IBNR", "INDEX LDFs, CL / BF / Cape Cod", "1060"),
     ]
     right_skills = [
-        ("09", "Portfolio Rate Indication", "Parallelogram CRLF, W&M R_comp, Var Perm & PLR", "397 / 1069"),
-        ("10", "Reinsurance XoL Treaty", "Leveraged ground-up burn (+65.0%), ILF, reinst ROL", "418 / 1093"),
-        ("11", "GLM & Retention Opt", "Log-link exp(beta), Double-Lift, OB, logit margin", "415 / 1046"),
-        ("12", "Portfolio RARC & AvE", "Lloyd's RARC bridge, centered mix-shift, AvE", "420 / 1093"),
-        ("13", "Nat Cat OEP/AEP PML", "10k-yr YLT OEP/AEP, TVaR sub-additivity, Net Loss", "394 / 1097"),
-        ("14", "IFRS 17 PAA/GMM Val", "LRC, onerous LC, discounted LIC BEL, Lognormal RA", "436 / 851"),
-        ("15", "ASOP 23 Data Audit", "Pro-rata day-count earned exp, orphan & GL tie-out", "422 / 1023"),
-        ("16", "Non-Tech Stakeholder", "Headline-first, jargon table, range & after-tax", "409 / 955"),
+        ("09", "Portfolio Rate Indication", "CRLF, W&M R_comp, Var Perm & PLR", "1069"),
+        ("10", "Reinsurance XoL Treaty", "Leveraged burn (+65%), ILF, reinst ROL", "1093"),
+        ("11", "GLM & Retention Opt", "Log-link, Double-Lift, OB, logit margin", "1046"),
+        ("12", "Portfolio RARC & AvE", "Lloyd's RARC, centered mix-shift, AvE", "1093"),
+        ("13", "Nat Cat OEP/AEP PML", "10k YLT, TVaR sub-additivity, Net Loss", "1097"),
+        ("14", "IFRS 17 PAA/GMM Val", "LRC, onerous LC, BEL, Lognormal RA", "851"),
+        ("15", "ASOP 23 Data Audit", "Day-count earned exp, orphan & GL", "1023"),
+        ("16", "Non-Tech Stakeholder", "Headline-first, jargon table, after-tax", "955"),
     ]
 
-    gap = Inches(0.22)
+    gap = Inches(0.24)
     tw = (CW - gap) / 2
 
     for col_idx, data in enumerate((left_skills, right_skills)):
         tx = LM + col_idx * (tw + gap)
-        tshape = slide.shapes.add_table(9, 4, int(tx), int(Inches(1.28)), int(tw), int(Inches(4.02)))
+        tshape = slide.shapes.add_table(9, 4, int(tx), int(Inches(1.30)), int(tw), int(Inches(3.96)))
         tbl = tshape.table
-        widths = [Inches(0.42), Inches(1.65), Inches(2.94), Inches(0.896)]
-        for ci, w in enumerate(widths):
+        for ci, w in enumerate([Inches(0.42), Inches(1.78), Inches(2.96), Inches(0.736)]):
             tbl.columns[ci].width = w
-        for ci, hdr in enumerate(["#", "Skill Name", "Core Encoded Actuarial Math", "Hdr / Tot"]):
-            style_table_cell(tbl.cell(0, ci), hdr, font_size=8.8, bold=True, color=WHITE, fill_color=NAVY)
+        for ci, hdr in enumerate(["#", "Skill Name", "Core Encoded Math", "Tokens"]):
+            style_table_cell(tbl.cell(0, ci), hdr, font_size=9.5, bold=True, color=WHITE, fill_color=NAVY)
             set_cell_borders(tbl.cell(0, ci), "051C2C", "6")
         for ri, (num, name, math_s, tok) in enumerate(data, start=1):
             bg = WHITE if ri % 2 == 1 else ROW_ALT
-            style_table_cell(tbl.cell(ri, 0), num, font_size=8.5, bold=True, color=NAVY, fill_color=bg, align=PP_ALIGN.CENTER)
-            style_table_cell(tbl.cell(ri, 1), name, font_size=8.5, bold=True, color=NAVY, fill_color=bg)
-            style_table_cell(tbl.cell(ri, 2), math_s, font_size=8.3, color=DARK_GRAY, fill_color=bg)
-            style_table_cell(tbl.cell(ri, 3), tok, font_size=8.2, color=MED_GRAY, fill_color=bg, align=PP_ALIGN.RIGHT, font_name=FONT_MONO)
+            style_table_cell(tbl.cell(ri, 0), num, font_size=9.0, bold=True, color=NAVY, fill_color=bg, align=PP_ALIGN.CENTER)
+            style_table_cell(tbl.cell(ri, 1), name, font_size=9.0, bold=True, color=NAVY, fill_color=bg)
+            style_table_cell(tbl.cell(ri, 2), math_s, font_size=8.8, color=DARK_GRAY, fill_color=bg)
+            style_table_cell(tbl.cell(ri, 3), tok, font_size=8.8, color=MED_GRAY, fill_color=bg, align=PP_ALIGN.RIGHT, font_name=FONT_MONO)
             for ci in range(4):
-                set_cell_borders(tbl.cell(ri, ci), "CCCCCC", "4")
+                set_cell_borders(tbl.cell(ri, ci), "D0D7DE", "4")
 
-    # Verification Scorecard Strip (5 KPI Pills)
+    # 5 Clean CI Verification Pills
     pills = [
-        ("16 / 16", "Schemas & Caps Pass\n(<=440 / <=1,100 tok)"),
-        ("77 / 77", "Top-1 Disambiguation\n(100.0% Accuracy)"),
-        ("25 / 25", "Pre-Flight Router Gates\n(100.0% Accuracy)"),
-        ("5 / 5", "Hybrid RRF Unit Tests\n(Synonym & OOD)"),
-        ("19 / 19", "Worked-Example Math\nChecks Verified"),
+        ("16 / 16", "Schemas & Caps Pass"),
+        ("77 / 77", "Top-1 Disambiguation"),
+        ("25 / 25", "Pre-Flight Router Gates"),
+        ("5 / 5", "Hybrid RRF Unit Tests"),
+        ("19 / 19", "Worked Math Checks"),
     ]
-    pgap = Inches(0.14)
+    pgap = Inches(0.16)
     pw = (CW - 4 * pgap) / 5
     for i, (big, sub) in enumerate(pills):
         px = LM + i * (pw + pgap)
-        add_rect(slide, px, Inches(5.46), pw, Inches(0.74), fill_color=TINT_GREEN, border_color=ACCENT_GREEN, border_pt=0.75)
+        add_rect(slide, px, Inches(5.44), pw, Inches(0.72), fill_color=TINT_GREEN, border_color=ACCENT_GREEN, border_pt=0.75)
         add_textbox(
-            slide, px + Inches(0.06), Inches(5.49), pw - Inches(0.12), Inches(0.28),
-            text=big, font_name=FONT_TITLE, font_size=15, bold=True, color=ACCENT_GREEN, align=PP_ALIGN.CENTER,
+            slide, px + Inches(0.06), Inches(5.48), pw - Inches(0.12), Inches(0.32),
+            text=big, font_name=FONT_TITLE, font_size=16, bold=True, color=ACCENT_GREEN, align=PP_ALIGN.CENTER,
         )
         add_textbox(
-            slide, px + Inches(0.06), Inches(5.78), pw - Inches(0.12), Inches(0.38),
-            text=sub, font_name=FONT_BODY, font_size=8.2, bold=True, color=NAVY, align=PP_ALIGN.CENTER,
+            slide, px + Inches(0.06), Inches(5.82), pw - Inches(0.12), Inches(0.28),
+            text=sub, font_name=FONT_BODY, font_size=9.2, bold=True, color=NAVY, align=PP_ALIGN.CENTER,
         )
 
     add_takeaway_bar(
         slide,
-        "Zero-Cost CI Governance:",
-        "Every PR runs verify_skills_and_tokens.py at $0 API cost — blocking formula regressions, token-budget bloat, or routing drift before merge.",
+        "Zero-Cost CI:",
+        "Every PR runs verify_skills_and_tokens.py at $0 API cost — blocking formula, budget, or routing regressions before merge.",
     )
     add_footer(slide, "Source: pre-work/scripts/verify_skills_and_tokens.py (v2.3) & pre-work/skills/01..16_*.md", 11, total)
 
@@ -943,165 +882,145 @@ def build_deck() -> Path:
     build_slide_3_solution(prs, total)
     build_slide_4_blind_results(prs, total)
 
-    # Appendix Divider + 6 Technical Deep-Dive Slides
+    # Light-Mode Appendix Divider + 6 Concise Deep-Dive Slides
     build_slide_5_appendix_divider(prs)
 
-    # Slide 6 — A1: Stage 0 Offline Indexing
+    # Slide 6 — A1: Stage 0
     build_appendix_quadrant_slide(
         prs, 6, total,
         kicker="Appendix A1 | Stage 0: Skill Library & Offline Indexing",
-        action_title="Stage 0 compiles 16 versioned Markdown skills into a $0 static JSON index with strict token hygiene",
+        action_title="Stage 0 compiles 16 Markdown skills into a $0 static JSON index with strict token caps",
         intuitive=[
-            ("Handbook metaphor:", "Instead of stuffing 16 manuals into every prompt, the assistant opens only the single chapter needed."),
-            ("3-Block progressive layout:", "YAML Index Header (routing metadata) -> Stage 1 Intake Gate (questions) -> Stage 2 Blueprint (formulas & checks)."),
-            ("Human-readable governance:", "Each skill is plain Markdown with named owner, peer-review date, and ASOP/CAS sources."),
+            ("One chapter at a time:", "Loads only the matched actuarial playbook instead of stuffing 16 manuals."),
+            ("3-Block structure:", "YAML Header (routing) -> Stage 1 (intake gate) -> Stage 2 (formulas & checks)."),
         ],
         math_lines=[
-            ("Smoothed IDF (N = 16 skills):", "IDF(t) = ln((1 + 16) / (1 + df(t))) + 1.0"),
-            ("BPE Token Estimator:", "tok(x) = max(round(1.33 * words), round(chars / 4.2))"),
-            ("Hard Hygiene Caps:", "YAML Header <= 440 tok; Stage 1 <= 320 tok; Stage 1 + 2 <= 1,100 tok."),
-            ("Turn-1 Context Savings:", "71%–88% smaller prompt on Turn 1 vs. loading full Stage 1+2 payload."),
+            ("Smoothed IDF (N=16):", "IDF(t) = ln((1 + 16) / (1 + df(t))) + 1.0"),
+            ("Token Estimator:", "tok(x) = max(round(1.33 * words), round(chars / 4.2))"),
+            ("Hard Caps:", "YAML <= 440 | Stage 1 <= 320 | Stage 1+2 <= 1,100 tok."),
         ],
         implementation=[
-            ("Indexer (ingest.py):", "Parses skills/01..16_*.md + prompts/00_common_orchestrator.md -> app/index/skill_index.json (< 70 ms, $0)."),
-            ("CI Verifier:", "verify_skills_and_tokens.py enforces schema keys, no-code hygiene, token caps, and 19/19 worked-example math checks."),
-            ("Dual-Parity Runtime:", "Identical JSON index powers both Python server (rag_engine.py) and browser Studio (standalone_studio.html)."),
+            ("ingest.py:", "Builds app/index/skill_index.json offline in < 70 ms at $0 cost."),
+            ("CI Verifier:", "Checks 16 schemas, no-code hygiene, budgets & 19 worked math examples."),
         ],
         reasoning=[
-            ("Beats hosted vector DBs at 16–50 skills:", "Eliminates ChromaDB/Pinecone servers, Docker drift, and cold-start failures."),
-            ("Deterministic Git PR review:", "Actuaries review skill formula edits directly in Git diffs; CI blocks math or budget regressions."),
-            ("Portable & air-gap safe:", "Static JSON embeds directly into a single HTML file that runs offline in any corporate browser."),
+            ("Zero vector-DB ops:", "Static JSON avoids ChromaDB/Pinecone servers at 16–50 skills."),
+            ("Git-native review:", "Actuaries review formula edits in PR diffs; runs offline in browsers."),
         ],
-        takeaway_lead="Why Stage 0 Matters:",
-        takeaway_text="Strict 3-block token caps and automated worked-example math checks turn institutional actuarial standards into version-controlled software.",
-        source_text="Source: pre-work/app/ingest.py, pre-work/SKILL_SCHEMA_SPEC.md, pre-work/scripts/verify_skills_and_tokens.py",
+        takeaway_lead="Why Stage 0:",
+        takeaway_text="Strict token caps and automated math checks turn actuarial standards into version-controlled software.",
+        source_text="Source: pre-work/app/ingest.py, pre-work/SKILL_SCHEMA_SPEC.md, verify_skills_and_tokens.py",
     )
 
-    # Slide 7 — A2: Stage 1A Sparse Lexical Retrieval
+    # Slide 7 — A2: Stage 1A
     build_appendix_quadrant_slide(
         prs, 7, total,
         kicker="Appendix A2 | Stage 1A: Sparse Lexical Retrieval ($0 Tier)",
-        action_title="Stage 1A delivers < 2 ms acronym precision using asymmetric TF-IDF, negative triggers, and domain anchors",
+        action_title="Stage 1A achieves < 2 ms acronym precision via asymmetric TF-IDF, negative triggers, and anchors",
         intuitive=[
-            ("Exact actuarial vocabulary:", "Catches specialist terms (IBNR, CRLF, XoL, RARC, OEP/AEP, IFRS 17, ASOP 23) that generic embeddings blur."),
-            ("Contrastive guardrails:", "Each skill lists negative_triggers so look-alike terms (e.g., 'Excel') do not collide across pricing, reserving, and rater audits."),
-            ("Short-query fairness:", "Asymmetric length damping prevents concise 8-word user queries from losing score against detailed headers."),
+            ("Exact P&C terms:", "Matches specialist acronyms (IBNR, CRLF, XoL, RARC, IFRS 17, ASOP 23)."),
+            ("Contrastive guardrails:", "Negative triggers prevent look-alike collisions (e.g., generic 'Excel')."),
         ],
         math_lines=[
-            ("TF-IDF Feature Weight:", "w(t) = (1 + ln(tf(t))) * IDF(t) over stemmed unigrams + adjacent bigrams."),
-            ("Asymmetric Containment:", "asym(q, d) = (q . d) / (||q||_2 * ||d||_2^0.55)  [0.55 damped doc norm]."),
-            ("Contrastive Lexical Score:", "S_lex = clip((asym_pos - 0.30 * asym_neg) * 0.72 + AnchorBoost, 0, 0.98)."),
-            ("Anchor Boosts:", "AnchorBoost = 0.38 + 0.08 * min(2, hits - 1); +0.36 pure-theory Q&A boost."),
+            ("Asymmetric Sim:", "asym(q, d) = (q . d) / (||q||_2 * ||d||_2^0.55)  [damped doc norm]."),
+            ("Contrastive Score:", "S_lex = clip((asym_pos - 0.30*asym_neg)*0.72 + AnchorBoost, 0, 0.98)."),
+            ("Anchor Boost:", "+0.38 to +0.54 on domain anchors (+0.36 for pure theory Q&A)."),
         ],
         implementation=[
-            ("Dual-Parity Code:", "Implemented identically in SkillRAGEngine.evaluate_query() (Python) and routeQueryLocally() (JS)."),
-            ("Performance:", "< 2 ms execution latency, $0 API cost, 100% deterministic across runs."),
-            ("Deferral Rules:", "Generic Excel modeling defers when specialized anchors (e.g., triangle, XoL, IFRS 17, GLM) fire."),
+            ("Dual Parity:", "Identical logic in rag_engine.py (Python) and build_standalone.py (JS)."),
+            ("Speed & Cost:", "< 2 ms latency, $0 API cost, 100% deterministic & air-gap safe."),
         ],
         reasoning=[
-            ("Why asymmetric norm (0.55)?", "Standard cosine normalizes by ||d||_2^1.0, unfairly penalizing rich skill headers vs. short queries."),
-            ("Why negative triggers?", "Reduces false positives by 0.30 * asym_neg when two skills share high-frequency words like 'Excel' or 'loss'."),
-            ("Why keep a $0 lexical tier?", "Guarantees instant offline routing and anchors hybrid fusion when dense embeddings are unavailable."),
+            ("Fixes short queries:", "0.55 norm damping stops 8-word prompts losing to long headers."),
+            ("Blocks collisions:", "Negative triggers + anchors separate overlapping Excel/loss workflows."),
         ],
-        takeaway_lead="Why Stage 1A Matters:",
-        takeaway_text="Achieves 77/77 (100%) Top-1 disambiguation at $0 API cost and < 2 ms latency before any embedding or router LLM is called.",
-        source_text="Source: pre-work/app/rag_engine.py, pre-work/app/build_standalone.py, pre-work/docs/TECHNICAL_ARCHITECTURE.md Sec 4",
+        takeaway_lead="Why Stage 1A:",
+        takeaway_text="Delivers 77/77 (100%) Top-1 skill disambiguation at $0 cost before any LLM or embedding call.",
+        source_text="Source: pre-work/app/rag_engine.py, pre-work/docs/TECHNICAL_ARCHITECTURE.md Sec 4",
     )
 
-    # Slide 8 — A3: Stage 1B & 1C Dense Embeddings & Hybrid RRF Fusion
+    # Slide 8 — A3: Stage 1B & 1C
     build_appendix_quadrant_slide(
         prs, 8, total,
-        kicker="Appendix A3 | Stage 1B & 1C: Dense Embeddings & Hybrid RRF Fusion",
-        action_title="Stage 1B/1C rescues zero-keyword paraphrases via calibrated cosine similarity, k=60 RRF, and a 0.32 floor",
+        kicker="Appendix A3 | Stage 1B & 1C: Dense Embeddings & Hybrid RRF",
+        action_title="Stage 1B/1C rescues zero-keyword paraphrases with calibrated cosine, k=60 RRF, and a 0.32 floor",
         intuitive=[
-            ("Meaning over exact words:", "Dense embeddings match paraphrases with zero shared terms (e.g., 'retention & exclusions' -> Policy Slip Analyzer)."),
-            ("Rank + score consensus:", "Reciprocal Rank Fusion (RRF) rewards skills ranked high by BOTH lexical and semantic engines."),
-            ("Confidence floor safety:", "Weak matches below 0.32 fall back to general Q&A unless the top skill clearly dominates #2 by >= 1.75x."),
+            ("Paraphrase rescue:", "Embeddings match meaning even when users share zero keywords with a skill."),
+            ("Floor & dominance:", "Weak scores (< 0.32) fall back to Q&A unless #1 beats #2 by >= 1.75x."),
         ],
         math_lines=[
-            ("Calibrated Dense Cosine:", "S_sem = clip((cos(q, d) - 0.35) / 0.55, 0.0, 0.98)."),
-            ("Weighted RRF (k = 60):", "RRF_norm = min(1.0, 61 * [0.45/(60 + r_lex) + 0.55/(60 + r_sem)])."),
-            ("Hybrid Linear Fusion:", "S_hybrid = min(0.98, 0.40*S_lex + 0.40*S_sem + 0.20*RRF_norm)."),
-            ("Fallback Floor & Dominance:", "Route to Q&A if top < 0.32 AND NOT (top >= 0.18 and top >= 1.75 * runner_up)."),
+            ("Calibrated Cosine:", "S_sem = clip((cos(q, d) - 0.35) / 0.55, 0.0, 0.98)."),
+            ("Weighted RRF (k=60):", "RRF_norm = min(1, 61 * [0.45/(60+r_lex) + 0.55/(60+r_sem)])."),
+            ("Hybrid Fusion:", "S_hybrid = min(0.98, 0.40*S_lex + 0.40*S_sem + 0.20*RRF_norm)."),
         ],
         implementation=[
-            ("Lazy Session Cache:", "Batches 16 skill summaries once; each live query sends 1 vector request (8s timeout) across 5 supported endpoints."),
-            ("4 Selectable Modes:", "hybrid_rrf (default), lexical_only, semantic_only, llm_full_catalog — plus live weight presets in UI."),
-            ("Graceful Auto-Fallback:", "Providers without browser embeddings (Anthropic, Groq, DeepSeek) auto-route via Lexical + Full-Catalog (All-16) Router."),
+            ("Session Cache:", "Embeds 16 skills once; 1 query vector/run (8s timeout) across 5 APIs."),
+            ("Auto-Fallback:", "Anthropic/Groq/DeepSeek auto-route via Lexical + All-16 Router."),
         ],
         reasoning=[
-            ("Why hybrid over single-mode?", "Pure embeddings blur actuarial acronyms; pure lexical misses paraphrases — fusion captures both."),
-            ("Why k = 60 RRF + linear blend?", "RRF stabilizes score-scale differences across Gemini/OpenAI/Mistral embeddings while linear blend preserves confidence margins."),
-            ("Why 0.32 floor + 1.75x rule?", "Prevents weak noise matches from forcing a builder skill on out-of-domain or conceptual prompts."),
+            ("Best of both:", "Lexical nails acronyms; dense embeddings rescue paraphrases."),
+            ("Cross-model stability:", "k=60 RRF normalizes scale drift across Gemini, OpenAI & Mistral."),
         ],
-        takeaway_lead="Why Stage 1B/1C Matters:",
-        takeaway_text="Combines exact P&C acronym precision with paraphrase recall, verified 5/5 on synonym rescue, acronym precision, and OOD rejection.",
-        source_text="Source: pre-work/app/rag_engine.py (compute_hybrid_fusion), pre-work/docs/TECHNICAL_ARCHITECTURE.md Sec 5–6",
+        takeaway_lead="Why Stage 1B/1C:",
+        takeaway_text="Balances acronym precision with semantic recall; verified 5/5 on synonym rescue and OOD rejection.",
+        source_text="Source: pre-work/app/rag_engine.py (compute_hybrid_fusion), TECHNICAL_ARCHITECTURE.md Sec 5–6",
     )
 
-    # Slide 9 — A4: Stage 2 Pre-Flight Skill-Need Router & Dual Regex Guards
+    # Slide 9 — A4: Stage 2
     build_appendix_quadrant_slide(
         prs, 9, total,
-        kicker="Appendix A4 | Stage 2: Pre-Flight Skill-Need Router & Safety Guards",
-        action_title="Stage 2 pairs a fast Router LLM with deterministic regex vetoes to eliminate 'When Skills Harm' hijacking",
+        kicker="Appendix A4 | Stage 2: Pre-Flight Router & Safety Guards",
+        action_title="Stage 2 pairs a fast Router LLM with deterministic regex vetoes to stop template hijacking",
         intuitive=[
-            ("Senior actuary triage desk:", "Decides BEFORE generation whether a prompt wants a built file, onboarding guidance, or pure theory Q&A."),
-            ("Prevents template hijacking:", "'How do I understand our new rater?' gets REFERENCE_ONLY advice instead of an unrequested HTML app."),
-            ("Full UI transparency:", "Every verdict exposes the exact router prompt, raw LLM JSON output, and active regex flags in the Studio."),
+            ("Triage before build:", "Separates build requests from onboarding/sign-off and pure theory Q&A."),
+            ("Full trace in UI:", "Exposes exact router prompt, raw JSON verdict, and active regex flags."),
         ],
         math_lines=[
-            ("Step 1 — Router LLM Verdict:", "Evaluates Top-3 (or All-16) Purpose + When NOT to enforce -> JSON {decision, skill_id, reason}."),
-            ("Step 2 — Deterministic Veto:", "IF decision == ENFORCE_SKILL AND (ONBOARD_OR_GOV OR PURE_THEORY_QA) AND NOT EXPLICIT_DELIVERABLE -> override."),
-            ("Step 3 — Target Normalization:", "NO_SKILL_NEEDED -> actuarial_domain_qa; REFERENCE_ONLY -> top non-Q&A builder skill."),
-            ("Step 4 — Timeout Fallback:", "On 10s timeout or non-JSON output -> deterministic classifySkillNeedLocally()."),
+            ("1. LLM Verdict:", "Evaluates Top-3 (or All-16) Purpose + When NOT -> JSON decision."),
+            ("2. Regex Veto:", "Overrides ENFORCE_SKILL if ONBOARD/THEORY matches without DELIVERABLE."),
+            ("3. Safe Fallback:", "10s timeout or invalid JSON falls back to local deterministic rules."),
         ],
         implementation=[
-            ("Fast Router Budget:", "runPreFlightRouterLLM() uses maxOutputTokens: 350 and 10s AbortController timeout (~250–600 ms)."),
-            ("3 Regex Guard Sets:", "ONBOARD_OR_GOVERNANCE_REGEX, PURE_THEORY_QA_REGEX, and EXPLICIT_DELIVERABLE_REGEX (synced Python/JS)."),
-            ("Verified Accuracy:", "25/25 (100%) Pre-Flight Router gate tests pass across all 3 lanes (ENFORCE / REFERENCE / NO_SKILL)."),
+            ("Fast Router:", "runPreFlightRouterLLM() — maxOutputTokens: 350, 10s timeout (~350 ms)."),
+            ("Verified Gate:", "25/25 (100%) router-gate tests pass across all 3 lanes."),
         ],
         reasoning=[
-            ("Why not LLM-only router?", "Fast LLMs occasionally over-trigger ENFORCE_SKILL on exploratory prompts containing words like 'rater' or 'IFRS 17'."),
-            ("Why not regex-only router?", "Regex alone misses nuanced user intent and multi-clause requests across 16 specialized domains."),
-            ("Why LLM + deterministic veto?", "Combines semantic nuance with hard safety bounds — zero false-positive template hijacks in testing."),
+            ("Beats LLM-only:", "Prevents fast models from over-triggering templates on exploratory asks."),
+            ("Beats regex-only:", "Captures nuanced multi-clause intent while keeping a hard safety net."),
         ],
-        takeaway_lead="Why Stage 2 Matters:",
-        takeaway_text="Solves the #1 production failure mode of skill-based RAG ('When Skills Harm') with 100% verified routing precision.",
-        source_text="Source: pre-work/app/rag_engine.py, pre-work/app/build_standalone.py, pre-work/docs/TECHNICAL_ARCHITECTURE.md Sec 7",
+        takeaway_lead="Why Stage 2:",
+        takeaway_text="Eliminates 'When Skills Harm' hijacking with 100% verified precision across 25 boundary tests.",
+        source_text="Source: pre-work/app/rag_engine.py, pre-work/docs/TECHNICAL_ARCHITECTURE.md Sec 7",
     )
 
-    # Slide 10 — A5: Stage 3 Two-Stage Execution, Native Builders & Blind Arena
+    # Slide 10 — A5: Stage 3
     build_appendix_quadrant_slide(
         prs, 10, total,
-        kicker="Appendix A5 | Stage 3: Progressive Execution, Builders & Blind Arena",
-        action_title="Stage 3 enforces upfront assumption sign-off, client-side OOXML/SVG builds, and zero-leak blind testing",
+        kicker="Appendix A5 | Stage 3: Execution, Native Builders & Blind Arena",
+        action_title="Stage 3 enforces assumption sign-off, client-side file builders, and zero-leak blind testing",
         intuitive=[
-            ("No silent actuarial guesses:", "Stage 1 pauses to confirm key assumptions (or flags defaults explicitly if the user asks to proceed immediately)."),
-            ("Real files, not code dumps:", "On-demand builders compile strict JSON into downloadable .xlsx, .pptx, and interactive SVG dependency graphs."),
-            ("Unbiased human validation:", "Zero-Leak Blind Mode hides lane colors, model names, timing, and router badges until the actuary votes."),
+            ("Upfront sign-off:", "Confirms Stage-1 assumptions first (or flags defaults if asked to proceed)."),
+            ("Zero-leak Arena:", "Hides lane colors, model, timing, and router badges until the actuary votes."),
         ],
         math_lines=[
-            ("Generation Budgets:", "2,800 tok chat response (prevents mid-formula truncation); 5,200 tok on-demand JSON artifact build."),
-            ("Zero-Leak Randomization:", "P(Skill-RAG = Slot A) = 0.50 per run; identities locked until vote submission."),
-            ("Orchestrator v1.2 Rules:", "No unrequested code + Proceed-with-defaults + Jurisdiction/reporting basis confirmation."),
-            ("Worked-Example CI:", "19/19 arithmetic checks recompute skill spot-checks in Python (tol <= 0.01–0.1)."),
+            ("Output Budgets:", "2,800 tok chat (anti-truncation); 5,200 tok on-demand JSON build."),
+            ("Blind Randomization:", "P(Skill-RAG = Slot A) = 0.50; locked until vote submission."),
+            ("Orchestrator v1.2:", "No unrequested code + Proceed-with-defaults + Jurisdiction check."),
         ],
         implementation=[
-            ("Single-File Browser Studio:", "standalone_studio.html runs 8 LLM providers directly from browser (sessionStorage keys, shared Stop button)."),
-            ("Pure-JS Native Builders:", "Zero-CDN OOXML .xlsx (live <f> formulas), 16:9 .pptx, and interactive SVG Ceteris Paribus graph."),
-            ("Human Preference DB:", "Saves {question, both outputs, winner, notes} to localStorage + JSONL/CSV/Excel export & team merge."),
+            ("Browser Studio:", "Single-file standalone_studio.html; 8 providers; sessionStorage keys."),
+            ("Pure-JS Builders:", "Generates real .xlsx (live formulas), .pptx & interactive SVG graphs."),
         ],
         reasoning=[
-            ("Why zero-backend browser app?", "Eliminates server hosting, IT procurement delays, and corporate API-key storage liability."),
-            ("Why human blind scoring?", "Automated LLM judges exhibit formatting/length bias; practicing actuaries must validate ASOP & filing rigor."),
-            ("Why on-demand builders?", "Keeps side-by-side comparison fast and readable while still producing audit-ready Excel/PPT deliverables on click."),
+            ("Zero-backend:", "Removes server hosting and API-key liability for corporate IT approval."),
+            ("Human-led KPI:", "Replaces biased LLM-as-a-Judge scores with auditable actuary votes."),
         ],
-        takeaway_lead="Why Stage 3 Matters:",
-        takeaway_text="Bridges the gap from AI chat to peer-reviewable actuarial deliverables while giving teams an auditable human-preference test harness.",
-        source_text="Source: pre-work/prompts/00_common_orchestrator.md (v1.2), pre-work/app/build_standalone.py, TECHNICAL_ARCHITECTURE.md Sec 8–9",
+        takeaway_lead="Why Stage 3:",
+        takeaway_text="Delivers peer-reviewable files client-side and gives teams an unbiased human-preference database.",
+        source_text="Source: pre-work/prompts/00_common_orchestrator.md (v1.2), pre-work/app/build_standalone.py",
     )
 
-    # Slide 11 — A6: Complete 16-Skill Registry & Verification Scorecard
+    # Slide 11 — A6: 16-Skill Registry
     build_slide_11_registry(prs, total)
 
     OUT_PPTX.parent.mkdir(parents=True, exist_ok=True)
