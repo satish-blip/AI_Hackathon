@@ -133,7 +133,10 @@
             <stop offset="100%" stop-color="#1D5F96" stop-opacity="0.04" />
           </linearGradient>
           <clipPath id="outsideChamberClip">
-            <rect x="0" y="0" width="986" height="620" />
+            <rect x="0" y="276" width="986" height="344" />
+          </clipPath>
+          <clipPath id="belowStn2Clip">
+            <rect x="250" y="276" width="700" height="344" />
           </clipPath>
           <clipPath id="doorOpeningClip">
             <rect x="978" y="348" width="18" height="96" />
@@ -161,12 +164,13 @@
           <text id="liveStatusText" x="1186" y="52" class="mono" fill="#059669" font-size="12" font-weight="700">RUN</text>
         </g>
 
-        <!-- OVERHEAD CANDIDATE SKILL RAIL -->
+        <!-- MIDDLE ROLLER RAIL -->
         <g id="skillTransferRail">
-          <rect x="336" y="318" width="524" height="12" rx="6" fill="#E2E8F0" stroke="#1B263B" stroke-width="1.4" />
-          <line id="skillRailFlow" x1="350" y1="324" x2="846" y2="324" stroke="#1D5F96" stroke-width="2.2" stroke-dasharray="8 10" />
-          <text x="478" y="310" text-anchor="middle" class="mono" fill="#1D5F96" font-size="12" font-weight="700">CANDIDATE SKILL RAIL →</text>
-          <text x="718" y="310" text-anchor="middle" class="mono" fill="#059669" font-size="12" font-weight="700">ENFORCED SKILL →</text>
+          <rect x="336" y="318" width="524" height="14" rx="7" fill="#E2E8F0" stroke="#1B263B" stroke-width="1.4" />
+          <line id="skillRailFlow" x1="348" y1="321" x2="848" y2="321" stroke="#1D5F96" stroke-width="2" stroke-dasharray="8 10" />
+          <g id="middleRailRollers"></g>
+          <text x="478" y="308" text-anchor="middle" class="mono" fill="#1D5F96" font-size="12" font-weight="700">MIDDLE ROLLER RAIL →</text>
+          <text x="718" y="308" text-anchor="middle" class="mono" fill="#059669" font-size="12" font-weight="700">ENFORCED SKILL →</text>
         </g>
 
         <!-- STATION 01: QUERY INTAKE -->
@@ -179,7 +183,8 @@
           <text x="86" y="70" text-anchor="middle" class="mono" fill="#92400E" font-size="12" font-weight="700">HOPPER</text>
           <text x="86" y="134" text-anchor="middle" fill="#1B263B" font-size="13" font-weight="700">User Query Drop</text>
           <text x="86" y="154" text-anchor="middle" fill="#475569" font-size="12">Plain-English prompt</text>
-          <text x="86" y="172" text-anchor="middle" fill="#475569" font-size="12">enters the conveyor</text>
+          <text x="86" y="172" text-anchor="middle" fill="#475569" font-size="12">drops onto conveyor</text>
+          <rect x="64" y="182" width="44" height="10" rx="2" fill="#FEF3C7" stroke="#1B263B" stroke-width="1.5" />
         </g>
 
         <!-- STATION 02: HYBRID SCANNER + SKILL LIFT -->
@@ -209,8 +214,8 @@
           <polygon id="scanBeam" points="58,184 158,184 188,304 28,304" fill="url(#scanBeamGrad)" opacity="0" />
           <line id="scanLaser" x1="38" y1="250" x2="178" y2="250" stroke="#1D5F96" stroke-width="2" opacity="0" />
 
-          <line id="stn2LiftRod" x1="108" y1="304" x2="108" y2="294" stroke="#1D5F96" stroke-width="4" opacity="0" />
-          <rect id="stn2LiftPad" x="88" y="290" width="40" height="7" rx="2" fill="#1D5F96" opacity="0" />
+          <line id="stn2LiftRod" x1="108" y1="184" x2="108" y2="184" stroke="#1D5F96" stroke-width="4.5" opacity="0" />
+          <rect id="stn2LiftPad" x="84" y="184" width="48" height="7" rx="2" fill="#1D5F96" opacity="0" />
         </g>
 
         <!-- STATION 03: PRE-FLIGHT ROUTER GATE -->
@@ -301,9 +306,11 @@
         </g>
 
         <!-- MOVING CANDIDATE SKILL CARTRIDGE -->
-        <g id="candidateSkill" opacity="0" transform="translate(358, 374)">
-          <rect id="candRect" x="-52" y="-13" width="104" height="26" rx="4" fill="#DBEAFE" stroke="#1D5F96" stroke-width="2" />
-          <text id="candText" x="0" y="4" text-anchor="middle" class="mono" fill="#1E3A8A" font-size="12" font-weight="800">SKILL 08</text>
+        <g clip-path="url(#belowStn2Clip)">
+          <g id="candidateSkill" opacity="0" transform="translate(358, 276)">
+            <rect id="candRect" x="-52" y="-13" width="104" height="26" rx="4" fill="#DBEAFE" stroke="#1D5F96" stroke-width="2" />
+            <text id="candText" x="0" y="4" text-anchor="middle" class="mono" fill="#1E3A8A" font-size="12" font-weight="800">SKILL 08</text>
+          </g>
         </g>
 
         <!-- MOVING QUERY CARRIER CRATE (CLIPPED AT STN 05 DOOR) -->
@@ -370,8 +377,8 @@
           outputTitle: '5-Tab .xlsx Blueprint',
           outputSub: 'QA CHECK: PASS',
           narrator: [
-            ['STEP 1/5', 'Query Intake', 'An actuary asks for a 5-tab reserving triangle & IBNR workbook; the raw query crate enters the belt.'],
-            ['STEP 2/5', 'Hybrid Scanner + Skill Push-Up', 'Dual scanners rank Skill 08 first (0.91) and push the candidate Skill 08 cartridge up onto the overhead rail.'],
+            ['STEP 1/5', 'Query Drop from STN 01', 'An actuary asks for a 5-tab reserving triangle & IBNR workbook; the query crate drops from STN 01 onto the belt.'],
+            ['STEP 2/5', 'Hybrid Scanner + Push Down to Middle Roller', 'Dual scanners rank Skill 08 first (0.91) and push the candidate Skill 08 cartridge down onto the middle roller rail.'],
             ['STEP 3/5', 'Pre-Flight Router Check', 'STN 03 inspects Candidate Skill 08, confirms ENFORCE_SKILL, and forwards it to STN 04.'],
             ['STEP 4/5', 'Skill Press onto Query', 'STN 04 hydraulically pushes Skill 08 + Orchestrator v1.2 onto the top of the query crate and locks it in place.'],
             ['STEP 5/5', 'LLM Synthesis Chamber', 'The chamber door opens, the entire assembled query enters inside STN 05, and the governed .xlsx blueprint passes QA.']
@@ -394,8 +401,8 @@
           outputTitle: 'Direct Formula Q&A',
           outputSub: '1-TURN FAST EXIT',
           narrator: [
-            ['STEP 1/5', 'Query Intake', 'A user asks a pure conceptual formula question (Bühlmann-Straub credibility Z) — no workbook build requested.'],
-            ['STEP 2/5', 'Hybrid Scanner + Skill Push-Up', 'Dual scanners surface Candidate Skill 07 (0.62) and push it up onto the overhead rail for router inspection.'],
+            ['STEP 1/5', 'Query Drop from STN 01', 'A user asks a pure conceptual formula question (Bühlmann-Straub Z); the query crate drops from STN 01 onto the belt.'],
+            ['STEP 2/5', 'Hybrid Scanner + Push Down to Middle Roller', 'Dual scanners surface Candidate Skill 07 (0.62) and push it down onto the middle roller rail for router inspection.'],
             ['STEP 3/5', 'Pre-Flight Router Ejects Skill', 'STN 03 detects a pure theory question, stamps BYPASS, and ejects the skill cartridge so no build blueprint is forced.'],
             ['STEP 4/5', 'Skill Press Stays Idle', 'With no skill forwarded, STN 04 stays parked while the unassisted query crate rolls cleanly toward STN 05.'],
             ['STEP 5/5', 'LLM Synthesis Chamber', 'The chamber door opens, the query enters inside STN 05, and the LLM returns a fast 1-turn formula answer.']
@@ -418,8 +425,8 @@
           outputTitle: 'CFO Briefing Note',
           outputSub: 'HEADLINE + AFTER-TAX',
           narrator: [
-            ['STEP 1/5', 'Query Intake', 'An actuary needs to explain a +$12M reserve strengthening to a non-technical CFO.'],
-            ['STEP 2/5', 'Hybrid Scanner + Skill Push-Up', 'Hybrid RRF scores Skill 16 at 0.89 over Skill 08 (0.51) and pushes Candidate Skill 16 up onto the overhead rail.'],
+            ['STEP 1/5', 'Query Drop from STN 01', 'An actuary needs to explain a +$12M reserve strengthening to a CFO; the query crate drops from STN 01 onto the belt.'],
+            ['STEP 2/5', 'Hybrid Scanner + Push Down to Middle Roller', 'Hybrid RRF scores Skill 16 at 0.89 over Skill 08 (0.51) and pushes Candidate Skill 16 down onto the middle roller rail.'],
             ['STEP 3/5', 'Pre-Flight Router Check', 'STN 03 verifies executive-communication intent, stamps ENFORCE_SKILL, and routes Skill 16 to STN 04.'],
             ['STEP 4/5', 'Skill Press onto Query', 'STN 04 pushes Skill 16 (Non-Technical Communication) + Orchestrator down onto the query crate.'],
             ['STEP 5/5', 'LLM Synthesis Chamber', 'The assembled query enters inside STN 05 to synthesize a headline-first CFO briefing with after-tax impact.']
@@ -441,6 +448,18 @@
           '</g>' +
           '<circle cx="0" cy="0" r="2" fill="#1B263B"/>';
         rollerGroup.appendChild(g);
+        rollers.push(g.querySelector('.spoke'));
+      }
+
+      const middleRollerGroup = document.getElementById('middleRailRollers');
+      for (let i = 0; i < 11; i++) {
+        const cx = 358 + i * 48;
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.setAttribute('transform', `translate(${cx}, 325)`);
+        g.innerHTML =
+          '<circle cx="0" cy="0" r="4.5" fill="#FFFFFF" stroke="#1B263B" stroke-width="1.1"/>' +
+          '<g class="spoke"><line x1="-3" y1="0" x2="3" y2="0" stroke="#64748B" stroke-width="1"/></g>';
+        middleRollerGroup.appendChild(g);
         rollers.push(g.querySelector('.spoke'));
       }
 
@@ -627,13 +646,28 @@
         return 1055;
       }
 
+      function computeCrateY(t) {
+        if (t < 0.25) return 282;
+        if (t < 1.05) {
+          const u = clamp((t - 0.25) / 0.8, 0, 1);
+          return lerp(282, 396, u * u);
+        }
+        if (t < 1.25) {
+          const u = (t - 1.05) / 0.2;
+          return 396 - Math.sin(u * Math.PI) * 5;
+        }
+        return 396;
+      }
+
       function renderFrame(dt) {
         const sc = SCENARIOS[currentScenarioKey];
         const t = elapsed;
         const stage = computeStage(t);
         const crateX = computeCrateX(t);
+        const crateY = computeCrateY(t);
 
-        el.queryCrate.setAttribute('transform', `translate(${crateX.toFixed(1)}, 396)`);
+        el.queryCrate.setAttribute('transform', `translate(${crateX.toFixed(1)}, ${crateY.toFixed(1)})`);
+        el.queryCrate.setAttribute('opacity', t < 0.25 ? (t / 0.25).toFixed(2) : '1');
 
         if (playing && dt > 0) {
           beltOffset = (beltOffset - dt * 50 * speed) % 24;
@@ -653,14 +687,14 @@
           el.scanLaser.setAttribute('y2', ly.toFixed(1));
         }
 
-        const lifting = t >= 4.8 && t < 6.4;
-        if (lifting) {
-          const uUp = t < 5.7 ? smooth((t - 4.8) / 0.9) : 1 - smooth((t - 5.7) / 0.7);
-          const padY = lerp(296, 244, uUp);
+        const pushingDown = t >= 4.8 && t < 6.4;
+        if (pushingDown) {
+          const uDown = t < 5.7 ? smooth((t - 4.8) / 0.9) : 1 - smooth((t - 5.7) / 0.7);
+          const padY = lerp(184, 214, uDown);
           el.stn2LiftRod.setAttribute('opacity', '1');
           el.stn2LiftPad.setAttribute('opacity', '1');
           el.stn2LiftRod.setAttribute('y2', padY.toFixed(1));
-          el.stn2LiftPad.setAttribute('y', (padY - 4).toFixed(1));
+          el.stn2LiftPad.setAttribute('y', padY.toFixed(1));
         } else {
           el.stn2LiftRod.setAttribute('opacity', '0');
           el.stn2LiftPad.setAttribute('opacity', '0');
@@ -668,39 +702,39 @@
 
         let candVisible = false;
         let candX = 358;
-        let candY = 374;
+        let candY = 276;
         let candOpacity = 1;
         let candColor = 'blue';
 
         if (t >= 4.8 && t < 6.2) {
           candVisible = true;
           candX = 358;
-          candY = lerp(374, 324, smooth((t - 4.8) / 0.9));
+          candY = lerp(276, 312, smooth((t - 4.8) / 0.9));
         } else if (t >= 6.2 && t < 7.8) {
           candVisible = true;
           candX = lerp(358, 599, smooth((t - 6.2) / 1.6));
-          candY = 324;
+          candY = 312;
         } else if (t >= 7.8 && t < 10.0) {
           candVisible = true;
           candX = 599;
           if (sc.bypass && t >= 8.9) {
             const uEj = smooth((t - 8.9) / 0.9);
-            candY = lerp(324, 282, uEj);
+            candY = lerp(312, 278, uEj);
             candOpacity = 1 - uEj;
             candColor = 'bypass';
           } else {
-            candY = 324;
+            candY = 312;
             if (t >= 8.6) candColor = sc.bypass ? 'bypass' : 'emerald';
           }
         } else if (!sc.bypass && t >= 10.0 && t < 11.4) {
           candVisible = true;
           candX = lerp(599, 838, smooth((t - 10.0) / 1.4));
-          candY = 324;
+          candY = 312;
           candColor = 'emerald';
         } else if (!sc.bypass && t >= 11.4 && t < 12.6) {
           candVisible = true;
           candX = 838;
-          candY = lerp(324, 384, smooth((t - 11.4) / 1.1));
+          candY = lerp(312, 384, smooth((t - 11.4) / 1.1));
           candColor = 'emerald';
         }
 
