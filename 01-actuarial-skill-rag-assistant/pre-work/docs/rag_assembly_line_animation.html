@@ -129,9 +129,15 @@
             <path d="M 120 0 L 0 0 0 120" fill="none" stroke="#D8D2C5" stroke-width="1.2" />
           </pattern>
           <linearGradient id="scanBeamGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#1D5F96" stop-opacity="0.32" />
-            <stop offset="100%" stop-color="#1D5F96" stop-opacity="0.03" />
+            <stop offset="0%" stop-color="#1D5F96" stop-opacity="0.34" />
+            <stop offset="100%" stop-color="#1D5F96" stop-opacity="0.04" />
           </linearGradient>
+          <clipPath id="outsideChamberClip">
+            <rect x="0" y="0" width="986" height="620" />
+          </clipPath>
+          <clipPath id="doorOpeningClip">
+            <rect x="978" y="348" width="18" height="96" />
+          </clipPath>
         </defs>
 
         <!-- Drafting Paper Base & Border -->
@@ -146,117 +152,113 @@
 
         <!-- Title Block -->
         <g id="titleBlock">
-          <rect x="22" y="22" width="1236" height="58" fill="#EFECE3" stroke="#1B263B" stroke-width="1.2" />
-          <text x="40" y="48" fill="#1B263B" font-size="18" font-weight="800" letter-spacing="0.4">ACTUARIAL SKILL-RAG PIPELINE // ASSEMBLY-LINE SCHEMATIC</text>
-          <text id="headerQueryText" x="40" y="68" fill="#475569" font-size="12.5" font-weight="600">QUERY: "Build a 5-tab reserving triangle &amp; IBNR workbook (CL &amp; BF)"</text>
-          <rect x="960" y="33" width="280" height="36" rx="4" fill="#FFFFFF" stroke="#1B263B" stroke-width="1.2" />
-          <text x="974" y="55" class="mono" fill="#1B263B" font-size="12" font-weight="700">STYLE: ASSEMBLY-LINE</text>
-          <circle id="liveDot" cx="1174" cy="51" r="5" fill="#059669" />
-          <text id="liveStatusText" x="1186" y="55" class="mono" fill="#059669" font-size="12" font-weight="700">RUN</text>
+          <rect x="22" y="22" width="1236" height="52" fill="#EFECE3" stroke="#1B263B" stroke-width="1.2" />
+          <text x="40" y="45" fill="#1B263B" font-size="17" font-weight="800" letter-spacing="0.4">ACTUARIAL SKILL-RAG PIPELINE // ASSEMBLY-LINE SCHEMATIC</text>
+          <text id="headerQueryText" x="40" y="65" fill="#475569" font-size="12.5" font-weight="600">QUERY: "Build a 5-tab reserving triangle &amp; IBNR workbook (CL &amp; BF)"</text>
+          <rect x="960" y="30" width="280" height="36" rx="4" fill="#FFFFFF" stroke="#1B263B" stroke-width="1.2" />
+          <text x="974" y="52" class="mono" fill="#1B263B" font-size="12" font-weight="700">STYLE: ASSEMBLY-LINE</text>
+          <circle id="liveDot" cx="1174" cy="48" r="5" fill="#059669" />
+          <text id="liveStatusText" x="1186" y="52" class="mono" fill="#059669" font-size="12" font-weight="700">RUN</text>
         </g>
 
-        <!-- Overhead Bypass Rail -->
-        <g id="bypassTrackGroup" opacity="0.35">
-          <path d="M 595 405 L 655 315 L 1015 315 L 1065 405" fill="none" stroke="#B45309" stroke-width="3" stroke-dasharray="8 6" />
-          <rect x="752" y="294" width="176" height="24" rx="4" fill="#FEF3C7" stroke="#B45309" stroke-width="1.3" />
-          <text x="840" y="310" text-anchor="middle" class="mono" fill="#92400E" font-size="12" font-weight="700">DIRECT Q&amp;A BYPASS RAIL</text>
+        <!-- OVERHEAD CANDIDATE SKILL RAIL -->
+        <g id="skillTransferRail">
+          <rect x="336" y="318" width="524" height="12" rx="6" fill="#E2E8F0" stroke="#1B263B" stroke-width="1.4" />
+          <line id="skillRailFlow" x1="350" y1="324" x2="846" y2="324" stroke="#1D5F96" stroke-width="2.2" stroke-dasharray="8 10" />
+          <text x="478" y="310" text-anchor="middle" class="mono" fill="#1D5F96" font-size="12" font-weight="700">CANDIDATE SKILL RAIL →</text>
+          <text x="718" y="310" text-anchor="middle" class="mono" fill="#059669" font-size="12" font-weight="700">ENFORCED SKILL →</text>
         </g>
 
         <!-- STATION 01: QUERY INTAKE -->
-        <g id="stn1" transform="translate(48, 128)">
-          <rect x="0" y="0" width="182" height="196" rx="6" fill="#FFFFFF" stroke="#1B263B" stroke-width="1.8" />
-          <rect x="0" y="0" width="182" height="28" rx="6" fill="#FEF3C7" stroke="#1B263B" stroke-width="1.5" />
+        <g id="stn1" transform="translate(44, 92)">
+          <rect x="0" y="0" width="172" height="184" rx="6" fill="#FFFFFF" stroke="#1B263B" stroke-width="1.8" />
+          <rect x="0" y="0" width="172" height="28" rx="6" fill="#FEF3C7" stroke="#1B263B" stroke-width="1.5" />
           <text x="12" y="19" class="mono" fill="#92400E" font-size="12" font-weight="800">STN 01 · INTAKE</text>
-          <polygon points="48,46 134,46 112,92 70,92" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8" />
-          <line x1="91" y1="92" x2="91" y2="118" stroke="#D97706" stroke-width="2" stroke-dasharray="4 3" />
-          <text x="91" y="74" text-anchor="middle" class="mono" fill="#92400E" font-size="12" font-weight="700">HOPPER</text>
-          <text x="91" y="142" text-anchor="middle" fill="#1B263B" font-size="13" font-weight="700">User Query Drop</text>
-          <text x="91" y="162" text-anchor="middle" fill="#475569" font-size="12">Plain-English prompt</text>
-          <text x="91" y="180" text-anchor="middle" fill="#475569" font-size="12">enters the belt</text>
+          <polygon points="44,44 128,44 108,86 64,86" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8" />
+          <line x1="86" y1="86" x2="86" y2="112" stroke="#D97706" stroke-width="2" stroke-dasharray="4 3" />
+          <text x="86" y="70" text-anchor="middle" class="mono" fill="#92400E" font-size="12" font-weight="700">HOPPER</text>
+          <text x="86" y="134" text-anchor="middle" fill="#1B263B" font-size="13" font-weight="700">User Query Drop</text>
+          <text x="86" y="154" text-anchor="middle" fill="#475569" font-size="12">Plain-English prompt</text>
+          <text x="86" y="172" text-anchor="middle" fill="#475569" font-size="12">enters the conveyor</text>
         </g>
 
-        <!-- STATION 02: HYBRID SCANNER -->
-        <g id="stn2" transform="translate(262, 108)">
-          <rect x="0" y="0" width="212" height="216" rx="6" fill="#FFFFFF" stroke="#1B263B" stroke-width="1.8" />
-          <rect x="0" y="0" width="212" height="28" rx="6" fill="#DBEAFE" stroke="#1B263B" stroke-width="1.5" />
+        <!-- STATION 02: HYBRID SCANNER + SKILL LIFT -->
+        <g id="stn2" transform="translate(250, 92)">
+          <rect x="0" y="0" width="216" height="184" rx="6" fill="#FFFFFF" stroke="#1B263B" stroke-width="1.8" />
+          <rect x="0" y="0" width="216" height="28" rx="6" fill="#DBEAFE" stroke="#1B263B" stroke-width="1.5" />
           <text x="12" y="19" class="mono" fill="#1E3A8A" font-size="12" font-weight="800">STN 02 · HYBRID RRF</text>
-          <text x="12" y="48" fill="#1B263B" font-size="12.5" font-weight="700">Lexical + Semantic Scan</text>
 
-          <text id="s2c1Label" x="12" y="72" class="mono" fill="#1B263B" font-size="12">08 Reserving</text>
-          <rect x="12" y="78" width="142" height="10" rx="2" fill="#E2E8F0" />
-          <rect id="s2c1Bar" x="12" y="78" width="128" height="10" rx="2" fill="#1D5F96" />
-          <text id="s2c1Val" x="160" y="88" class="mono" fill="#1D5F96" font-size="12" font-weight="700">0.91</text>
+          <text id="s2c1Label" x="12" y="48" class="mono" fill="#1B263B" font-size="12">08 Reserving</text>
+          <rect x="12" y="54" width="144" height="9" rx="2" fill="#E2E8F0" />
+          <rect id="s2c1Bar" x="12" y="54" width="129" height="9" rx="2" fill="#1D5F96" />
+          <text id="s2c1Val" x="162" y="63" class="mono" fill="#1D5F96" font-size="12" font-weight="700">0.91</text>
 
-          <text id="s2c2Label" x="12" y="108" class="mono" fill="#475569" font-size="12">01 Pricing .xlsx</text>
-          <rect x="12" y="114" width="142" height="10" rx="2" fill="#E2E8F0" />
-          <rect id="s2c2Bar" x="12" y="114" width="62" height="10" rx="2" fill="#64748B" />
-          <text id="s2c2Val" x="160" y="124" class="mono" fill="#475569" font-size="12">0.44</text>
+          <text id="s2c2Label" x="12" y="82" class="mono" fill="#475569" font-size="12">01 Pricing .xlsx</text>
+          <rect x="12" y="88" width="144" height="9" rx="2" fill="#E2E8F0" />
+          <rect id="s2c2Bar" x="12" y="88" width="62" height="9" rx="2" fill="#64748B" />
+          <text id="s2c2Val" x="162" y="97" class="mono" fill="#475569" font-size="12">0.44</text>
 
-          <text id="s2c3Label" x="12" y="144" class="mono" fill="#475569" font-size="12">12 AvE Pack</text>
-          <rect x="12" y="150" width="142" height="10" rx="2" fill="#E2E8F0" />
-          <rect id="s2c3Bar" x="12" y="150" width="55" height="10" rx="2" fill="#94A3B8" />
-          <text id="s2c3Val" x="160" y="160" class="mono" fill="#475569" font-size="12">0.39</text>
+          <text id="s2c3Label" x="12" y="116" class="mono" fill="#475569" font-size="12">12 AvE Pack</text>
+          <rect x="12" y="122" width="144" height="9" rx="2" fill="#E2E8F0" />
+          <rect id="s2c3Bar" x="12" y="122" width="55" height="9" rx="2" fill="#94A3B8" />
+          <text id="s2c3Val" x="162" y="131" class="mono" fill="#475569" font-size="12">0.39</text>
 
-          <rect x="12" y="176" width="188" height="28" rx="4" fill="#EFF6FF" stroke="#1D5F96" stroke-width="1.2" />
-          <text id="s2FloorText" x="106" y="194" text-anchor="middle" class="mono" fill="#1D5F96" font-size="12" font-weight="700">FLOOR ≥0.32 · 2.07× OK</text>
+          <rect x="12" y="144" width="192" height="28" rx="4" fill="#EFF6FF" stroke="#1D5F96" stroke-width="1.2" />
+          <text id="s2FloorText" x="108" y="162" text-anchor="middle" class="mono" fill="#1D5F96" font-size="12" font-weight="700">FLOOR ≥0.32 · 2.07× OK</text>
 
-          <polygon id="scanBeam" points="56,216 156,216 186,304 26,304" fill="url(#scanBeamGrad)" opacity="0" />
-          <line id="scanLaser" x1="36" y1="260" x2="176" y2="260" stroke="#1D5F96" stroke-width="2" opacity="0" />
+          <polygon id="scanBeam" points="58,184 158,184 188,304 28,304" fill="url(#scanBeamGrad)" opacity="0" />
+          <line id="scanLaser" x1="38" y1="250" x2="178" y2="250" stroke="#1D5F96" stroke-width="2" opacity="0" />
+
+          <line id="stn2LiftRod" x1="108" y1="304" x2="108" y2="294" stroke="#1D5F96" stroke-width="4" opacity="0" />
+          <rect id="stn2LiftPad" x="88" y="290" width="40" height="7" rx="2" fill="#1D5F96" opacity="0" />
         </g>
 
         <!-- STATION 03: PRE-FLIGHT ROUTER GATE -->
-        <g id="stn3" transform="translate(506, 108)">
+        <g id="stn3" transform="translate(502, 92)">
           <rect x="0" y="0" width="194" height="184" rx="6" fill="#FFFFFF" stroke="#1B263B" stroke-width="1.8" />
           <rect x="0" y="0" width="194" height="28" rx="6" fill="#E0E7FF" stroke="#1B263B" stroke-width="1.5" />
           <text x="12" y="19" class="mono" fill="#3730A3" font-size="12" font-weight="800">STN 03 · ROUTER GATE</text>
-          <text x="14" y="52" fill="#1B263B" font-size="12.5" font-weight="700">Pre-Flight LLM + Regex</text>
-          <text x="14" y="72" fill="#475569" font-size="12">Inspects Top-3 &amp; guards</text>
-          <text x="14" y="90" fill="#475569" font-size="12">against skill hijacking</text>
+          <text x="14" y="50" fill="#1B263B" font-size="12.5" font-weight="700">Enforce or Bypass?</text>
+          <text x="14" y="70" fill="#475569" font-size="12">Checks candidate skill</text>
+          <text x="14" y="88" fill="#475569" font-size="12">with LLM + Regex Guard</text>
 
-          <rect id="verdictBox" x="14" y="108" width="166" height="32" rx="4" fill="#ECFDF5" stroke="#059669" stroke-width="1.6" />
-          <text id="verdictText" x="97" y="129" text-anchor="middle" class="mono" fill="#065F46" font-size="12" font-weight="800">ENFORCE_SKILL</text>
+          <rect id="verdictBox" x="14" y="106" width="166" height="32" rx="4" fill="#ECFDF5" stroke="#059669" stroke-width="1.6" />
+          <text id="verdictText" x="97" y="127" text-anchor="middle" class="mono" fill="#065F46" font-size="12" font-weight="800">ENFORCE_SKILL</text>
 
-          <text id="guardSubText" x="97" y="164" text-anchor="middle" class="mono" fill="#4F46E5" font-size="12">GUARD: BUILD OK</text>
-        </g>
+          <text id="guardSubText" x="97" y="162" text-anchor="middle" class="mono" fill="#4F46E5" font-size="12">GUARD: BUILD OK</text>
 
-        <!-- Hinged Mechanical Diverter Arm -->
-        <g id="diverterPivot" transform="translate(595, 412)">
-          <circle cx="0" cy="0" r="9" fill="#E0E7FF" stroke="#1B263B" stroke-width="2" />
-          <line id="diverterArm" x1="0" y1="0" x2="54" y2="0" stroke="#4F46E5" stroke-width="5" stroke-linecap="round" />
-          <circle cx="0" cy="0" r="3" fill="#1B263B" />
-        </g>
-
-        <!-- STATION 04: 16-SKILL VAULT & CRANE -->
-        <g id="stn4" transform="translate(734, 100)">
-          <rect x="0" y="0" width="222" height="172" rx="6" fill="#FFFFFF" stroke="#1B263B" stroke-width="1.8" />
-          <rect x="0" y="0" width="222" height="28" rx="6" fill="#D1FAE5" stroke="#1B263B" stroke-width="1.5" />
-          <text x="12" y="19" class="mono" fill="#065F46" font-size="12" font-weight="800">STN 04 · 16-SKILL VAULT</text>
-
-          <g id="skillVaultSlots" transform="translate(13, 40)"></g>
-
-          <text id="vaultSelectedText" x="111" y="132" text-anchor="middle" class="mono" fill="#065F46" font-size="12" font-weight="700">SELECTED: SKILL 08</text>
-          <text x="111" y="152" text-anchor="middle" fill="#475569" font-size="12">+ Orchestrator v1.2</text>
-
-          <g id="craneArmGroup">
-            <line id="craneRod" x1="111" y1="172" x2="111" y2="205" stroke="#1B263B" stroke-width="4" />
-            <g id="craneHead" transform="translate(111, 205)">
-              <rect x="-26" y="0" width="52" height="10" rx="2" fill="#059669" stroke="#1B263B" stroke-width="1.4" />
-              <path d="M -18 10 L -22 22 M 18 10 L 22 22" stroke="#1B263B" stroke-width="2" />
-              <g id="craneCartridge" opacity="0">
-                <rect x="-46" y="14" width="92" height="26" rx="4" fill="#D1FAE5" stroke="#059669" stroke-width="1.8" />
-                <text id="craneCartText" x="0" y="31" text-anchor="middle" class="mono" fill="#065F46" font-size="12" font-weight="800">SKILL 08</text>
-              </g>
-            </g>
+          <path d="M 60 184 L 60 250 M 134 184 L 134 250" stroke="#4F46E5" stroke-width="2.5" stroke-dasharray="4 3" />
+          <rect id="routerArchFrame" x="52" y="206" width="90" height="44" rx="5" fill="#E0E7FF" fill-opacity="0.35" stroke="#4F46E5" stroke-width="2" />
+          <g id="routerArchBadge" opacity="0" transform="translate(97, 198)">
+            <rect id="routerArchBadgeBg" x="-44" y="-11" width="88" height="20" rx="3" fill="#059669" />
+            <text id="routerArchBadgeTxt" x="0" y="3" text-anchor="middle" class="mono" fill="#FFFFFF" font-size="12" font-weight="800">ENFORCE ✓</text>
           </g>
         </g>
 
-        <!-- STATION 05: LLM SYNTHESIS & QA -->
-        <g id="stn5" transform="translate(996, 108)">
-          <rect x="0" y="0" width="234" height="216" rx="6" fill="#FFFFFF" stroke="#1B263B" stroke-width="1.8" />
-          <rect x="0" y="0" width="234" height="28" rx="6" fill="#D1FAE5" stroke="#1B263B" stroke-width="1.5" />
-          <text x="12" y="19" class="mono" fill="#065F46" font-size="12" font-weight="800">STN 05 · LLM + QA STAMP</text>
+        <!-- STATION 04: SKILL PRESS -->
+        <g id="stn4" transform="translate(732, 92)">
+          <rect x="0" y="0" width="212" height="184" rx="6" fill="#FFFFFF" stroke="#1B263B" stroke-width="1.8" />
+          <rect x="0" y="0" width="212" height="28" rx="6" fill="#D1FAE5" stroke="#1B263B" stroke-width="1.5" />
+          <text x="12" y="19" class="mono" fill="#065F46" font-size="12" font-weight="800">STN 04 · SKILL PRESS</text>
+          <text x="106" y="50" text-anchor="middle" fill="#1B263B" font-size="12.5" font-weight="700">Attach Skill + Orchestrator</text>
 
-          <g transform="translate(76, 86)">
+          <g id="skillVaultSlots" transform="translate(12, 62)"></g>
+
+          <text id="vaultSelectedText" x="106" y="146" text-anchor="middle" class="mono" fill="#065F46" font-size="12" font-weight="700">PRESS: SKILL 08</text>
+          <text x="106" y="166" text-anchor="middle" fill="#475569" font-size="12">Pushes skill onto query</text>
+
+          <line id="pressRod" x1="106" y1="184" x2="106" y2="206" stroke="#1B263B" stroke-width="5" />
+          <rect id="pressHead" x="66" y="206" width="80" height="12" rx="3" fill="#059669" stroke="#1B263B" stroke-width="1.5" />
+          <rect id="lockFlash" x="50" y="276" width="112" height="32" rx="6" fill="none" stroke="#059669" stroke-width="3" opacity="0" />
+        </g>
+
+        <!-- STATION 05: ENCLOSED LLM SYNTHESIS CHAMBER -->
+        <g id="stn5" transform="translate(986, 92)">
+          <rect x="0" y="0" width="254" height="376" rx="8" fill="#FFFFFF" stroke="#1B263B" stroke-width="2" />
+          <rect x="0" y="0" width="254" height="28" rx="8" fill="#D1FAE5" stroke="#1B263B" stroke-width="1.5" />
+          <text x="12" y="19" class="mono" fill="#065F46" font-size="12" font-weight="800">STN 05 · LLM CHAMBER</text>
+
+          <g transform="translate(66, 82)">
             <g id="gear1">
               <circle cx="0" cy="0" r="22" fill="#ECFDF5" stroke="#059669" stroke-width="2" stroke-dasharray="6 4" />
               <circle cx="0" cy="0" r="8" fill="#FFFFFF" stroke="#1B263B" stroke-width="1.6" />
@@ -264,7 +266,7 @@
               <line x1="0" y1="-18" x2="0" y2="18" stroke="#059669" stroke-width="1.5" />
             </g>
           </g>
-          <g transform="translate(122, 102)">
+          <g transform="translate(112, 98)">
             <g id="gear2">
               <circle cx="0" cy="0" r="15" fill="#EFF6FF" stroke="#1D5F96" stroke-width="2" stroke-dasharray="5 3" />
               <circle cx="0" cy="0" r="5" fill="#FFFFFF" stroke="#1B263B" stroke-width="1.4" />
@@ -272,52 +274,74 @@
             </g>
           </g>
 
-          <text x="148" y="84" fill="#1B263B" font-size="12" font-weight="700">Synthesis</text>
-          <rect x="148" y="92" width="72" height="10" rx="3" fill="#E2E8F0" />
-          <rect id="synthBar" x="148" y="92" width="0" height="10" rx="3" fill="#059669" />
+          <text x="142" y="78" fill="#1B263B" font-size="12" font-weight="700">LLM Synthesis</text>
+          <rect x="142" y="86" width="94" height="11" rx="3" fill="#E2E8F0" />
+          <rect id="synthBar" x="142" y="86" width="0" height="11" rx="3" fill="#059669" />
+          <text id="synthPct" x="142" y="114" class="mono" fill="#475569" font-size="12">0%</text>
 
-          <rect id="outputBadgeBox" x="14" y="136" width="206" height="64" rx="5" fill="#F8FAFC" stroke="#1B263B" stroke-width="1.4" />
-          <text id="outputTitle" x="117" y="160" text-anchor="middle" fill="#1B263B" font-size="13" font-weight="800">5-Tab .xlsx Blueprint</text>
-          <text id="outputSub" x="117" y="180" text-anchor="middle" class="mono" fill="#059669" font-size="12" font-weight="700">QA CHECK: PASS</text>
+          <rect id="outputBadgeBox" x="14" y="138" width="226" height="74" rx="6" fill="#F8FAFC" stroke="#1B263B" stroke-width="1.5" />
+          <text id="outputTitle" x="127" y="165" text-anchor="middle" fill="#1B263B" font-size="13.5" font-weight="800">5-Tab .xlsx Blueprint</text>
+          <text id="outputSub" x="127" y="190" text-anchor="middle" class="mono" fill="#059669" font-size="12.5" font-weight="800">QA CHECK: PASS</text>
+
+          <rect x="10" y="254" width="234" height="98" rx="6" fill="#0F172A" stroke="#1B263B" stroke-width="1.6" />
+          <text x="127" y="286" text-anchor="middle" class="mono" fill="#94A3B8" font-size="12" font-weight="700">SYNTHESIS INTAKE BAY</text>
+          <circle id="chamberLed" cx="76" cy="316" r="6" fill="#64748B" />
+          <text id="chamberStatus" x="90" y="321" class="mono" fill="#E2E8F0" font-size="12.5" font-weight="700">STANDBY</text>
+
+          <rect x="-2" y="256" width="12" height="96" fill="#1E293B" />
         </g>
 
         <!-- MAIN MECHANICAL CONVEYOR BELT -->
         <g id="conveyorAssembly">
-          <rect x="52" y="426" width="1176" height="28" rx="14" fill="#E2E8F0" stroke="#1B263B" stroke-width="2" />
-          <line id="beltCleats" x1="68" y1="431" x2="1212" y2="431" stroke="#475569" stroke-width="3" stroke-dasharray="10 14" />
-          <path d="M 110 454 L 110 486 M 368 454 L 368 486 M 603 454 L 603 486 M 845 454 L 845 486 M 1113 454 L 1113 486" stroke="#1B263B" stroke-width="2.4" />
-          <line x1="44" y1="486" x2="1236" y2="486" stroke="#1B263B" stroke-width="1.5" />
+          <rect x="48" y="444" width="948" height="24" rx="12" fill="#E2E8F0" stroke="#1B263B" stroke-width="2" />
+          <line id="beltCleats" x1="64" y1="449" x2="982" y2="449" stroke="#475569" stroke-width="3" stroke-dasharray="10 14" />
+          <path d="M 110 468 L 110 496 M 358 468 L 358 496 M 599 468 L 599 496 M 838 468 L 838 496 M 1113 468 L 1113 496" stroke="#1B263B" stroke-width="2.4" />
+          <line x1="44" y1="496" x2="1240" y2="496" stroke="#1B263B" stroke-width="1.5" />
           <g id="conveyorRollers"></g>
         </g>
 
-        <!-- MOVING QUERY CARRIER CRATE -->
-        <g id="queryCrate" transform="translate(135, 378)">
-          <rect id="crateBody" x="-54" y="0" width="108" height="46" rx="6" fill="#FEF3C7" stroke="#D97706" stroke-width="2.2" />
-          <text id="crateTopLabel" x="0" y="19" text-anchor="middle" class="mono" fill="#92400E" font-size="12" font-weight="800">QUERY</text>
-          <text id="crateSubLabel" x="0" y="36" text-anchor="middle" fill="#1B263B" font-size="12" font-weight="600">Raw Prompt</text>
+        <!-- MOVING CANDIDATE SKILL CARTRIDGE -->
+        <g id="candidateSkill" opacity="0" transform="translate(358, 374)">
+          <rect id="candRect" x="-52" y="-13" width="104" height="26" rx="4" fill="#DBEAFE" stroke="#1D5F96" stroke-width="2" />
+          <text id="candText" x="0" y="4" text-anchor="middle" class="mono" fill="#1E3A8A" font-size="12" font-weight="800">SKILL 08</text>
+        </g>
 
-          <g id="crateSkillCap" opacity="0">
-            <rect x="-50" y="-22" width="100" height="22" rx="4" fill="#059669" stroke="#1B263B" stroke-width="1.5" />
-            <text id="crateSkillCapText" x="0" y="-7" text-anchor="middle" class="mono" fill="#FFFFFF" font-size="12" font-weight="800">+ SKILL 08</text>
+        <!-- MOVING QUERY CARRIER CRATE (CLIPPED AT STN 05 DOOR) -->
+        <g clip-path="url(#outsideChamberClip)">
+          <g id="queryCrate" transform="translate(130, 396)">
+            <rect id="crateBody" x="-54" y="0" width="108" height="46" rx="6" fill="#FEF3C7" stroke="#D97706" stroke-width="2.2" />
+            <text id="crateTopLabel" x="0" y="19" text-anchor="middle" class="mono" fill="#92400E" font-size="12" font-weight="800">QUERY</text>
+            <text id="crateSubLabel" x="0" y="36" text-anchor="middle" fill="#1B263B" font-size="12" font-weight="600">Raw Prompt</text>
+
+            <g id="crateSkillCap" opacity="0">
+              <rect x="-52" y="-24" width="104" height="24" rx="4" fill="#059669" stroke="#1B263B" stroke-width="1.6" />
+              <text id="crateSkillCapText" x="0" y="-8" text-anchor="middle" class="mono" fill="#FFFFFF" font-size="12" font-weight="800">+ SKILL 08</text>
+            </g>
           </g>
+        </g>
 
-          <g id="cratePassStamp" opacity="0" transform="translate(36, -6) rotate(-10)">
-            <rect x="-24" y="-11" width="48" height="22" rx="3" fill="#FFFFFF" stroke="#059669" stroke-width="2" />
-            <text x="0" y="4" text-anchor="middle" class="mono" fill="#059669" font-size="12" font-weight="800">PASS</text>
+        <!-- STN 05 SLIDING CHAMBER DOOR -->
+        <g clip-path="url(#doorOpeningClip)">
+          <g id="chamberDoor" transform="translate(0, 0)">
+            <rect x="982" y="348" width="10" height="96" fill="#94A3B8" stroke="#1B263B" stroke-width="1.6" />
+            <line x1="984" y1="364" x2="990" y2="364" stroke="#1B263B" stroke-width="1.2" />
+            <line x1="984" y1="384" x2="990" y2="384" stroke="#1B263B" stroke-width="1.2" />
+            <line x1="984" y1="404" x2="990" y2="404" stroke="#1B263B" stroke-width="1.2" />
+            <line x1="984" y1="424" x2="990" y2="424" stroke="#1B263B" stroke-width="1.2" />
           </g>
         </g>
 
         <!-- LIVE NARRATOR SUBTITLE RIBBON -->
-        <g id="narratorRibbon" transform="translate(22, 512)">
-          <rect x="0" y="0" width="1236" height="86" fill="#1B263B" />
+        <g id="narratorRibbon" transform="translate(22, 514)">
+          <rect x="0" y="0" width="1236" height="84" fill="#1B263B" />
           <rect x="0" y="0" width="1236" height="5" fill="#334155" />
           <rect id="timelineFill" x="0" y="0" width="0" height="5" fill="#38BDF8" />
 
-          <rect x="20" y="18" width="96" height="28" rx="4" fill="#38BDF8" />
-          <text id="narratorStepBadge" x="68" y="37" text-anchor="middle" class="mono" fill="#0F172A" font-size="12.5" font-weight="800">STEP 1/5</text>
+          <rect x="20" y="16" width="96" height="28" rx="4" fill="#38BDF8" />
+          <text id="narratorStepBadge" x="68" y="35" text-anchor="middle" class="mono" fill="#0F172A" font-size="12.5" font-weight="800">STEP 1/5</text>
 
-          <text id="narratorTitle" x="132" y="37" fill="#F8FAFC" font-size="15" font-weight="800">Query Intake</text>
-          <text id="narratorLine" x="20" y="68" fill="#CBD5E1" font-size="13.5">The user's plain-English actuarial request enters the assembly line as a raw query crate.</text>
+          <text id="narratorTitle" x="132" y="35" fill="#F8FAFC" font-size="15" font-weight="800">Query Intake</text>
+          <text id="narratorLine" x="20" y="66" fill="#CBD5E1" font-size="13.5">The user's plain-English actuarial request enters the assembly line as a raw query crate.</text>
         </g>
       </svg>
     </div>
@@ -325,18 +349,20 @@
 
   <script>
     (function () {
-      const DURATION = 16.0;
+      const DURATION = 20.0;
+      const STATION_TIMES = [0.6, 4.2, 8.6, 12.1, 16.8];
+
       const SCENARIOS = {
         build: {
           query: 'Build a 5-tab reserving triangle & IBNR workbook (CL & BF)',
           bypass: false,
           skillSlot: 7,
           skillShort: 'SKILL 08',
-          vaultLabel: 'SELECTED: SKILL 08',
+          vaultLabel: 'PRESS: SKILL 08',
           top3: [
-            { label: '08 Reserving', score: 0.91, w: 129 },
-            { label: '01 Pricing .xlsx', score: 0.44, w: 62 },
-            { label: '12 AvE Pack', score: 0.39, w: 55 }
+            { label: '08 Reserving', score: 0.91, w: 131 },
+            { label: '01 Pricing .xlsx', score: 0.44, w: 63 },
+            { label: '12 AvE Pack', score: 0.39, w: 56 }
           ],
           floorText: 'FLOOR ≥0.32 · 2.07× OK',
           verdict: 'ENFORCE_SKILL',
@@ -344,23 +370,23 @@
           outputTitle: '5-Tab .xlsx Blueprint',
           outputSub: 'QA CHECK: PASS',
           narrator: [
-            ['STEP 1/5', 'Query Intake', 'An actuary asks to build a 5-tab reserving triangle & IBNR workbook; the raw prompt enters the belt.'],
-            ['STEP 2/5', 'Hybrid Lexical + Semantic Scanner', 'Dual scanners score all 16 skills via RRF fusion: Skill 08 leads at 0.91 (passes 0.32 floor & 1.75× dominance).'],
-            ['STEP 3/5', 'Pre-Flight Router & Safety Gate', 'The router inspects Top-3 candidates and stamps ENFORCE_SKILL, keeping the crate on the main governed rail.'],
-            ['STEP 4/5', '16-Skill Vault & Overhead Crane', 'The crane pulls Skill 08 (Loss Triangles & IBNR) + Common Orchestrator v1.2 and locks them onto the query.'],
-            ['STEP 5/5', 'LLM Synthesis & Actuarial QA Stamp', 'The LLM synthesizes the governed 5-tab Chain-Ladder & BF blueprint with PASS/FAIL tie-out controls.']
+            ['STEP 1/5', 'Query Intake', 'An actuary asks for a 5-tab reserving triangle & IBNR workbook; the raw query crate enters the belt.'],
+            ['STEP 2/5', 'Hybrid Scanner + Skill Push-Up', 'Dual scanners rank Skill 08 first (0.91) and push the candidate Skill 08 cartridge up onto the overhead rail.'],
+            ['STEP 3/5', 'Pre-Flight Router Check', 'STN 03 inspects Candidate Skill 08, confirms ENFORCE_SKILL, and forwards it to STN 04.'],
+            ['STEP 4/5', 'Skill Press onto Query', 'STN 04 hydraulically pushes Skill 08 + Orchestrator v1.2 onto the top of the query crate and locks it in place.'],
+            ['STEP 5/5', 'LLM Synthesis Chamber', 'The chamber door opens, the entire assembled query enters inside STN 05, and the governed .xlsx blueprint passes QA.']
           ]
         },
         theory: {
           query: 'What is the Bühlmann-Straub credibility formula Z?',
           bypass: true,
           skillSlot: -1,
-          skillShort: 'BYPASS',
-          vaultLabel: 'VAULT PARKED (BYPASS)',
+          skillShort: 'SKILL 07',
+          vaultLabel: 'PRESS IDLE (BYPASS)',
           top3: [
-            { label: '07 Domain Q&A', score: 0.62, w: 88 },
-            { label: '09 Rate Ind.', score: 0.31, w: 44 },
-            { label: '08 Reserving', score: 0.24, w: 34 }
+            { label: '07 Domain Q&A', score: 0.62, w: 89 },
+            { label: '09 Rate Ind.', score: 0.31, w: 45 },
+            { label: '08 Reserving', score: 0.24, w: 35 }
           ],
           floorText: 'PURE THEORY DETECTED',
           verdict: 'NO_SKILL_NEEDED',
@@ -369,10 +395,10 @@
           outputSub: '1-TURN FAST EXIT',
           narrator: [
             ['STEP 1/5', 'Query Intake', 'A user asks a pure conceptual formula question (Bühlmann-Straub credibility Z) — no workbook build requested.'],
-            ['STEP 2/5', 'Hybrid Lexical + Semantic Scanner', 'Dual scanners rank candidates, surfacing Skill 07 (Domain Q&A) at 0.62 alongside credibility-related skills.'],
-            ['STEP 3/5', 'Pre-Flight Router & Safety Gate', 'Anti-hijacking Regex + Router detect a pure theory question and raise the Bypass Rail (NO_SKILL_NEEDED).'],
-            ['STEP 4/5', 'Bypass Over 16-Skill Vault', 'The query glides cleanly over the Skill Vault without loading heavy build blueprints — crane stays parked.'],
-            ['STEP 5/5', 'Fast 1-Turn Formula Synthesis', 'The LLM delivers a concise, direct formula explanation and worked check without unnecessary intake questions.']
+            ['STEP 2/5', 'Hybrid Scanner + Skill Push-Up', 'Dual scanners surface Candidate Skill 07 (0.62) and push it up onto the overhead rail for router inspection.'],
+            ['STEP 3/5', 'Pre-Flight Router Ejects Skill', 'STN 03 detects a pure theory question, stamps BYPASS, and ejects the skill cartridge so no build blueprint is forced.'],
+            ['STEP 4/5', 'Skill Press Stays Idle', 'With no skill forwarded, STN 04 stays parked while the unassisted query crate rolls cleanly toward STN 05.'],
+            ['STEP 5/5', 'LLM Synthesis Chamber', 'The chamber door opens, the query enters inside STN 05, and the LLM returns a fast 1-turn formula answer.']
           ]
         },
         cfo: {
@@ -380,11 +406,11 @@
           bypass: false,
           skillSlot: 15,
           skillShort: 'SKILL 16',
-          vaultLabel: 'SELECTED: SKILL 16',
+          vaultLabel: 'PRESS: SKILL 16',
           top3: [
-            { label: '16 Exec Comms', score: 0.89, w: 126 },
-            { label: '08 Reserving', score: 0.51, w: 72 },
-            { label: '02 Consult PPT', score: 0.38, w: 54 }
+            { label: '16 Exec Comms', score: 0.89, w: 128 },
+            { label: '08 Reserving', score: 0.51, w: 73 },
+            { label: '02 Consult PPT', score: 0.38, w: 55 }
           ],
           floorText: 'FLOOR ≥0.32 · 1.75× OK',
           verdict: 'ENFORCE_SKILL',
@@ -392,30 +418,28 @@
           outputTitle: 'CFO Briefing Note',
           outputSub: 'HEADLINE + AFTER-TAX',
           narrator: [
-            ['STEP 1/5', 'Query Intake', 'An actuary needs to communicate a +$12M reserve strengthening to a non-technical CFO.'],
-            ['STEP 2/5', 'Hybrid Lexical + Semantic Scanner', 'Hybrid RRF separates communication intent from reserving math: Skill 16 wins at 0.89 over Skill 08 (0.51).'],
-            ['STEP 3/5', 'Pre-Flight Router & Safety Gate', 'The Pre-Flight Router confirms ENFORCE_SKILL for executive communication and clears the main assembly track.'],
-            ['STEP 4/5', '16-Skill Vault & Overhead Crane', 'The crane drops Skill 16 (Non-Technical Stakeholder Communication) + Orchestrator onto the query crate.'],
-            ['STEP 5/5', 'LLM Synthesis & Actuarial QA Stamp', 'Output delivers a headline-first briefing, <=3 key messages, booking trade-offs, and after-tax impact.']
+            ['STEP 1/5', 'Query Intake', 'An actuary needs to explain a +$12M reserve strengthening to a non-technical CFO.'],
+            ['STEP 2/5', 'Hybrid Scanner + Skill Push-Up', 'Hybrid RRF scores Skill 16 at 0.89 over Skill 08 (0.51) and pushes Candidate Skill 16 up onto the overhead rail.'],
+            ['STEP 3/5', 'Pre-Flight Router Check', 'STN 03 verifies executive-communication intent, stamps ENFORCE_SKILL, and routes Skill 16 to STN 04.'],
+            ['STEP 4/5', 'Skill Press onto Query', 'STN 04 pushes Skill 16 (Non-Technical Communication) + Orchestrator down onto the query crate.'],
+            ['STEP 5/5', 'LLM Synthesis Chamber', 'The assembled query enters inside STN 05 to synthesize a headline-first CFO briefing with after-tax impact.']
           ]
         }
       };
 
-      const STATION_TIMES = [0.6, 3.6, 6.8, 10.2, 13.4];
-
       const rollerGroup = document.getElementById('conveyorRollers');
       const rollers = [];
-      for (let i = 0; i < 12; i++) {
-        const cx = 92 + i * 100;
+      for (let i = 0; i < 10; i++) {
+        const cx = 84 + i * 96;
         const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-        g.setAttribute('transform', `translate(${cx}, 440)`);
+        g.setAttribute('transform', `translate(${cx}, 456)`);
         g.innerHTML =
-          '<circle cx="0" cy="0" r="10" fill="#FFFFFF" stroke="#1B263B" stroke-width="1.6"/>' +
+          '<circle cx="0" cy="0" r="9" fill="#FFFFFF" stroke="#1B263B" stroke-width="1.5"/>' +
           '<g class="spoke">' +
-          '<line x1="-7" y1="0" x2="7" y2="0" stroke="#64748B" stroke-width="1.4"/>' +
-          '<line x1="0" y1="-7" x2="0" y2="7" stroke="#64748B" stroke-width="1.4"/>' +
+          '<line x1="-6" y1="0" x2="6" y2="0" stroke="#64748B" stroke-width="1.3"/>' +
+          '<line x1="0" y1="-6" x2="0" y2="6" stroke="#64748B" stroke-width="1.3"/>' +
           '</g>' +
-          '<circle cx="0" cy="0" r="2.2" fill="#1B263B"/>';
+          '<circle cx="0" cy="0" r="2" fill="#1B263B"/>';
         rollerGroup.appendChild(g);
         rollers.push(g.querySelector('.spoke'));
       }
@@ -426,20 +450,20 @@
       for (let i = 0; i < 16; i++) {
         const col = i % 8;
         const row = Math.floor(i / 8);
-        const x = col * 24.5;
-        const y = row * 34;
+        const x = col * 23.5;
+        const y = row * 32;
         const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
         rect.setAttribute('x', x);
         rect.setAttribute('y', y);
-        rect.setAttribute('width', '21');
-        rect.setAttribute('height', '28');
+        rect.setAttribute('width', '20');
+        rect.setAttribute('height', '26');
         rect.setAttribute('rx', '3');
         rect.setAttribute('fill', '#F1F5F9');
         rect.setAttribute('stroke', '#94A3B8');
-        rect.setAttribute('stroke-width', '1.2');
+        rect.setAttribute('stroke-width', '1.1');
         const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-        txt.setAttribute('x', x + 10.5);
-        txt.setAttribute('y', y + 18);
+        txt.setAttribute('x', x + 10);
+        txt.setAttribute('y', y + 17);
         txt.setAttribute('text-anchor', 'middle');
         txt.setAttribute('class', 'mono');
         txt.setAttribute('font-size', '12');
@@ -463,10 +487,11 @@
         headerQueryText: document.getElementById('headerQueryText'),
         liveDot: document.getElementById('liveDot'),
         liveStatusText: document.getElementById('liveStatusText'),
-        bypassTrackGroup: document.getElementById('bypassTrackGroup'),
-        diverterArm: document.getElementById('diverterArm'),
+        skillRailFlow: document.getElementById('skillRailFlow'),
         scanBeam: document.getElementById('scanBeam'),
         scanLaser: document.getElementById('scanLaser'),
+        stn2LiftRod: document.getElementById('stn2LiftRod'),
+        stn2LiftPad: document.getElementById('stn2LiftPad'),
         s2c1Label: document.getElementById('s2c1Label'),
         s2c1Bar: document.getElementById('s2c1Bar'),
         s2c1Val: document.getElementById('s2c1Val'),
@@ -480,24 +505,34 @@
         verdictBox: document.getElementById('verdictBox'),
         verdictText: document.getElementById('verdictText'),
         guardSubText: document.getElementById('guardSubText'),
+        routerArchFrame: document.getElementById('routerArchFrame'),
+        routerArchBadge: document.getElementById('routerArchBadge'),
+        routerArchBadgeBg: document.getElementById('routerArchBadgeBg'),
+        routerArchBadgeTxt: document.getElementById('routerArchBadgeTxt'),
         vaultSelectedText: document.getElementById('vaultSelectedText'),
-        craneRod: document.getElementById('craneRod'),
-        craneHead: document.getElementById('craneHead'),
-        craneCartridge: document.getElementById('craneCartridge'),
-        craneCartText: document.getElementById('craneCartText'),
+        pressRod: document.getElementById('pressRod'),
+        pressHead: document.getElementById('pressHead'),
+        lockFlash: document.getElementById('lockFlash'),
         gear1: document.getElementById('gear1'),
         gear2: document.getElementById('gear2'),
         synthBar: document.getElementById('synthBar'),
+        synthPct: document.getElementById('synthPct'),
+        outputBadgeBox: document.getElementById('outputBadgeBox'),
         outputTitle: document.getElementById('outputTitle'),
         outputSub: document.getElementById('outputSub'),
+        chamberLed: document.getElementById('chamberLed'),
+        chamberStatus: document.getElementById('chamberStatus'),
+        chamberDoor: document.getElementById('chamberDoor'),
         beltCleats: document.getElementById('beltCleats'),
+        candidateSkill: document.getElementById('candidateSkill'),
+        candRect: document.getElementById('candRect'),
+        candText: document.getElementById('candText'),
         queryCrate: document.getElementById('queryCrate'),
         crateBody: document.getElementById('crateBody'),
         crateTopLabel: document.getElementById('crateTopLabel'),
         crateSubLabel: document.getElementById('crateSubLabel'),
         crateSkillCap: document.getElementById('crateSkillCap'),
         crateSkillCapText: document.getElementById('crateSkillCapText'),
-        cratePassStamp: document.getElementById('cratePassStamp'),
         timelineFill: document.getElementById('timelineFill'),
         narratorStepBadge: document.getElementById('narratorStepBadge'),
         narratorTitle: document.getElementById('narratorTitle'),
@@ -517,6 +552,7 @@
       let elapsed = 0.0;
       let lastTs = null;
       let beltOffset = 0;
+      let railOffset = 0;
       let rollerAngle = 0;
       let gearAngle = 0;
 
@@ -541,7 +577,7 @@
         el.verdictText.textContent = sc.verdict;
         el.guardSubText.textContent = sc.guard;
         el.vaultSelectedText.textContent = sc.vaultLabel;
-        el.craneCartText.textContent = sc.skillShort;
+        el.candText.textContent = sc.skillShort;
         el.crateSkillCapText.textContent = `+ ${sc.skillShort}`;
         el.outputTitle.textContent = sc.outputTitle;
         el.outputSub.textContent = sc.outputSub;
@@ -571,88 +607,163 @@
         renderFrame(0);
       }
 
-      function computeCratePos(t, bypass) {
-        if (t < 1.5) return { x: 135, y: 378, stage: 0 };
-        if (t < 3.0) return { x: lerp(135, 368, smooth((t - 1.5) / 1.5)), y: 378, stage: 0 };
-        if (t < 5.2) return { x: 368, y: 378, stage: 1 };
-        if (t < 6.3) return { x: lerp(368, 603, smooth((t - 5.2) / 1.1)), y: 378, stage: 1 };
-        if (t < 8.2) return { x: 603, y: 378, stage: 2 };
-        if (t < 9.4) {
-          const u = smooth((t - 8.2) / 1.2);
-          return { x: lerp(603, 845, u), y: bypass ? lerp(378, 266, u) : 378, stage: 2 };
-        }
-        if (t < 11.8) return { x: 845, y: bypass ? 266 : 378, stage: 3 };
-        if (t < 13.0) {
-          const u = smooth((t - 11.8) / 1.2);
-          return { x: lerp(845, 1113, u), y: bypass ? lerp(266, 378, u) : 378, stage: 3 };
-        }
-        return { x: 1113, y: 378, stage: 4 };
+      function computeStage(t) {
+        if (t < 2.8) return 0;
+        if (t < 6.4) return 1;
+        if (t < 10.2) return 2;
+        if (t < 13.8) return 3;
+        return 4;
+      }
+
+      function computeCrateX(t) {
+        if (t < 1.4) return 130;
+        if (t < 2.8) return lerp(130, 358, smooth((t - 1.4) / 1.4));
+        if (t < 6.2) return 358;
+        if (t < 7.8) return lerp(358, 599, smooth((t - 6.2) / 1.6));
+        if (t < 10.0) return 599;
+        if (t < 11.4) return lerp(599, 838, smooth((t - 10.0) / 1.4));
+        if (t < 13.8) return 838;
+        if (t < 15.5) return lerp(838, 1055, smooth((t - 13.8) / 1.7));
+        return 1055;
       }
 
       function renderFrame(dt) {
         const sc = SCENARIOS[currentScenarioKey];
         const t = elapsed;
-        const pos = computeCratePos(t, sc.bypass);
+        const stage = computeStage(t);
+        const crateX = computeCrateX(t);
 
-        el.queryCrate.setAttribute('transform', `translate(${pos.x.toFixed(1)}, ${pos.y.toFixed(1)})`);
+        el.queryCrate.setAttribute('transform', `translate(${crateX.toFixed(1)}, 396)`);
 
         if (playing && dt > 0) {
-          beltOffset = (beltOffset - dt * 52 * speed) % 24;
-          rollerAngle = (rollerAngle + dt * 130 * speed) % 360;
+          beltOffset = (beltOffset - dt * 50 * speed) % 24;
+          railOffset = (railOffset - dt * 36 * speed) % 18;
+          rollerAngle = (rollerAngle + dt * 125 * speed) % 360;
           el.beltCleats.setAttribute('stroke-dashoffset', beltOffset.toFixed(1));
+          el.skillRailFlow.setAttribute('stroke-dashoffset', railOffset.toFixed(1));
           rollers.forEach(r => r.setAttribute('transform', `rotate(${rollerAngle.toFixed(1)})`));
         }
 
-        const scanning = t >= 3.0 && t <= 5.2;
+        const scanning = t >= 2.8 && t < 4.8;
         el.scanBeam.setAttribute('opacity', scanning ? '1' : '0');
         el.scanLaser.setAttribute('opacity', scanning ? '0.9' : '0');
         if (scanning) {
-          const ly = 230 + Math.sin((t - 3.0) * 6.5) * 32 + 32;
+          const ly = 220 + Math.sin((t - 2.8) * 7.0) * 32 + 32;
           el.scanLaser.setAttribute('y1', ly.toFixed(1));
           el.scanLaser.setAttribute('y2', ly.toFixed(1));
         }
 
-        const bypassRaised = sc.bypass && t >= 6.8;
-        el.bypassTrackGroup.setAttribute('opacity', bypassRaised ? '1' : '0.28');
-        el.diverterArm.setAttribute('transform', bypassRaised ? 'rotate(-50)' : 'rotate(0)');
-        el.diverterArm.setAttribute('stroke', bypassRaised ? '#B45309' : '#4F46E5');
+        const lifting = t >= 4.8 && t < 6.4;
+        if (lifting) {
+          const uUp = t < 5.7 ? smooth((t - 4.8) / 0.9) : 1 - smooth((t - 5.7) / 0.7);
+          const padY = lerp(296, 244, uUp);
+          el.stn2LiftRod.setAttribute('opacity', '1');
+          el.stn2LiftPad.setAttribute('opacity', '1');
+          el.stn2LiftRod.setAttribute('y2', padY.toFixed(1));
+          el.stn2LiftPad.setAttribute('y', (padY - 4).toFixed(1));
+        } else {
+          el.stn2LiftRod.setAttribute('opacity', '0');
+          el.stn2LiftPad.setAttribute('opacity', '0');
+        }
 
-        let craneY = 205;
-        let showCart = false;
-        let capAttached = false;
-        if (!sc.bypass) {
-          if (t >= 9.4 && t < 10.6) {
-            craneY = lerp(205, 250, smooth((t - 9.4) / 1.2));
-            showCart = true;
-          } else if (t >= 10.6 && t < 11.6) {
-            craneY = lerp(250, 205, smooth((t - 10.6) / 1.0));
-            capAttached = true;
-          } else if (t >= 11.6) {
-            capAttached = true;
+        let candVisible = false;
+        let candX = 358;
+        let candY = 374;
+        let candOpacity = 1;
+        let candColor = 'blue';
+
+        if (t >= 4.8 && t < 6.2) {
+          candVisible = true;
+          candX = 358;
+          candY = lerp(374, 324, smooth((t - 4.8) / 0.9));
+        } else if (t >= 6.2 && t < 7.8) {
+          candVisible = true;
+          candX = lerp(358, 599, smooth((t - 6.2) / 1.6));
+          candY = 324;
+        } else if (t >= 7.8 && t < 10.0) {
+          candVisible = true;
+          candX = 599;
+          if (sc.bypass && t >= 8.9) {
+            const uEj = smooth((t - 8.9) / 0.9);
+            candY = lerp(324, 282, uEj);
+            candOpacity = 1 - uEj;
+            candColor = 'bypass';
+          } else {
+            candY = 324;
+            if (t >= 8.6) candColor = sc.bypass ? 'bypass' : 'emerald';
+          }
+        } else if (!sc.bypass && t >= 10.0 && t < 11.4) {
+          candVisible = true;
+          candX = lerp(599, 838, smooth((t - 10.0) / 1.4));
+          candY = 324;
+          candColor = 'emerald';
+        } else if (!sc.bypass && t >= 11.4 && t < 12.6) {
+          candVisible = true;
+          candX = 838;
+          candY = lerp(324, 384, smooth((t - 11.4) / 1.1));
+          candColor = 'emerald';
+        }
+
+        el.candidateSkill.setAttribute('opacity', candVisible ? candOpacity.toFixed(2) : '0');
+        el.candidateSkill.setAttribute('transform', `translate(${candX.toFixed(1)}, ${candY.toFixed(1)})`);
+        if (candColor === 'emerald') {
+          el.candRect.setAttribute('fill', '#D1FAE5');
+          el.candRect.setAttribute('stroke', '#059669');
+          el.candText.setAttribute('fill', '#065F46');
+        } else if (candColor === 'bypass') {
+          el.candRect.setAttribute('fill', '#FEF3C7');
+          el.candRect.setAttribute('stroke', '#B45309');
+          el.candText.setAttribute('fill', '#92400E');
+        } else {
+          el.candRect.setAttribute('fill', '#DBEAFE');
+          el.candRect.setAttribute('stroke', '#1D5F96');
+          el.candText.setAttribute('fill', '#1E3A8A');
+        }
+
+        const showArchBadge = t >= 8.4 && t < 10.6;
+        el.routerArchBadge.setAttribute('opacity', showArchBadge ? '1' : '0');
+        if (sc.bypass) {
+          el.routerArchBadgeBg.setAttribute('fill', '#B45309');
+          el.routerArchBadgeTxt.textContent = 'BYPASS ✕';
+          el.routerArchFrame.setAttribute('stroke', showArchBadge ? '#B45309' : '#4F46E5');
+        } else {
+          el.routerArchBadgeBg.setAttribute('fill', '#059669');
+          el.routerArchBadgeTxt.textContent = 'ENFORCE ✓';
+          el.routerArchFrame.setAttribute('stroke', showArchBadge ? '#059669' : '#4F46E5');
+        }
+
+        let pressY = 206;
+        let capAttached = !sc.bypass && t >= 12.5;
+        if (!sc.bypass && t >= 11.4 && t < 13.5) {
+          if (t < 12.5) {
+            pressY = lerp(206, 268, smooth((t - 11.4) / 1.1));
+          } else {
+            pressY = lerp(268, 206, smooth((t - 12.5) / 0.9));
           }
         }
-        el.craneRod.setAttribute('y2', craneY.toFixed(1));
-        el.craneHead.setAttribute('transform', `translate(111, ${craneY.toFixed(1)})`);
-        el.craneCartridge.setAttribute('opacity', showCart ? '1' : '0');
+        el.pressRod.setAttribute('y2', pressY.toFixed(1));
+        el.pressHead.setAttribute('y', pressY.toFixed(1));
         el.crateSkillCap.setAttribute('opacity', capAttached ? '1' : '0');
+        const flashOn = !sc.bypass && t >= 12.4 && t < 13.0;
+        el.lockFlash.setAttribute('opacity', flashOn ? '0.95' : '0');
 
         if (capAttached) {
           el.crateBody.setAttribute('fill', '#ECFDF5');
           el.crateBody.setAttribute('stroke', '#059669');
           el.crateTopLabel.setAttribute('fill', '#065F46');
           el.crateTopLabel.textContent = 'GOVERNED';
-          el.crateSubLabel.textContent = 'Prompt + Skill';
-        } else if (sc.bypass && t >= 8.2) {
+          el.crateSubLabel.textContent = 'Query + Skill';
+        } else if (sc.bypass && t >= 9.0) {
           el.crateBody.setAttribute('fill', '#FFFBEB');
           el.crateBody.setAttribute('stroke', '#B45309');
           el.crateTopLabel.setAttribute('fill', '#92400E');
           el.crateTopLabel.textContent = 'DIRECT Q&A';
-          el.crateSubLabel.textContent = 'Fast Bypass';
+          el.crateSubLabel.textContent = 'No Skill Forced';
         } else if (t >= 3.4) {
           el.crateBody.setAttribute('fill', '#EFF6FF');
           el.crateBody.setAttribute('stroke', '#1D5F96');
           el.crateTopLabel.setAttribute('fill', '#1E3A8A');
-          el.crateTopLabel.textContent = 'SCORED';
+          el.crateTopLabel.textContent = 'SCANNED';
           el.crateSubLabel.textContent = 'Top-3 Ranked';
         } else {
           el.crateBody.setAttribute('fill', '#FEF3C7');
@@ -662,21 +773,54 @@
           el.crateSubLabel.textContent = 'Raw Prompt';
         }
 
-        const synthesizing = t >= 13.0;
-        const synthProg = synthesizing ? clamp((t - 13.0) / 1.8, 0, 1) : 0;
-        el.synthBar.setAttribute('width', (synthProg * 72).toFixed(1));
-        if (synthesizing && playing && dt > 0) {
-          gearAngle = (gearAngle + dt * 160 * speed) % 360;
+        let doorLift = 0;
+        if (t >= 13.5 && t < 14.1) {
+          doorLift = lerp(0, -94, smooth((t - 13.5) / 0.6));
+        } else if (t >= 14.1 && t < 15.5) {
+          doorLift = -94;
+        } else if (t >= 15.5 && t < 16.0) {
+          doorLift = lerp(-94, 0, smooth((t - 15.5) / 0.5));
+        }
+        el.chamberDoor.setAttribute('transform', `translate(0, ${doorLift.toFixed(1)})`);
+
+        const synthesizing = t >= 16.0;
+        const synthProg = synthesizing ? clamp((t - 16.0) / 2.2, 0, 1) : 0;
+        el.synthBar.setAttribute('width', (synthProg * 94).toFixed(1));
+        el.synthPct.textContent = `${Math.round(synthProg * 100)}%`;
+
+        if (synthesizing && playing && dt > 0 && synthProg < 1) {
+          gearAngle = (gearAngle + dt * 190 * speed) % 360;
           el.gear1.setAttribute('transform', `rotate(${gearAngle.toFixed(1)})`);
           el.gear2.setAttribute('transform', `rotate(${(-gearAngle * 1.4).toFixed(1)})`);
         }
-        el.cratePassStamp.setAttribute('opacity', t >= 14.5 ? '1' : '0');
+
+        if (t < 13.5) {
+          el.chamberLed.setAttribute('fill', '#64748B');
+          el.chamberStatus.textContent = 'STANDBY';
+        } else if (t < 14.2) {
+          el.chamberLed.setAttribute('fill', '#38BDF8');
+          el.chamberStatus.textContent = 'DOOR OPEN';
+        } else if (t < 16.0) {
+          el.chamberLed.setAttribute('fill', '#F59E0B');
+          el.chamberStatus.textContent = 'INGESTING';
+        } else if (t < 18.2) {
+          el.chamberLed.setAttribute('fill', '#38BDF8');
+          el.chamberStatus.textContent = 'PROCESSING';
+        } else {
+          el.chamberLed.setAttribute('fill', '#10B981');
+          el.chamberStatus.textContent = 'COMPLETE ✓';
+        }
+
+        const done = t >= 18.2;
+        el.outputBadgeBox.setAttribute('fill', done ? '#ECFDF5' : '#F8FAFC');
+        el.outputBadgeBox.setAttribute('stroke', done ? '#059669' : '#1B263B');
+        el.outputBadgeBox.setAttribute('stroke-width', done ? '2.4' : '1.5');
 
         el.stns.forEach((stn, idx) => {
-          stn.querySelector('rect').setAttribute('stroke-width', idx === pos.stage ? '2.8' : '1.6');
+          stn.querySelector('rect').setAttribute('stroke-width', idx === stage ? '2.8' : '1.6');
         });
 
-        const [badge, title, line] = sc.narrator[pos.stage];
+        const [badge, title, line] = sc.narrator[stage];
         el.narratorStepBadge.textContent = badge;
         el.narratorTitle.textContent = title;
         el.narratorLine.textContent = line;
@@ -706,11 +850,14 @@
         elapsed = 0.0;
         playing = true;
         el.btnPlay.textContent = '⏸ Pause';
+        el.liveDot.setAttribute('fill', '#059669');
+        el.liveStatusText.setAttribute('fill', '#059669');
+        el.liveStatusText.textContent = 'RUN';
         renderFrame(0);
       });
 
       function jumpStation(delta) {
-        const curStage = computeCratePos(elapsed, SCENARIOS[currentScenarioKey].bypass).stage;
+        const curStage = computeStage(elapsed);
         const nextStage = clamp(curStage + delta, 0, 4);
         elapsed = STATION_TIMES[nextStage];
         playing = false;
