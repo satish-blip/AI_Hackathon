@@ -88,6 +88,12 @@
     }
     .pres-mode .controls-bar { display: none; }
     .pres-mode .pres-exit-wrap { display: flex; }
+    body.video-capture { background: #F7F5EF; overflow: hidden; }
+    body.video-capture .shell { max-width: none; padding: 0; gap: 0; }
+    body.video-capture .controls-bar,
+    body.video-capture .pres-exit-wrap { display: none !important; }
+    body.video-capture .canvas-wrap { border: none; border-radius: 0; box-shadow: none; overflow: hidden; }
+    body.video-capture .draft-svg { width: 1280px; height: 620px; min-width: 1280px; }
   </style>
 </head>
 <body>
@@ -923,6 +929,25 @@
         if (e.key === 'Escape') setPresMode(false);
         if (e.key === ' ') { e.preventDefault(); el.btnPlay.click(); }
       });
+
+      window.__renderForVideo = function (scenarioKey, tSeconds, totalElapsed) {
+        document.body.classList.add('video-capture');
+        playing = false;
+        if (scenarioKey !== currentScenarioKey) {
+          applyScenario(scenarioKey);
+        }
+        elapsed = tSeconds;
+        beltOffset = -(totalElapsed * 50) % 24;
+        railOffset = -(totalElapsed * 36) % 18;
+        rollerAngle = (totalElapsed * 125) % 360;
+        gearAngle = tSeconds >= 16.0 ? (Math.min(tSeconds - 16.0, 2.2) * 190) % 360 : 0;
+        el.beltCleats.setAttribute('stroke-dashoffset', beltOffset.toFixed(1));
+        el.skillRailFlow.setAttribute('stroke-dashoffset', railOffset.toFixed(1));
+        rollers.forEach(r => r.setAttribute('transform', `rotate(${rollerAngle.toFixed(1)})`));
+        el.gear1.setAttribute('transform', `rotate(${gearAngle.toFixed(1)})`);
+        el.gear2.setAttribute('transform', `rotate(${(-gearAngle * 1.4).toFixed(1)})`);
+        renderFrame(0);
+      };
 
       applyScenario('build');
       requestAnimationFrame(tick);
