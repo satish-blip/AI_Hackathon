@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Actuarial Skill-RAG — Assembly-Line Diagram Animation</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: #EFECE3;
+      color: #1B263B;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .shell {
+      max-width: 1340px;
+      margin: 0 auto;
+      padding: 16px 18px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: #FFFFFF;
+      border: 1px solid #D4CFC2;
+      border-radius: 10px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+      font-size: 12px;
+    }
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn {
+      padding: 6px 11px;
+      border-radius: 6px;
+      border: 1px solid #CBD5E1;
+      background: #F8FAFC;
+      color: #1B263B;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { background: #E2E8F0; }
+    .btn-primary {
+      background: #1D5F96;
+      border-color: #1D5F96;
+      color: #FFFFFF;
+    }
+    .btn-primary:hover { background: #164B78; }
+    .btn-mono { font-family: "SF Mono", SFMono-Regular, ui-monospace, Menlo, Consolas, monospace; }
+    .sep { color: #94A3B8; margin: 0 2px; }
+    .lbl { color: #475569; font-weight: 700; margin-right: 2px; }
+    .canvas-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: 12px;
+      border: 1px solid #D4CFC2;
+      background: #F7F5EF;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+    }
+    .draft-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      min-width: 760px;
+    }
+    .draft-svg text {
+      user-select: none;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .draft-svg .mono {
+      font-family: "SF Mono", SFMono-Regular, ui-monospace, Menlo, Consolas, monospace;
+    }
+    .pres-exit-wrap {
+      display: none;
+      justify-content: flex-end;
+    }
+    .pres-mode .controls-bar { display: none; }
+    .pres-mode .pres-exit-wrap { display: flex; }
+  </style>
+</head>
+<body>
+  <div id="appRoot" class="shell">
+    <!-- Compact Presenter Controls -->
+    <div class="controls-bar">
+      <div class="btn-group">
+        <button id="btnPlay" class="btn btn-primary">⏸ Pause</button>
+        <button id="btnReplay" class="btn">↺ Replay</button>
+        <button id="btnPrev" class="btn">⏮ Prev</button>
+        <button id="btnNext" class="btn">Next ⏭</button>
+        <span class="sep">|</span>
+        <button id="btnSpeed" class="btn btn-mono">1.0×</button>
+      </div>
+
+      <div class="btn-group">
+        <span class="lbl">Scenario:</span>
+        <button data-scenario="build" class="btn scen-btn">1. Skill 08 Build</button>
+        <button data-scenario="theory" class="btn scen-btn">2. Bypass Theory</button>
+        <button data-scenario="cfo" class="btn scen-btn">3. Skill 16 CFO</button>
+        <span class="sep">|</span>
+        <button id="btnPres" class="btn">🎬 Presentation Mode</button>
+      </div>
+    </div>
+
+    <div class="pres-exit-wrap">
+      <button id="btnExitPres" class="btn">Press Esc or click to show controls</button>
+    </div>
+
+    <!-- 16:9 Lemo-Opuscar Assembly-Line SVG Canvas -->
+    <div class="canvas-wrap">
+      <svg id="pipelineSvg" class="draft-svg" viewBox="0 0 1280 620" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="draftGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+            <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#E5E0D5" stroke-width="0.9" />
+          </pattern>
+          <pattern id="draftGridMajor" width="120" height="120" patternUnits="userSpaceOnUse">
+            <rect width="120" height="120" fill="url(#draftGrid)" />
+            <path d="M 120 0 L 0 0 0 120" fill="none" stroke="#D8D2C5" stroke-width="1.2" />
+          </pattern>
+          <linearGradient id="scanBeamGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#1D5F96" stop-opacity="0.32" />
+            <stop offset="100%" stop-color="#1D5F96" stop-opacity="0.03" />
+          </linearGradient>
+        </defs>
+
+        <!-- Drafting Paper Base & Border -->
+        <rect x="0" y="0" width="1280" height="620" fill="#F7F5EF" />
+        <rect x="0" y="0" width="1280" height="620" fill="url(#draftGridMajor)" />
+        <rect x="16" y="16" width="1248" height="588" fill="none" stroke="#1B263B" stroke-width="1.8" />
+        <rect x="22" y="22" width="1236" height="576" fill="none" stroke="#94A3B8" stroke-width="0.8" />
+
+        <!-- Corner Registration Marks -->
+        <path d="M 16 40 L 8 40 M 40 16 L 40 8 M 1264 40 L 1272 40 M 1240 16 L 1240 8" stroke="#1B263B" stroke-width="1.4" />
+        <path d="M 16 580 L 8 580 M 40 604 L 40 612 M 1264 580 L 1272 580 M 1240 604 L 1240 612" stroke="#1B263B" stroke-width="1.4" />
+
+        <!-- Title Block -->
+        <g id="titleBlock">
+          <rect x="22" y="22" width="1236" height="58" fill="#EFECE3" stroke="#1B263B" stroke-width="1.2" />
+          <text x="40" y="48" fill="#1B263B" font-size="18" font-weight="800" letter-spacing="0.4">ACTUARIAL SKILL-RAG PIPELINE // ASSEMBLY-LINE SCHEMATIC</text>
+          <text id="headerQueryText" x="40" y="68" fill="#475569" font-size="12.5" font-weight="600">QUERY: "Build a 5-tab reserving triangle &amp; IBNR workbook (CL &amp; BF)"</text>
+          <rect x="960" y="33" width="280" height="36" rx="4" fill="#FFFFFF" stroke="#1B263B" stroke-width="1.2" />
+          <text x="974" y="55" class="mono" fill="#1B263B" font-size="12" font-weight="700">STYLE: ASSEMBLY-LINE</text>
+          <circle id="liveDot" cx="1174" cy="51" r="5" fill="#059669" />
+          <text id="liveStatusText" x="1186" y="55" class="mono" fill="#059669" font-size="12" font-weight="700">RUN</text>
+        </g>
+
+        <!-- Overhead Bypass Rail -->
+        <g id="bypassTrackGroup" opacity="0.35">
+          <path d="M 595 405 L 655 315 L 1015 315 L 1065 405" fill="none" stroke="#B45309" stroke-width="3" stroke-dasharray="8 6" />
+          <rect x="752" y="294" width="176" height="24" rx="4" fill="#FEF3C7" stroke="#B45309" stroke-width="1.3" />
+          <text x="840" y="310" text-anchor="middle" class="mono" fill="#92400E" font-size="12" font-weight="700">DIRECT Q&amp;A BYPASS RAIL</text>
+        </g>
+
+        <!-- STATION 01: QUERY INTAKE -->
+        <g id="stn1" transform="translate(48, 128)">
+          <rect x="0" y="0" width="182" height="196" rx="6" fill="#FFFFFF" stroke="#1B263B" stroke-width="1.8" />
+          <rect x="0" y="0" width="182" height="28" rx="6" fill="#FEF3C7" stroke="#1B263B" stroke-width="1.5" />
+          <text x="12" y="19" class="mono" fill="#92400E" font-size="12" font-weight="800">STN 01 · INTAKE</text>
+          <polygon points="48,46 134,46 112,92 70,92" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8" />
+          <line x1="91" y1="92" x2="91" y2="118" stroke="#D97706" stroke-width="2" stroke-dasharray="4 3" />
+          <text x="91" y="74" text-anchor="middle" class="mono" fill="#92400E" font-size="12" font-weight="700">HOPPER</text>
+          <text x="91" y="142" text-anchor="middle" fill="#1B263B" font-size="13" font-weight="700">User Query Drop</text>
+          <text x="91" y="162" text-anchor="middle" fill="#475569" font-size="12">Plain-English prompt</text>
+          <text x="91" y="180" text-anchor="middle" fill="#475569" font-size="12">enters the belt</text>
+        </g>
+
+        <!-- STATION 02: HYBRID SCANNER -->
+        <g id="stn2" transform="translate(262, 108)">
+          <rect x="0" y="0" width="212" height="216" rx="6" fill="#FFFFFF" stroke="#1B263B" stroke-width="1.8" />
+          <rect x="0" y="0" width="212" height="28" rx="6" fill="#DBEAFE" stroke="#1B263B" stroke-width="1.5" />
+          <text x="12" y="19" class="mono" fill="#1E3A8A" font-size="12" font-weight="800">STN 02 · HYBRID RRF</text>
+          <text x="12" y="48" fill="#1B263B" font-size="12.5" font-weight="700">Lexical + Semantic Scan</text>
+
+          <text id="s2c1Label" x="12" y="72" class="mono" fill="#1B263B" font-size="12">08 Reserving</text>
+          <rect x="12" y="78" width="142" height="10" rx="2" fill="#E2E8F0" />
+          <rect id="s2c1Bar" x="12" y="78" width="128" height="10" rx="2" fill="#1D5F96" />
+          <text id="s2c1Val" x="160" y="88" class="mono" fill="#1D5F96" font-size="12" font-weight="700">0.91</text>
+
+          <text id="s2c2Label" x="12" y="108" class="mono" fill="#475569" font-size="12">01 Pricing .xlsx</text>
+          <rect x="12" y="114" width="142" height="10" rx="2" fill="#E2E8F0" />
+          <rect id="s2c2Bar" x="12" y="114" width="62" height="10" rx="2" fill="#64748B" />
+          <text id="s2c2Val" x="160" y="124" class="mono" fill="#475569" font-size="12">0.44</text>
+
+          <text id="s2c3Label" x="12" y="144" class="mono" fill="#475569" font-size="12">12 AvE Pack</text>
+          <rect x="12" y="150" width="142" height="10" rx="2" fill="#E2E8F0" />
+          <rect id="s2c3Bar" x="12" y="150" width="55" height="10" rx="2" fill="#94A3B8" />
+          <text id="s2c3Val" x="160" y="160" class="mono" fill="#475569" font-size="12">0.39</text>
+
+          <rect x="12" y="176" width="188" height="28" rx="4" fill="#EFF6FF" stroke="#1D5F96" stroke-width="1.2" />
+          <text id="s2FloorText" x="106" y="194" text-anchor="middle" class="mono" fill="#1D5F96" font-size="12" font-weight="700">FLOOR ≥0.32 · 2.07× OK</text>
+
+          <polygon id="scanBeam" points="56,216 156,216 186,304 26,304" fill="url(#scanBeamGrad)" opacity="0" />
+          <line id="scanLaser" x1="36" y1="260" x2="176" y2="260" stroke="#1D5F96" stroke-width="2" opacity="0" />
+        </g>
+
+        <!-- STATION 03: PRE-FLIGHT ROUTER GATE -->
+        <g id="stn3" transform="translate(506, 108)">
+          <rect x="0" y="0" width="194" height="184" rx="6" fill="#FFFFFF" stroke="#1B263B" stroke-width="1.8" />
+          <rect x="0" y="0" width="194" height="28" rx="6" fill="#E0E7FF" stroke="#1B263B" stroke-width="1.5" />
+          <text x="12" y="19" class="mono" fill="#3730A3" font-size="12" font-weight="800">STN 03 · ROUTER GATE</text>
+          <text x="14" y="52" fill="#1B263B" font-size="12.5" font-weight="700">Pre-Flight LLM + Regex</text>
+          <text x="14" y="72" fill="#475569" font-size="12">Inspects Top-3 &amp; guards</text>
+          <text x="14" y="90" fill="#475569" font-size="12">against skill hijacking</text>
+
+          <rect id="verdictBox" x="14" y="108" width="166" height="32" rx="4" fill="#ECFDF5" stroke="#059669" stroke-width="1.6" />
+          <text id="verdictText" x="97" y="129" text-anchor="middle" class="mono" fill="#065F46" font-size="12" font-weight="800">ENFORCE_SKILL</text>
+
+          <text id="guardSubText" x="97" y="164" text-anchor="middle" class="mono" fill="#4F46E5" font-size="12">GUARD: BUILD OK</text>
+        </g>
+
+        <!-- Hinged Mechanical Diverter Arm -->
+        <g id="diverterPivot" transform="translate(595, 412)">
+          <circle cx="0" cy="0" r="9" fill="#E0E7FF" stroke="#1B263B" stroke-width="2" />
+          <line id="diverterArm" x1="0" y1="0" x2="54" y2="0" stroke="#4F46E5" stroke-width="5" stroke-linecap="round" />
+          <circle cx="0" cy="0" r="3" fill="#1B263B" />
+        </g>
+
+        <!-- STATION 04: 16-SKILL VAULT & CRANE -->
+        <g id="stn4" transform="translate(734, 100)">
+          <rect x="0" y="0" width="222" height="172" rx="6" fill="#FFFFFF" stroke="#1B263B" stroke-width="1.8" />
+          <rect x="0" y="0" width="222" height="28" rx="6" fill="#D1FAE5" stroke="#1B263B" stroke-width="1.5" />
+          <text x="12" y="19" class="mono" fill="#065F46" font-size="12" font-weight="800">STN 04 · 16-SKILL VAULT</text>
+
+          <g id="skillVaultSlots" transform="translate(13, 40)"></g>
+
+          <text id="vaultSelectedText" x="111" y="132" text-anchor="middle" class="mono" fill="#065F46" font-size="12" font-weight="700">SELECTED: SKILL 08</text>
+          <text x="111" y="152" text-anchor="middle" fill="#475569" font-size="12">+ Orchestrator v1.2</text>
+
+          <g id="craneArmGroup">
+            <line id="craneRod" x1="111" y1="172" x2="111" y2="205" stroke="#1B263B" stroke-width="4" />
+            <g id="craneHead" transform="translate(111, 205)">
+              <rect x="-26" y="0" width="52" height="10" rx="2" fill="#059669" stroke="#1B263B" stroke-width="1.4" />
+              <path d="M -18 10 L -22 22 M 18 10 L 22 22" stroke="#1B263B" stroke-width="2" />
+              <g id="craneCartridge" opacity="0">
+                <rect x="-46" y="14" width="92" height="26" rx="4" fill="#D1FAE5" stroke="#059669" stroke-width="1.8" />
+                <text id="craneCartText" x="0" y="31" text-anchor="middle" class="mono" fill="#065F46" font-size="12" font-weight="800">SKILL 08</text>
+              </g>
+            </g>
+          </g>
+        </g>
+
+        <!-- STATION 05: LLM SYNTHESIS & QA -->
+        <g id="stn5" transform="translate(996, 108)">
+          <rect x="0" y="0" width="234" height="216" rx="6" fill="#FFFFFF" stroke="#1B263B" stroke-width="1.8" />
+          <rect x="0" y="0" width="234" height="28" rx="6" fill="#D1FAE5" stroke="#1B263B" stroke-width="1.5" />
+          <text x="12" y="19" class="mono" fill="#065F46" font-size="12" font-weight="800">STN 05 · LLM + QA STAMP</text>
+
+          <g transform="translate(76, 86)">
+            <g id="gear1">
+              <circle cx="0" cy="0" r="22" fill="#ECFDF5" stroke="#059669" stroke-width="2" stroke-dasharray="6 4" />
+              <circle cx="0" cy="0" r="8" fill="#FFFFFF" stroke="#1B263B" stroke-width="1.6" />
+              <line x1="-18" y1="0" x2="18" y2="0" stroke="#059669" stroke-width="1.5" />
+              <line x1="0" y1="-18" x2="0" y2="18" stroke="#059669" stroke-width="1.5" />
+            </g>
+          </g>
+          <g transform="translate(122, 102)">
+            <g id="gear2">
+              <circle cx="0" cy="0" r="15" fill="#EFF6FF" stroke="#1D5F96" stroke-width="2" stroke-dasharray="5 3" />
+              <circle cx="0" cy="0" r="5" fill="#FFFFFF" stroke="#1B263B" stroke-width="1.4" />
+              <line x1="-12" y1="0" x2="12" y2="0" stroke="#1D5F96" stroke-width="1.4" />
+            </g>
+          </g>
+
+          <text x="148" y="84" fill="#1B263B" font-size="12" font-weight="700">Synthesis</text>
+          <rect x="148" y="92" width="72" height="10" rx="3" fill="#E2E8F0" />
+          <rect id="synthBar" x="148" y="92" width="0" height="10" rx="3" fill="#059669" />
+
+          <rect id="outputBadgeBox" x="14" y="136" width="206" height="64" rx="5" fill="#F8FAFC" stroke="#1B263B" stroke-width="1.4" />
+          <text id="outputTitle" x="117" y="160" text-anchor="middle" fill="#1B263B" font-size="13" font-weight="800">5-Tab .xlsx Blueprint</text>
+          <text id="outputSub" x="117" y="180" text-anchor="middle" class="mono" fill="#059669" font-size="12" font-weight="700">QA CHECK: PASS</text>
+        </g>
+
+        <!-- MAIN MECHANICAL CONVEYOR BELT -->
+        <g id="conveyorAssembly">
+          <rect x="52" y="426" width="1176" height="28" rx="14" fill="#E2E8F0" stroke="#1B263B" stroke-width="2" />
+          <line id="beltCleats" x1="68" y1="431" x2="1212" y2="431" stroke="#475569" stroke-width="3" stroke-dasharray="10 14" />
+          <path d="M 110 454 L 110 486 M 368 454 L 368 486 M 603 454 L 603 486 M 845 454 L 845 486 M 1113 454 L 1113 486" stroke="#1B263B" stroke-width="2.4" />
+          <line x1="44" y1="486" x2="1236" y2="486" stroke="#1B263B" stroke-width="1.5" />
+          <g id="conveyorRollers"></g>
+        </g>
+
+        <!-- MOVING QUERY CARRIER CRATE -->
+        <g id="queryCrate" transform="translate(135, 378)">
+          <rect id="crateBody" x="-54" y="0" width="108" height="46" rx="6" fill="#FEF3C7" stroke="#D97706" stroke-width="2.2" />
+          <text id="crateTopLabel" x="0" y="19" text-anchor="middle" class="mono" fill="#92400E" font-size="12" font-weight="800">QUERY</text>
+          <text id="crateSubLabel" x="0" y="36" text-anchor="middle" fill="#1B263B" font-size="12" font-weight="600">Raw Prompt</text>
+
+          <g id="crateSkillCap" opacity="0">
+            <rect x="-50" y="-22" width="100" height="22" rx="4" fill="#059669" stroke="#1B263B" stroke-width="1.5" />
+            <text id="crateSkillCapText" x="0" y="-7" text-anchor="middle" class="mono" fill="#FFFFFF" font-size="12" font-weight="800">+ SKILL 08</text>
+          </g>
+
+          <g id="cratePassStamp" opacity="0" transform="translate(36, -6) rotate(-10)">
+            <rect x="-24" y="-11" width="48" height="22" rx="3" fill="#FFFFFF" stroke="#059669" stroke-width="2" />
+            <text x="0" y="4" text-anchor="middle" class="mono" fill="#059669" font-size="12" font-weight="800">PASS</text>
+          </g>
+        </g>
+
+        <!-- LIVE NARRATOR SUBTITLE RIBBON -->
+        <g id="narratorRibbon" transform="translate(22, 512)">
+          <rect x="0" y="0" width="1236" height="86" fill="#1B263B" />
+          <rect x="0" y="0" width="1236" height="5" fill="#334155" />
+          <rect id="timelineFill" x="0" y="0" width="0" height="5" fill="#38BDF8" />
+
+          <rect x="20" y="18" width="96" height="28" rx="4" fill="#38BDF8" />
+          <text id="narratorStepBadge" x="68" y="37" text-anchor="middle" class="mono" fill="#0F172A" font-size="12.5" font-weight="800">STEP 1/5</text>
+
+          <text id="narratorTitle" x="132" y="37" fill="#F8FAFC" font-size="15" font-weight="800">Query Intake</text>
+          <text id="narratorLine" x="20" y="68" fill="#CBD5E1" font-size="13.5">The user's plain-English actuarial request enters the assembly line as a raw query crate.</text>
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const DURATION = 16.0;
+      const SCENARIOS = {
+        build: {
+          query: 'Build a 5-tab reserving triangle & IBNR workbook (CL & BF)',
+          bypass: false,
+          skillSlot: 7,
+          skillShort: 'SKILL 08',
+          vaultLabel: 'SELECTED: SKILL 08',
+          top3: [
+            { label: '08 Reserving', score: 0.91, w: 129 },
+            { label: '01 Pricing .xlsx', score: 0.44, w: 62 },
+            { label: '12 AvE Pack', score: 0.39, w: 55 }
+          ],
+          floorText: 'FLOOR ≥0.32 · 2.07× OK',
+          verdict: 'ENFORCE_SKILL',
+          guard: 'GUARD: BUILD OK',
+          outputTitle: '5-Tab .xlsx Blueprint',
+          outputSub: 'QA CHECK: PASS',
+          narrator: [
+            ['STEP 1/5', 'Query Intake', 'An actuary asks to build a 5-tab reserving triangle & IBNR workbook; the raw prompt enters the belt.'],
+            ['STEP 2/5', 'Hybrid Lexical + Semantic Scanner', 'Dual scanners score all 16 skills via RRF fusion: Skill 08 leads at 0.91 (passes 0.32 floor & 1.75× dominance).'],
+            ['STEP 3/5', 'Pre-Flight Router & Safety Gate', 'The router inspects Top-3 candidates and stamps ENFORCE_SKILL, keeping the crate on the main governed rail.'],
+            ['STEP 4/5', '16-Skill Vault & Overhead Crane', 'The crane pulls Skill 08 (Loss Triangles & IBNR) + Common Orchestrator v1.2 and locks them onto the query.'],
+            ['STEP 5/5', 'LLM Synthesis & Actuarial QA Stamp', 'The LLM synthesizes the governed 5-tab Chain-Ladder & BF blueprint with PASS/FAIL tie-out controls.']
+          ]
+        },
+        theory: {
+          query: 'What is the Bühlmann-Straub credibility formula Z?',
+          bypass: true,
+          skillSlot: -1,
+          skillShort: 'BYPASS',
+          vaultLabel: 'VAULT PARKED (BYPASS)',
+          top3: [
+            { label: '07 Domain Q&A', score: 0.62, w: 88 },
+            { label: '09 Rate Ind.', score: 0.31, w: 44 },
+            { label: '08 Reserving', score: 0.24, w: 34 }
+          ],
+          floorText: 'PURE THEORY DETECTED',
+          verdict: 'NO_SKILL_NEEDED',
+          guard: 'GUARD: THEORY BYPASS',
+          outputTitle: 'Direct Formula Q&A',
+          outputSub: '1-TURN FAST EXIT',
+          narrator: [
+            ['STEP 1/5', 'Query Intake', 'A user asks a pure conceptual formula question (Bühlmann-Straub credibility Z) — no workbook build requested.'],
+            ['STEP 2/5', 'Hybrid Lexical + Semantic Scanner', 'Dual scanners rank candidates, surfacing Skill 07 (Domain Q&A) at 0.62 alongside credibility-related skills.'],
+            ['STEP 3/5', 'Pre-Flight Router & Safety Gate', 'Anti-hijacking Regex + Router detect a pure theory question and raise the Bypass Rail (NO_SKILL_NEEDED).'],
+            ['STEP 4/5', 'Bypass Over 16-Skill Vault', 'The query glides cleanly over the Skill Vault without loading heavy build blueprints — crane stays parked.'],
+            ['STEP 5/5', 'Fast 1-Turn Formula Synthesis', 'The LLM delivers a concise, direct formula explanation and worked check without unnecessary intake questions.']
+          ]
+        },
+        cfo: {
+          query: 'Explain a +$12M reserve strengthening to our CFO in plain English',
+          bypass: false,
+          skillSlot: 15,
+          skillShort: 'SKILL 16',
+          vaultLabel: 'SELECTED: SKILL 16',
+          top3: [
+            { label: '16 Exec Comms', score: 0.89, w: 126 },
+            { label: '08 Reserving', score: 0.51, w: 72 },
+            { label: '02 Consult PPT', score: 0.38, w: 54 }
+          ],
+          floorText: 'FLOOR ≥0.32 · 1.75× OK',
+          verdict: 'ENFORCE_SKILL',
+          guard: 'GUARD: EXEC COMMS',
+          outputTitle: 'CFO Briefing Note',
+          outputSub: 'HEADLINE + AFTER-TAX',
+          narrator: [
+            ['STEP 1/5', 'Query Intake', 'An actuary needs to communicate a +$12M reserve strengthening to a non-technical CFO.'],
+            ['STEP 2/5', 'Hybrid Lexical + Semantic Scanner', 'Hybrid RRF separates communication intent from reserving math: Skill 16 wins at 0.89 over Skill 08 (0.51).'],
+            ['STEP 3/5', 'Pre-Flight Router & Safety Gate', 'The Pre-Flight Router confirms ENFORCE_SKILL for executive communication and clears the main assembly track.'],
+            ['STEP 4/5', '16-Skill Vault & Overhead Crane', 'The crane drops Skill 16 (Non-Technical Stakeholder Communication) + Orchestrator onto the query crate.'],
+            ['STEP 5/5', 'LLM Synthesis & Actuarial QA Stamp', 'Output delivers a headline-first briefing, <=3 key messages, booking trade-offs, and after-tax impact.']
+          ]
+        }
+      };
+
+      const STATION_TIMES = [0.6, 3.6, 6.8, 10.2, 13.4];
+
+      const rollerGroup = document.getElementById('conveyorRollers');
+      const rollers = [];
+      for (let i = 0; i < 12; i++) {
+        const cx = 92 + i * 100;
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.setAttribute('transform', `translate(${cx}, 440)`);
+        g.innerHTML =
+          '<circle cx="0" cy="0" r="10" fill="#FFFFFF" stroke="#1B263B" stroke-width="1.6"/>' +
+          '<g class="spoke">' +
+          '<line x1="-7" y1="0" x2="7" y2="0" stroke="#64748B" stroke-width="1.4"/>' +
+          '<line x1="0" y1="-7" x2="0" y2="7" stroke="#64748B" stroke-width="1.4"/>' +
+          '</g>' +
+          '<circle cx="0" cy="0" r="2.2" fill="#1B263B"/>';
+        rollerGroup.appendChild(g);
+        rollers.push(g.querySelector('.spoke'));
+      }
+
+      const vaultSlotsGroup = document.getElementById('skillVaultSlots');
+      const slotRects = [];
+      const slotTexts = [];
+      for (let i = 0; i < 16; i++) {
+        const col = i % 8;
+        const row = Math.floor(i / 8);
+        const x = col * 24.5;
+        const y = row * 34;
+        const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        rect.setAttribute('x', x);
+        rect.setAttribute('y', y);
+        rect.setAttribute('width', '21');
+        rect.setAttribute('height', '28');
+        rect.setAttribute('rx', '3');
+        rect.setAttribute('fill', '#F1F5F9');
+        rect.setAttribute('stroke', '#94A3B8');
+        rect.setAttribute('stroke-width', '1.2');
+        const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        txt.setAttribute('x', x + 10.5);
+        txt.setAttribute('y', y + 18);
+        txt.setAttribute('text-anchor', 'middle');
+        txt.setAttribute('class', 'mono');
+        txt.setAttribute('font-size', '12');
+        txt.setAttribute('fill', '#475569');
+        txt.textContent = String(i + 1).padStart(2, '0');
+        vaultSlotsGroup.appendChild(rect);
+        vaultSlotsGroup.appendChild(txt);
+        slotRects.push(rect);
+        slotTexts.push(txt);
+      }
+
+      const el = {
+        appRoot: document.getElementById('appRoot'),
+        btnPlay: document.getElementById('btnPlay'),
+        btnReplay: document.getElementById('btnReplay'),
+        btnPrev: document.getElementById('btnPrev'),
+        btnNext: document.getElementById('btnNext'),
+        btnSpeed: document.getElementById('btnSpeed'),
+        btnPres: document.getElementById('btnPres'),
+        btnExitPres: document.getElementById('btnExitPres'),
+        headerQueryText: document.getElementById('headerQueryText'),
+        liveDot: document.getElementById('liveDot'),
+        liveStatusText: document.getElementById('liveStatusText'),
+        bypassTrackGroup: document.getElementById('bypassTrackGroup'),
+        diverterArm: document.getElementById('diverterArm'),
+        scanBeam: document.getElementById('scanBeam'),
+        scanLaser: document.getElementById('scanLaser'),
+        s2c1Label: document.getElementById('s2c1Label'),
+        s2c1Bar: document.getElementById('s2c1Bar'),
+        s2c1Val: document.getElementById('s2c1Val'),
+        s2c2Label: document.getElementById('s2c2Label'),
+        s2c2Bar: document.getElementById('s2c2Bar'),
+        s2c2Val: document.getElementById('s2c2Val'),
+        s2c3Label: document.getElementById('s2c3Label'),
+        s2c3Bar: document.getElementById('s2c3Bar'),
+        s2c3Val: document.getElementById('s2c3Val'),
+        s2FloorText: document.getElementById('s2FloorText'),
+        verdictBox: document.getElementById('verdictBox'),
+        verdictText: document.getElementById('verdictText'),
+        guardSubText: document.getElementById('guardSubText'),
+        vaultSelectedText: document.getElementById('vaultSelectedText'),
+        craneRod: document.getElementById('craneRod'),
+        craneHead: document.getElementById('craneHead'),
+        craneCartridge: document.getElementById('craneCartridge'),
+        craneCartText: document.getElementById('craneCartText'),
+        gear1: document.getElementById('gear1'),
+        gear2: document.getElementById('gear2'),
+        synthBar: document.getElementById('synthBar'),
+        outputTitle: document.getElementById('outputTitle'),
+        outputSub: document.getElementById('outputSub'),
+        beltCleats: document.getElementById('beltCleats'),
+        queryCrate: document.getElementById('queryCrate'),
+        crateBody: document.getElementById('crateBody'),
+        crateTopLabel: document.getElementById('crateTopLabel'),
+        crateSubLabel: document.getElementById('crateSubLabel'),
+        crateSkillCap: document.getElementById('crateSkillCap'),
+        crateSkillCapText: document.getElementById('crateSkillCapText'),
+        cratePassStamp: document.getElementById('cratePassStamp'),
+        timelineFill: document.getElementById('timelineFill'),
+        narratorStepBadge: document.getElementById('narratorStepBadge'),
+        narratorTitle: document.getElementById('narratorTitle'),
+        narratorLine: document.getElementById('narratorLine'),
+        stns: [
+          document.getElementById('stn1'),
+          document.getElementById('stn2'),
+          document.getElementById('stn3'),
+          document.getElementById('stn4'),
+          document.getElementById('stn5')
+        ]
+      };
+
+      let currentScenarioKey = 'build';
+      let playing = true;
+      let speed = 1.0;
+      let elapsed = 0.0;
+      let lastTs = null;
+      let beltOffset = 0;
+      let rollerAngle = 0;
+      let gearAngle = 0;
+
+      function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+      function lerp(a, b, u) { return a + (b - a) * u; }
+      function smooth(u) { const c = clamp(u, 0, 1); return c * c * (3 - 2 * c); }
+
+      function applyScenario(key) {
+        currentScenarioKey = key;
+        const sc = SCENARIOS[key];
+        el.headerQueryText.textContent = `QUERY: "${sc.query}"`;
+        el.s2c1Label.textContent = sc.top3[0].label;
+        el.s2c1Bar.setAttribute('width', sc.top3[0].w);
+        el.s2c1Val.textContent = sc.top3[0].score.toFixed(2);
+        el.s2c2Label.textContent = sc.top3[1].label;
+        el.s2c2Bar.setAttribute('width', sc.top3[1].w);
+        el.s2c2Val.textContent = sc.top3[1].score.toFixed(2);
+        el.s2c3Label.textContent = sc.top3[2].label;
+        el.s2c3Bar.setAttribute('width', sc.top3[2].w);
+        el.s2c3Val.textContent = sc.top3[2].score.toFixed(2);
+        el.s2FloorText.textContent = sc.floorText;
+        el.verdictText.textContent = sc.verdict;
+        el.guardSubText.textContent = sc.guard;
+        el.vaultSelectedText.textContent = sc.vaultLabel;
+        el.craneCartText.textContent = sc.skillShort;
+        el.crateSkillCapText.textContent = `+ ${sc.skillShort}`;
+        el.outputTitle.textContent = sc.outputTitle;
+        el.outputSub.textContent = sc.outputSub;
+
+        if (sc.bypass) {
+          el.verdictBox.setAttribute('fill', '#FEF3C7');
+          el.verdictBox.setAttribute('stroke', '#B45309');
+          el.verdictText.setAttribute('fill', '#92400E');
+        } else {
+          el.verdictBox.setAttribute('fill', '#ECFDF5');
+          el.verdictBox.setAttribute('stroke', '#059669');
+          el.verdictText.setAttribute('fill', '#065F46');
+        }
+
+        document.querySelectorAll('.scen-btn').forEach(btn => {
+          btn.classList.toggle('btn-primary', btn.dataset.scenario === key);
+        });
+
+        slotRects.forEach((r, idx) => {
+          const hit = idx === sc.skillSlot;
+          r.setAttribute('fill', hit ? '#059669' : '#F1F5F9');
+          r.setAttribute('stroke', hit ? '#1B263B' : '#94A3B8');
+          slotTexts[idx].setAttribute('fill', hit ? '#FFFFFF' : '#475569');
+        });
+
+        elapsed = 0.0;
+        renderFrame(0);
+      }
+
+      function computeCratePos(t, bypass) {
+        if (t < 1.5) return { x: 135, y: 378, stage: 0 };
+        if (t < 3.0) return { x: lerp(135, 368, smooth((t - 1.5) / 1.5)), y: 378, stage: 0 };
+        if (t < 5.2) return { x: 368, y: 378, stage: 1 };
+        if (t < 6.3) return { x: lerp(368, 603, smooth((t - 5.2) / 1.1)), y: 378, stage: 1 };
+        if (t < 8.2) return { x: 603, y: 378, stage: 2 };
+        if (t < 9.4) {
+          const u = smooth((t - 8.2) / 1.2);
+          return { x: lerp(603, 845, u), y: bypass ? lerp(378, 266, u) : 378, stage: 2 };
+        }
+        if (t < 11.8) return { x: 845, y: bypass ? 266 : 378, stage: 3 };
+        if (t < 13.0) {
+          const u = smooth((t - 11.8) / 1.2);
+          return { x: lerp(845, 1113, u), y: bypass ? lerp(266, 378, u) : 378, stage: 3 };
+        }
+        return { x: 1113, y: 378, stage: 4 };
+      }
+
+      function renderFrame(dt) {
+        const sc = SCENARIOS[currentScenarioKey];
+        const t = elapsed;
+        const pos = computeCratePos(t, sc.bypass);
+
+        el.queryCrate.setAttribute('transform', `translate(${pos.x.toFixed(1)}, ${pos.y.toFixed(1)})`);
+
+        if (playing && dt > 0) {
+          beltOffset = (beltOffset - dt * 52 * speed) % 24;
+          rollerAngle = (rollerAngle + dt * 130 * speed) % 360;
+          el.beltCleats.setAttribute('stroke-dashoffset', beltOffset.toFixed(1));
+          rollers.forEach(r => r.setAttribute('transform', `rotate(${rollerAngle.toFixed(1)})`));
+        }
+
+        const scanning = t >= 3.0 && t <= 5.2;
+        el.scanBeam.setAttribute('opacity', scanning ? '1' : '0');
+        el.scanLaser.setAttribute('opacity', scanning ? '0.9' : '0');
+        if (scanning) {
+          const ly = 230 + Math.sin((t - 3.0) * 6.5) * 32 + 32;
+          el.scanLaser.setAttribute('y1', ly.toFixed(1));
+          el.scanLaser.setAttribute('y2', ly.toFixed(1));
+        }
+
+        const bypassRaised = sc.bypass && t >= 6.8;
+        el.bypassTrackGroup.setAttribute('opacity', bypassRaised ? '1' : '0.28');
+        el.diverterArm.setAttribute('transform', bypassRaised ? 'rotate(-50)' : 'rotate(0)');
+        el.diverterArm.setAttribute('stroke', bypassRaised ? '#B45309' : '#4F46E5');
+
+        let craneY = 205;
+        let showCart = false;
+        let capAttached = false;
+        if (!sc.bypass) {
+          if (t >= 9.4 && t < 10.6) {
+            craneY = lerp(205, 250, smooth((t - 9.4) / 1.2));
+            showCart = true;
+          } else if (t >= 10.6 && t < 11.6) {
+            craneY = lerp(250, 205, smooth((t - 10.6) / 1.0));
+            capAttached = true;
+          } else if (t >= 11.6) {
+            capAttached = true;
+          }
+        }
+        el.craneRod.setAttribute('y2', craneY.toFixed(1));
+        el.craneHead.setAttribute('transform', `translate(111, ${craneY.toFixed(1)})`);
+        el.craneCartridge.setAttribute('opacity', showCart ? '1' : '0');
+        el.crateSkillCap.setAttribute('opacity', capAttached ? '1' : '0');
+
+        if (capAttached) {
+          el.crateBody.setAttribute('fill', '#ECFDF5');
+          el.crateBody.setAttribute('stroke', '#059669');
+          el.crateTopLabel.setAttribute('fill', '#065F46');
+          el.crateTopLabel.textContent = 'GOVERNED';
+          el.crateSubLabel.textContent = 'Prompt + Skill';
+        } else if (sc.bypass && t >= 8.2) {
+          el.crateBody.setAttribute('fill', '#FFFBEB');
+          el.crateBody.setAttribute('stroke', '#B45309');
+          el.crateTopLabel.setAttribute('fill', '#92400E');
+          el.crateTopLabel.textContent = 'DIRECT Q&A';
+          el.crateSubLabel.textContent = 'Fast Bypass';
+        } else if (t >= 3.4) {
+          el.crateBody.setAttribute('fill', '#EFF6FF');
+          el.crateBody.setAttribute('stroke', '#1D5F96');
+          el.crateTopLabel.setAttribute('fill', '#1E3A8A');
+          el.crateTopLabel.textContent = 'SCORED';
+          el.crateSubLabel.textContent = 'Top-3 Ranked';
+        } else {
+          el.crateBody.setAttribute('fill', '#FEF3C7');
+          el.crateBody.setAttribute('stroke', '#D97706');
+          el.crateTopLabel.setAttribute('fill', '#92400E');
+          el.crateTopLabel.textContent = 'QUERY';
+          el.crateSubLabel.textContent = 'Raw Prompt';
+        }
+
+        const synthesizing = t >= 13.0;
+        const synthProg = synthesizing ? clamp((t - 13.0) / 1.8, 0, 1) : 0;
+        el.synthBar.setAttribute('width', (synthProg * 72).toFixed(1));
+        if (synthesizing && playing && dt > 0) {
+          gearAngle = (gearAngle + dt * 160 * speed) % 360;
+          el.gear1.setAttribute('transform', `rotate(${gearAngle.toFixed(1)})`);
+          el.gear2.setAttribute('transform', `rotate(${(-gearAngle * 1.4).toFixed(1)})`);
+        }
+        el.cratePassStamp.setAttribute('opacity', t >= 14.5 ? '1' : '0');
+
+        el.stns.forEach((stn, idx) => {
+          stn.querySelector('rect').setAttribute('stroke-width', idx === pos.stage ? '2.8' : '1.6');
+        });
+
+        const [badge, title, line] = sc.narrator[pos.stage];
+        el.narratorStepBadge.textContent = badge;
+        el.narratorTitle.textContent = title;
+        el.narratorLine.textContent = line;
+        el.timelineFill.setAttribute('width', ((t / DURATION) * 1236).toFixed(1));
+      }
+
+      function tick(ts) {
+        if (lastTs === null) lastTs = ts;
+        const dt = Math.min((ts - lastTs) / 1000, 0.08);
+        lastTs = ts;
+        if (playing) {
+          elapsed = (elapsed + dt * speed) % DURATION;
+        }
+        renderFrame(dt);
+        requestAnimationFrame(tick);
+      }
+
+      el.btnPlay.addEventListener('click', () => {
+        playing = !playing;
+        el.btnPlay.textContent = playing ? '⏸ Pause' : '▶ Play';
+        el.liveDot.setAttribute('fill', playing ? '#059669' : '#D97706');
+        el.liveStatusText.setAttribute('fill', playing ? '#059669' : '#D97706');
+        el.liveStatusText.textContent = playing ? 'RUN' : 'HOLD';
+      });
+
+      el.btnReplay.addEventListener('click', () => {
+        elapsed = 0.0;
+        playing = true;
+        el.btnPlay.textContent = '⏸ Pause';
+        renderFrame(0);
+      });
+
+      function jumpStation(delta) {
+        const curStage = computeCratePos(elapsed, SCENARIOS[currentScenarioKey].bypass).stage;
+        const nextStage = clamp(curStage + delta, 0, 4);
+        elapsed = STATION_TIMES[nextStage];
+        playing = false;
+        el.btnPlay.textContent = '▶ Play';
+        el.liveDot.setAttribute('fill', '#D97706');
+        el.liveStatusText.setAttribute('fill', '#D97706');
+        el.liveStatusText.textContent = 'HOLD';
+        renderFrame(0);
+      }
+
+      el.btnPrev.addEventListener('click', () => jumpStation(-1));
+      el.btnNext.addEventListener('click', () => jumpStation(1));
+
+      const speeds = [0.75, 1.0, 1.5];
+      el.btnSpeed.addEventListener('click', () => {
+        const idx = (speeds.indexOf(speed) + 1) % speeds.length;
+        speed = speeds[idx];
+        el.btnSpeed.textContent = `${speed.toFixed(2).replace(/0$/, '')}×`;
+      });
+
+      document.querySelectorAll('.scen-btn').forEach(btn => {
+        btn.addEventListener('click', () => applyScenario(btn.dataset.scenario));
+      });
+
+      function setPresMode(on) { el.appRoot.classList.toggle('pres-mode', on); }
+      el.btnPres.addEventListener('click', () => setPresMode(true));
+      el.btnExitPres.addEventListener('click', () => setPresMode(false));
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') setPresMode(false);
+        if (e.key === ' ') { e.preventDefault(); el.btnPlay.click(); }
+      });
+
+      applyScenario('build');
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
